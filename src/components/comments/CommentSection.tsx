@@ -1,0 +1,249 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { Comment } from '../../types';
+import { commentService } from '../../services/commentService';
+import { useAuth } from '../../context/AuthContext';
+import { Modal } from '../common/Modal';
+import { Toast } from '../common/Toast';
+import { MessageSquare, Trash2, Send, Lock, User as UserIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
+
+interface CommentSectionProps {
+  postId: string;
+}
+
+export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
+  const { user, profile, appMode } = useAuth();
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [newComment, setNewComment] = useState<string>('');
+  const [submitting, setSubmitting] = useState<boolean>(false);
+
+  // Delete modal state
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+
+  // Toast notification state
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const fetchComments = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await commentService.getCommentsByPostId(postId, appMode);
+      setComments(data);
+    } catch (err) {
+      console.error('Error fetching comments:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [postId, appMode]);
+
+  useEffect(() => {
+    fetchComments();
+  }, [fetchComments]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !profile) return;
+    if (!newComment.trim()) return;
+
+    setSubmitting(true);
+    try {
+      const added = await commentService.addComment(
+        postId,
+        user.id,
+        newComment,
+        profile,
+        appMode
+      );
+      setComments(prev => [...prev, added]);
+      setNewComment('');
+      setToastMessage('Comment posted successfully');
+    } catch (err: any) {
+      setToastMessage(err.message || 'Failed to post comment');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTargetId) return;
+    try {
+      await commentService.deleteComment(deleteTargetId, appMode);
+      setComments(prev => prev.filter(c => c.id !== deleteTargetId));
+      setToastMessage('Comment deleted');
+    } catch (err: any) {
+      setToastMessage(err.message || 'Failed to delete comment');
+    } finally {
+      setDeleteTargetId(null);
+    }
+  };
+
+  return (
+    <section className="mt-16 pt-12 border-t border-slate-200/80">
+      {toastMessage && (
+        <Toast
+          message={toastMessage}
+          type="info"
+          onClose={() => setToastMessage(null)}
+        />
+      )}
+
+      <Modal
+        isOpen={!!deleteTargetId}
+        title="Delete Comment?"
+        description="Are you sure you want to remove this comment? This action cannot be undone."
+        confirmLabel="Delete"
+        isDangerous={true}
+        onConfirm={handleDelete}
+        onClose={() => setDeleteTargetId(null)}
+      />
+
+      <div className="flex items-center justify-between mb-8">
+        <h3 className="text-xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
+          <MessageSquare className="w-5 h-5 text-slate-700" />
+          <span>Discussion ({comments.length})</span>
+        </h3>
+      </div>
+
+      {/* Add Comment Form or Login Banner */}
+      {user ? (
+        <form onSubmit={handleSubmit} className="mb-10 apple-card p-4 sm:p-6 bg-white/80">
+          <div className="flex items-start gap-3 mb-3">
+            <img
+              src={
+                profile?.avatar_url ||
+                `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.id}`
+              }
+              alt={profile?.display_name || 'User'}
+              className="w-8 h-8 rounded-full object-cover border border-slate-200"
+            />
+            <div className="flex-1">
+              <span className="text-xs font-semibold text-slate-900">
+                {profile?.display_name || 'You'}
+              </span>
+              <textarea
+                value={newComment}
+                onChange={e => setNewComment(e.target.value)}
+                placeholder="Share your thoughts on this article..."
+                rows={3}
+                maxLength={500}
+                className="w-full mt-2 p-3 text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-2">
+            <span className="text-[11px] text-slate-400 font-medium">
+              {500 - newComment.length} characters left
+            </span>
+
+            <button
+              type="submit"
+              disabled={submitting || !newComment.trim()}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-black rounded-full transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>{submitting ? 'Posting...' : 'Post Comment'}</span>
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="mb-10 p-6 apple-card bg-slate-50/80 text-center flex flex-col items-center justify-center">
+          <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-2">
+            <Lock className="w-5 h-5" />
+          </div>
+          <h4 className="text-sm font-semibold text-slate-900 mb-1">
+            Join the conversation
+          </h4>
+          <p className="text-xs text-slate-500 mb-4">
+            Sign in to post comments and interact with the author.
+          </p>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/login"
+              className="px-4 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-full shadow-2xs hover:bg-slate-50 transition"
+            >
+              Sign In
+            </Link>
+            <Link
+              to="/register"
+              className="px-4 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-full shadow-sm hover:bg-black transition"
+            >
+              Create Account
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {/* Comments List */}
+      {loading ? (
+        <div className="space-y-4">
+          {[1, 2].map(n => (
+            <div key={n} className="p-4 rounded-2xl bg-white border border-slate-100 animate-pulse flex items-start gap-3">
+              <div className="w-8 h-8 rounded-full bg-slate-200" />
+              <div className="flex-1 space-y-2">
+                <div className="w-24 h-4 bg-slate-200 rounded-full" />
+                <div className="w-full h-12 bg-slate-200 rounded-xl" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : comments.length === 0 ? (
+        <div className="text-center py-8 text-xs text-slate-400">
+          No comments yet. Be the first to share a thought!
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {comments.map(comment => {
+            const isOwner = user?.id === comment.user_id;
+            const formattedTime = new Date(comment.created_at).toLocaleDateString('en-US', {
+              month: 'short',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            });
+
+            return (
+              <div
+                key={comment.id}
+                className="p-5 rounded-2xl bg-white border border-slate-200/60 shadow-2xs flex items-start justify-between gap-4 group"
+              >
+                <div className="flex items-start gap-3">
+                  <img
+                    src={
+                      comment.user?.avatar_url ||
+                      `https://api.dicebear.com/7.x/avataaars/svg?seed=${comment.user_id}`
+                    }
+                    alt={comment.user?.display_name || 'User'}
+                    className="w-8 h-8 rounded-full object-cover border border-slate-200 mt-0.5"
+                  />
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-xs font-bold text-slate-900">
+                        {comment.user?.display_name || 'Community Member'}
+                      </span>
+                      <span className="text-[10px] text-slate-400">•</span>
+                      <span className="text-[11px] text-slate-400">{formattedTime}</span>
+                    </div>
+                    <p className="text-xs text-slate-700 leading-relaxed font-normal">
+                      {comment.content}
+                    </p>
+                  </div>
+                </div>
+
+                {isOwner && (
+                  <button
+                    onClick={() => setDeleteTargetId(comment.id)}
+                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-full hover:bg-rose-50 transition opacity-80 group-hover:opacity-100"
+                    title="Delete your comment"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+};
