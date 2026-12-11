@@ -6,22 +6,18 @@ import {
   LayoutDashboard,
   User as UserIcon,
   LogOut,
-  Sparkles,
   Menu,
   X,
   Compass,
-  Home,
-  Database,
-  ChevronDown
+  Home
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
-  const { user, profile, logout, appMode, setAppMode } = useAuth();
+  const { user, profile, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
-  const [modeMenuOpen, setModeMenuOpen] = useState(false);
 
   const isActive = (path: string) => location.pathname === path;
 
@@ -85,65 +81,6 @@ export const Navbar: React.FC = () => {
 
           {/* Right Action Bar */}
           <div className="hidden md:flex items-center gap-3">
-            {/* Mode Switcher Badge */}
-            <div className="relative">
-              <button
-                onClick={() => setModeMenuOpen(!modeMenuOpen)}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition ${
-                  appMode === 'demo'
-                    ? 'bg-amber-50 text-amber-800 border-amber-200/80 hover:bg-amber-100'
-                    : 'bg-emerald-50 text-emerald-800 border-emerald-200/80 hover:bg-emerald-100'
-                }`}
-                title="Switch between Demo Mode and Supabase Mode"
-              >
-                {appMode === 'demo' ? (
-                  <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                ) : (
-                  <Database className="w-3.5 h-3.5 text-emerald-600" />
-                )}
-                <span>{appMode === 'demo' ? 'Demo Mode' : 'Supabase Active'}</span>
-                <ChevronDown className="w-3 h-3 opacity-60" />
-              </button>
-
-              {modeMenuOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-white/95 backdrop-blur-2xl rounded-2xl p-2 shadow-xl border border-slate-200/80 z-50 text-xs">
-                  <div className="px-3 py-2 border-b border-slate-100 font-semibold text-slate-700">
-                    Backend Mode Selection
-                  </div>
-                  <button
-                    onClick={() => {
-                      setAppMode('demo');
-                      setModeMenuOpen(false);
-                    }}
-                    className={`w-full text-left px-3 py-2 rounded-xl flex items-center justify-between transition ${
-                      appMode === 'demo' ? 'bg-amber-50 text-amber-900 font-medium' : 'hover:bg-slate-50 text-slate-600'
-                    }`}
-                  >
-                    <div>
-                      <div className="font-medium">Demo Mode (Local)</div>
-                      <div className="text-[11px] text-slate-400 font-normal">Works instantly with mock data</div>
-                    </div>
-                    {appMode === 'demo' && <div className="w-2 h-2 rounded-full bg-amber-500" />}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setAppMode('production');
-                      setModeMenuOpen(false);
-                    }}
-                    className={`w-full text-left px-3 py-2 rounded-xl flex items-center justify-between transition ${
-                      appMode === 'production' ? 'bg-emerald-50 text-emerald-900 font-medium' : 'hover:bg-slate-50 text-slate-600'
-                    }`}
-                  >
-                    <div>
-                      <div className="font-medium">Production (Supabase)</div>
-                      <div className="text-[11px] text-slate-400 font-normal">Requires env credentials</div>
-                    </div>
-                    {appMode === 'production' && <div className="w-2 h-2 rounded-full bg-emerald-500" />}
-                  </button>
-                </div>
-              )}
-            </div>
-
             {/* Create Post Link */}
             {user && (
               <Link
@@ -278,18 +215,6 @@ export const Navbar: React.FC = () => {
               </Link>
             </>
           )}
-
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Mode:</span>
-            <button
-              onClick={() => {
-                setAppMode(appMode === 'demo' ? 'production' : 'demo');
-              }}
-              className="text-xs font-medium px-3 py-1 rounded-full bg-slate-100 text-slate-800"
-            >
-              {appMode === 'demo' ? '⚡ Demo Mode' : '🟢 Supabase'}
-            </button>
-          </div>
 
           {!user ? (
             <div className="pt-2 flex flex-col gap-2">

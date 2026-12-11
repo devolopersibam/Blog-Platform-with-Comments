@@ -20,7 +20,7 @@ import {
 export const PostDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { user, appMode } = useAuth();
+  const { user } = useAuth();
 
   const [post, setPost] = useState<BlogPost | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -37,7 +37,7 @@ export const PostDetailPage: React.FC = () => {
       setLoading(true);
       setError(null);
       try {
-        const data = await postService.getPostBySlug(slug, appMode);
+        const data = await postService.getPostBySlug(slug);
         if (isMounted) {
           if (!data) {
             setError('Article not found.');
@@ -56,7 +56,7 @@ export const PostDetailPage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [slug, appMode]);
+  }, [slug]);
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -68,7 +68,7 @@ export const PostDetailPage: React.FC = () => {
   const handleDeletePost = async () => {
     if (!post) return;
     try {
-      await postService.deletePost(post.id, appMode);
+      await postService.deletePost(post.id);
       setToastMessage('Article deleted');
       setTimeout(() => navigate('/dashboard'), 1000);
     } catch (err: any) {

@@ -70,5 +70,4 @@ export interface AuthState {
   user: User | null;
   profile: Profile | null;
   loading: boolean;
-  appMode: 'demo' | 'production';
 }

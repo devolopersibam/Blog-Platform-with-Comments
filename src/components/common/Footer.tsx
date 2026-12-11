@@ -1,9 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
 
 export const Footer: React.FC = () => {
-  const { appMode } = useAuth();
 
   return (
     <footer className="w-full border-t border-slate-200/60 bg-white/50 backdrop-blur-md mt-20">
@@ -20,7 +18,7 @@ export const Footer: React.FC = () => {
               </span>
             </div>
             <p className="text-xs text-slate-500 max-w-sm leading-relaxed">
-              A minimalist editorial platform for technical writing, design essays, and modern software engineering thoughts. Built with React, Vite, and Supabase.
+              A minimalist editorial platform for technical writing, design essays, and modern software engineering thoughts. Built with React, Vite, and Firebase.
             </p>
           </div>
 
@@ -54,8 +52,8 @@ export const Footer: React.FC = () => {
               Environment
             </h4>
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100/80 border border-slate-200/80 text-xs text-slate-700 font-medium">
-              <span className={`w-2 h-2 rounded-full ${appMode === 'demo' ? 'bg-amber-500' : 'bg-emerald-500'}`} />
-              <span>{appMode === 'demo' ? 'Demo Mode (Mock Data)' : 'Supabase Connected'}</span>
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span>Firebase Connected</span>
             </div>
           </div>
         </div>

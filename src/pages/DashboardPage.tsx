@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
-  const { user, profile, appMode } = useAuth();
+  const { user, profile } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -32,18 +32,18 @@ export const DashboardPage: React.FC = () => {
     if (!user) return;
     setLoading(true);
     try {
-      const allPosts = await postService.getPosts(appMode);
+      const allPosts = await postService.getPosts();
       const myPosts = allPosts.filter(p => p.author_id === user.id);
       setPosts(myPosts);
 
-      const dashboardStats = await postService.getDashboardStats(user.id, appMode);
+      const dashboardStats = await postService.getDashboardStats(user.id);
       setStats(dashboardStats);
     } catch (err) {
       console.error('Error loading dashboard data:', err);
     } finally {
       setLoading(false);
     }
-  }, [user, appMode]);
+  }, [user]);
 
   useEffect(() => {
     fetchDashboardData();
@@ -52,7 +52,7 @@ export const DashboardPage: React.FC = () => {
   const handleDelete = async () => {
     if (!deleteTargetId) return;
     try {
-      await postService.deletePost(deleteTargetId, appMode);
+      await postService.deletePost(deleteTargetId);
       setToastMessage('Post deleted successfully');
       fetchDashboardData();
     } catch (err: any) {
@@ -105,8 +105,6 @@ export const DashboardPage: React.FC = () => {
             </h1>
             <p className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
               <span>{user?.email}</span>
-              <span>•</span>
-              <span className="capitalize font-medium text-slate-700">Mode: {appMode}</span>
             </p>
           </div>
         </div>

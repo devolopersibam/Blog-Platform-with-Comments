@@ -4,12 +4,9 @@
 - **Read `Status.md` first** at the start of any task to understand the current architecture, routes, schema, and recent changes without scanning the whole repo.
 - **Update `Status.md`** whenever you add/remove files, change routes or database schema, or complete a feature/fix—keep the **Last Changes** and **Current State** sections accurate and concise.
 
-## 2. Architecture & Dual-Mode Invariant
-- This app supports two runtime modes controlled by `getAppMode()` in `src/lib/firebase.ts`:
-  - **Demo Mode** (default when Firebase env vars are missing/placeholder or `VITE_APP_MODE !== 'production'`): uses `localStorage` and `src/data/demoData.ts`.
-  - **Production Mode**: uses Firebase (`firebase/auth` for Authentication and `firebase/firestore` for Cloud Firestore).
-- **Never break Demo Mode**: any new data feature or mutation in `src/services/` (`authService.ts`, `postService.ts`, `commentService.ts`) must work in both Demo and Production modes.
-- Keep data-fetching and Firebase/localStorage logic inside `src/services/` and `src/hooks/`, not directly inside page or presentational components.
+## 2. Architecture (Production Firebase)
+- This app runs in **Production Mode only**, backed by Firebase (`firebase/auth` for Authentication and `firebase/firestore` for Cloud Firestore via `src/lib/firebase.ts`).
+- Keep data-fetching and Firebase logic inside `src/services/` (`authService.ts`, `postService.ts`, `commentService.ts`) and `src/hooks/`, not directly inside page or presentational components.
 
 ## 3. Tech Stack & Code Conventions
 - **Stack**: React 19, TypeScript (`strict: true`), Vite 8, Tailwind CSS v4 (`src/index.css`), React Router DOM v7, Lucide React, Firebase v12 (`firebase/auth`, `firebase/firestore`).

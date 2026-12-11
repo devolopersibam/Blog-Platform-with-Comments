@@ -23,14 +23,6 @@ export const isFirebaseConfigured = (): boolean => {
   );
 };
 
-export const getAppMode = (): 'demo' | 'production' => {
-  const envMode = import.meta.env.VITE_APP_MODE;
-  if (envMode === 'production' && isFirebaseConfigured()) {
-    return 'production';
-  }
-  return 'demo';
-};
-
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
 let db: Firestore | null = null;

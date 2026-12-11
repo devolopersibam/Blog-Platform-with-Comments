@@ -12,26 +12,6 @@ import {
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../lib/firebase';
 import { BlogPost, FilterOptions, DashboardStats, Profile } from '../types';
-import { INITIAL_POSTS } from '../data/demoData';
-
-const DEMO_POSTS_KEY = 'blog_demo_posts_v2';
-
-const getInitialDemoPosts = (): BlogPost[] => {
-  const stored = localStorage.getItem(DEMO_POSTS_KEY);
-  if (stored) {
-    try {
-      return JSON.parse(stored);
-    } catch {
-      console.error('Failed to parse stored demo posts');
-    }
-  }
-  localStorage.setItem(DEMO_POSTS_KEY, JSON.stringify(INITIAL_POSTS));
-  return INITIAL_POSTS;
-};
-
-const saveDemoPosts = (posts: BlogPost[]) => {
-  localStorage.setItem(DEMO_POSTS_KEY, JSON.stringify(posts));
-};
 
 export const calculateReadTime = (content: string): number => {
   const wordsPerMinute = 200;
@@ -96,181 +76,131 @@ const applyPostFilters = (posts: BlogPost[], options?: Partial<FilterOptions>): 
   return filtered;
 };
 
+const ensureDbReady = () => {
+  if (!db || !isFirebaseConfigured()) {
+    throw new Error('Firebase Firestore is not configured. Please check your .env.local variables.');
+  }
+};
+
 export const postService = {
   // Get all posts with optional filtering
-  async getPosts(appMode: 'demo' | 'production', options?: Partial<FilterOptions>): Promise<BlogPost[]> {
-    if (appMode === 'production' && db && isFirebaseConfigured()) {
-      try {
-        const postsRef = collection(db, 'posts');
-        const q =
-          options?.status === 'published'
-            ? query(postsRef, where('published', '==', true))
-            : options?.status === 'draft'
-              ? query(postsRef, where('published', '==', false))
-              : postsRef;
+  async getPosts(options?: Partial<FilterOptions>): Promise<BlogPost[]> {
+    if (!db || !isFirebaseConfigured()) return [];
 
-        const snapshot = await getDocs(q);
-        const rawPosts = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as BlogPost);
-        const profilesMap = await fetchProfilesMap(rawPosts.map((p) => p.author_id));
-        const enriched = rawPosts.map((p) => ({
-          ...p,
-          author: p.author || profilesMap[p.author_id],
-        }));
+    try {
+      const postsRef = collection(db, 'posts');
+      const q =
+        options?.status === 'published'
+          ? query(postsRef, where('published', '==', true))
+          : options?.status === 'draft'
+            ? query(postsRef, where('published', '==', false))
+            : postsRef;
 
-        return applyPostFilters(enriched, options);
-      } catch (error) {
-        console.error('Firestore getPosts error:', error);
-        return [];
-      }
+      const snapshot = await getDocs(q);
+      const rawPosts = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as BlogPost);
+      const profilesMap = await fetchProfilesMap(rawPosts.map((p) => p.author_id));
+      const enriched = rawPosts.map((p) => ({
+        ...p,
+        author: p.author || profilesMap[p.author_id],
+      }));
+
+      return applyPostFilters(enriched, options);
+    } catch (error) {
+      console.error('Firestore getPosts error:', error);
+      return [];
     }
-
-    // Demo Mode Filtering
-    return applyPostFilters(getInitialDemoPosts(), options);
   },
 
   // Get post by slug or id
-  async getPostBySlug(slug: string, appMode: 'demo' | 'production'): Promise<BlogPost | null> {
-    if (appMode === 'production' && db && isFirebaseConfigured()) {
-      const q = query(collection(db, 'posts'), where('slug', '==', slug), limit(1));
-      const snapshot = await getDocs(q);
-      if (!snapshot.empty) {
-        const docSnap = snapshot.docs[0];
-        const post = { id: docSnap.id, ...docSnap.data() } as BlogPost;
-        const profiles = await fetchProfilesMap([post.author_id]);
-        return { ...post, author: post.author || profiles[post.author_id] };
-      }
+  async getPostBySlug(slug: string): Promise<BlogPost | null> {
+    if (!db || !isFirebaseConfigured()) return null;
 
-      // Fallback to ID lookup
-      return this.getPostById(slug, appMode);
-    }
-
-    const posts = getInitialDemoPosts();
-    return posts.find((p) => p.slug === slug || p.id === slug) || null;
-  },
-
-  // Get post by ID
-  async getPostById(id: string, appMode: 'demo' | 'production'): Promise<BlogPost | null> {
-    if (appMode === 'production' && db && isFirebaseConfigured()) {
-      const docSnap = await getDoc(doc(db, 'posts', id));
-      if (!docSnap.exists()) return null;
+    const q = query(collection(db, 'posts'), where('slug', '==', slug), limit(1));
+    const snapshot = await getDocs(q);
+    if (!snapshot.empty) {
+      const docSnap = snapshot.docs[0];
       const post = { id: docSnap.id, ...docSnap.data() } as BlogPost;
       const profiles = await fetchProfilesMap([post.author_id]);
       return { ...post, author: post.author || profiles[post.author_id] };
     }
 
-    const posts = getInitialDemoPosts();
-    return posts.find((p) => p.id === id) || null;
+    return this.getPostById(slug);
+  },
+
+  // Get post by ID
+  async getPostById(id: string): Promise<BlogPost | null> {
+    if (!db || !isFirebaseConfigured()) return null;
+
+    const docSnap = await getDoc(doc(db, 'posts', id));
+    if (!docSnap.exists()) return null;
+    const post = { id: docSnap.id, ...docSnap.data() } as BlogPost;
+    const profiles = await fetchProfilesMap([post.author_id]);
+    return { ...post, author: post.author || profiles[post.author_id] };
   },
 
   // Create post
   async createPost(
     postData: Omit<BlogPost, 'id' | 'created_at' | 'updated_at' | 'slug' | 'read_time_minutes'>,
-    authorProfile: Profile,
-    appMode: 'demo' | 'production'
+    authorProfile: Profile
   ): Promise<BlogPost> {
+    ensureDbReady();
     const baseSlug = generateSlug(postData.title);
     const slug = `${baseSlug}-${Math.floor(Math.random() * 1000)}`;
     const readTime = calculateReadTime(postData.content);
     const now = new Date().toISOString();
 
-    if (appMode === 'production' && db && isFirebaseConfigured()) {
-      const payload = {
-        author_id: postData.author_id,
-        title: postData.title,
-        slug,
-        excerpt: postData.excerpt,
-        content: postData.content,
-        cover_image: postData.cover_image,
-        category: postData.category,
-        published: postData.published,
-        read_time_minutes: readTime,
-        created_at: now,
-        updated_at: now,
-      };
-      const docRef = await addDoc(collection(db, 'posts'), payload);
-      return {
-        ...payload,
-        id: docRef.id,
-        author: authorProfile,
-        comments_count: 0,
-      };
-    }
-
-    // Demo Mode Create
-    const newPost: BlogPost = {
-      ...postData,
-      id: `post-${Date.now()}`,
+    const payload = {
+      author_id: postData.author_id,
+      title: postData.title,
       slug,
-      author: authorProfile,
+      excerpt: postData.excerpt,
+      content: postData.content,
+      cover_image: postData.cover_image,
+      category: postData.category,
+      published: postData.published,
       read_time_minutes: readTime,
       created_at: now,
       updated_at: now,
+    };
+    const docRef = await addDoc(collection(db!, 'posts'), payload);
+    return {
+      ...payload,
+      id: docRef.id,
+      author: authorProfile,
       comments_count: 0,
     };
-
-    const posts = getInitialDemoPosts();
-    posts.unshift(newPost);
-    saveDemoPosts(posts);
-
-    return newPost;
   },
 
   // Update post
   async updatePost(
     id: string,
-    updates: Partial<Omit<BlogPost, 'id' | 'author_id' | 'created_at'>>,
-    appMode: 'demo' | 'production'
+    updates: Partial<Omit<BlogPost, 'id' | 'author_id' | 'created_at'>>
   ): Promise<BlogPost> {
+    ensureDbReady();
     const now = new Date().toISOString();
-
-    if (appMode === 'production' && db && isFirebaseConfigured()) {
-      const payload: Record<string, unknown> = { ...updates, updated_at: now };
-      if (updates.title) {
-        payload.slug = generateSlug(updates.title);
-      }
-      if (updates.content) {
-        payload.read_time_minutes = calculateReadTime(updates.content);
-      }
-
-      await updateDoc(doc(db, 'posts', id), payload);
-      const updated = await this.getPostById(id, appMode);
-      if (!updated) throw new Error('Post not found after update');
-      return updated;
+    const payload: Record<string, unknown> = { ...updates, updated_at: now };
+    if (updates.title) {
+      payload.slug = generateSlug(updates.title);
+    }
+    if (updates.content) {
+      payload.read_time_minutes = calculateReadTime(updates.content);
     }
 
-    // Demo Mode Update
-    const posts = getInitialDemoPosts();
-    const index = posts.findIndex((p) => p.id === id);
-    if (index === -1) throw new Error('Post not found');
-
-    const updatedPost: BlogPost = {
-      ...posts[index],
-      ...updates,
-      updated_at: now,
-      read_time_minutes: updates.content ? calculateReadTime(updates.content) : posts[index].read_time_minutes,
-      slug: updates.title ? generateSlug(updates.title) : posts[index].slug,
-    };
-
-    posts[index] = updatedPost;
-    saveDemoPosts(posts);
-    return updatedPost;
+    await updateDoc(doc(db!, 'posts', id), payload);
+    const updated = await this.getPostById(id);
+    if (!updated) throw new Error('Post not found after update');
+    return updated;
   },
 
   // Delete post
-  async deletePost(id: string, appMode: 'demo' | 'production'): Promise<void> {
-    if (appMode === 'production' && db && isFirebaseConfigured()) {
-      await deleteDoc(doc(db, 'posts', id));
-      return;
-    }
-
-    const posts = getInitialDemoPosts();
-    const filtered = posts.filter((p) => p.id !== id);
-    saveDemoPosts(filtered);
+  async deletePost(id: string): Promise<void> {
+    ensureDbReady();
+    await deleteDoc(doc(db!, 'posts', id));
   },
 
   // Dashboard Stats
-  async getDashboardStats(userId: string, appMode: 'demo' | 'production'): Promise<DashboardStats> {
-    const posts = await this.getPosts(appMode);
+  async getDashboardStats(userId: string): Promise<DashboardStats> {
+    const posts = await this.getPosts();
     const userPosts = posts.filter((p) => p.author_id === userId);
 
     const publishedPosts = userPosts.filter((p) => p.published).length;

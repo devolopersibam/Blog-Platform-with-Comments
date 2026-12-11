@@ -1,16 +1,13 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, Profile } from '../types';
 import { authService } from '../services/authService';
-import { getAppMode, isFirebaseConfigured } from '../lib/firebase';
 
 interface AuthContextType {
   user: User | null;
   profile: Profile | null;
   loading: boolean;
-  appMode: 'demo' | 'production';
-  setAppMode: (mode: 'demo' | 'production') => void;
-  login: (email: string, password?: string) => Promise<void>;
-  register: (email: string, displayName: string, password?: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, displayName: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (updates: Partial<Profile>) => Promise<void>;
 }
@@ -21,23 +18,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [appMode, setAppModeState] = useState<'demo' | 'production'>(() => getAppMode());
-
-  const setAppMode = (mode: 'demo' | 'production') => {
-    if (mode === 'production' && !isFirebaseConfigured()) {
-      alert('Firebase credentials (API KEY, AUTH DOMAIN, PROJECT ID, APP ID) are not set in environment. Falling back to Demo Mode.');
-      setAppModeState('demo');
-      return;
-    }
-    setAppModeState(mode);
-  };
 
   useEffect(() => {
     let isMounted = true;
     const initSession = async () => {
       setLoading(true);
       try {
-        const { user: currentUser, profile: currentProfile } = await authService.getCurrentSession(appMode);
+        const { user: currentUser, profile: currentProfile } = await authService.getCurrentSession();
         if (isMounted) {
           setUser(currentUser);
           setProfile(currentProfile);
@@ -54,12 +41,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       isMounted = false;
     };
-  }, [appMode]);
+  }, []);
 
-  const login = async (email: string, password?: string) => {
+  const login = async (email: string, password: string) => {
     setLoading(true);
     try {
-      const { user: u, profile: p } = await authService.login(email, appMode, password);
+      const { user: u, profile: p } = await authService.login(email, password);
       setUser(u);
       setProfile(p);
     } finally {
@@ -67,10 +54,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const register = async (email: string, displayName: string, password?: string) => {
+  const register = async (email: string, displayName: string, password: string) => {
     setLoading(true);
     try {
-      const { user: u, profile: p } = await authService.register(email, displayName, appMode, password);
+      const { user: u, profile: p } = await authService.register(email, displayName, password);
       setUser(u);
       setProfile(p);
     } finally {
@@ -81,7 +68,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async () => {
     setLoading(true);
     try {
-      await authService.logout(appMode);
+      await authService.logout();
       setUser(null);
       setProfile(null);
     } finally {
@@ -91,7 +78,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateProfile = async (updates: Partial<Profile>) => {
     if (!profile) return;
-    const updated = await authService.updateProfile(updates, appMode, profile);
+    const updated = await authService.updateProfile(updates, profile);
     setProfile(updated);
   };
 
@@ -101,8 +88,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         profile,
         loading,
-        appMode,
-        setAppMode,
         login,
         register,
         logout,

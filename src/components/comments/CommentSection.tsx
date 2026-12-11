@@ -12,7 +12,7 @@ interface CommentSectionProps {
 }
 
 export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
-  const { user, profile, appMode } = useAuth();
+  const { user, profile } = useAuth();
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [newComment, setNewComment] = useState<string>('');
@@ -27,14 +27,14 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
   const fetchComments = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await commentService.getCommentsByPostId(postId, appMode);
+      const data = await commentService.getCommentsByPostId(postId);
       setComments(data);
     } catch (err) {
       console.error('Error fetching comments:', err);
     } finally {
       setLoading(false);
     }
-  }, [postId, appMode]);
+  }, [postId]);
 
   useEffect(() => {
     fetchComments();
@@ -51,8 +51,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
         postId,
         user.id,
         newComment,
-        profile,
-        appMode
+        profile
       );
       setComments(prev => [...prev, added]);
       setNewComment('');
@@ -67,7 +66,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
   const handleDelete = async () => {
     if (!deleteTargetId) return;
     try {
-      await commentService.deleteComment(deleteTargetId, appMode);
+      await commentService.deleteComment(deleteTargetId);
       setComments(prev => prev.filter(c => c.id !== deleteTargetId));
       setToastMessage('Comment deleted');
     } catch (err: any) {

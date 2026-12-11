@@ -11,7 +11,7 @@ export const CreateEditPostPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const isEditMode = !!id;
   const navigate = useNavigate();
-  const { user, profile, appMode } = useAuth();
+  const { user, profile } = useAuth();
 
   const [title, setTitle] = useState<string>('');
   const [slug, setSlug] = useState<string>('');
@@ -34,7 +34,7 @@ export const CreateEditPostPage: React.FC = () => {
       const loadPost = async () => {
         setFetching(true);
         try {
-          const post = await postService.getPostById(id, appMode);
+          const post = await postService.getPostById(id);
           if (post) {
             setTitle(post.title);
             setSlug(post.slug);
@@ -57,7 +57,7 @@ export const CreateEditPostPage: React.FC = () => {
       // Default initial image
       setCoverImage(sampleCovers[0]);
     }
-  }, [id, isEditMode, appMode]);
+  }, [id, isEditMode]);
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
@@ -88,8 +88,7 @@ export const CreateEditPostPage: React.FC = () => {
             excerpt,
             content,
             published,
-          },
-          appMode
+          }
         );
         setToastMessage('Post updated successfully');
         setTimeout(() => navigate(`/post/${slug}`), 1000);
@@ -104,8 +103,7 @@ export const CreateEditPostPage: React.FC = () => {
             content,
             published,
           },
-          profile,
-          appMode
+          profile
         );
         setToastMessage('Post published successfully');
         setTimeout(() => navigate(`/post/${created.slug}`), 1000);

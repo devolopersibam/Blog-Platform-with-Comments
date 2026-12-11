@@ -1,64 +1,62 @@
 import { useState, useEffect, useCallback } from 'react';
 import { BlogPost, FilterOptions } from '../types';
 import { postService } from '../services/postService';
-import { useAuth } from '../context/AuthContext';
 
 export const usePosts = (initialOptions?: Partial<FilterOptions>) => {
-  const { appMode } = useAuth();
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-
   const [options, setOptions] = useState<FilterOptions>({
-    searchQuery: initialOptions?.searchQuery || '',
-    category: initialOptions?.category || 'All',
-    status: initialOptions?.status || 'published',
-    sortBy: initialOptions?.sortBy || 'latest',
+    searchQuery: '',
+    category: 'All',
+    status: 'published',
+    sortBy: 'latest',
+    ...initialOptions,
   });
 
   const fetchPosts = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await postService.getPosts(appMode, options);
+      const data = await postService.getPosts(options);
       setPosts(data);
-    } catch (err: any) {
-      console.error('Error in usePosts fetchPosts:', err);
-      setError(err.message || 'Failed to fetch blog posts');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load posts');
     } finally {
       setLoading(false);
     }
-  }, [appMode, options]);
+  }, [options]);
 
   useEffect(() => {
     fetchPosts();
   }, [fetchPosts]);
 
-  const setCategory = (category: string) => {
-    setOptions(prev => ({ ...prev, category }));
-  };
+  const setCategory = useCallback((category: string) => {
+    setOptions((prev) => ({ ...prev, category }));
+  }, []);
 
-  const setSearchQuery = (searchQuery: string) => {
-    setOptions(prev => ({ ...prev, searchQuery }));
-  };
+  const setSearchQuery = useCallback((searchQuery: string) => {
+    setOptions((prev) => ({ ...prev, searchQuery }));
+  }, []);
 
-  const setStatus = (status: 'all' | 'published' | 'draft') => {
-    setOptions(prev => ({ ...prev, status }));
-  };
+  const setSortBy = useCallback((sortBy: FilterOptions['sortBy']) => {
+    setOptions((prev) => ({ ...prev, sortBy }));
+  }, []);
 
-  const setSortBy = (sortBy: 'latest' | 'oldest' | 'popular') => {
-    setOptions(prev => ({ ...prev, sortBy }));
-  };
+  const setStatus = useCallback((status: FilterOptions['status']) => {
+    setOptions((prev) => ({ ...prev, status }));
+  }, []);
 
   return {
     posts,
     loading,
     error,
     options,
+    setOptions,
     setCategory,
     setSearchQuery,
-    setStatus,
     setSortBy,
+    setStatus,
     refetch: fetchPosts,
   };
 };

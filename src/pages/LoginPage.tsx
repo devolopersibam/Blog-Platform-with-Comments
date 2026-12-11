@@ -2,16 +2,16 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Toast } from '../components/common/Toast';
-import { LogIn, Sparkles, ArrowRight, Lock, Mail } from 'lucide-react';
+import { Lock, Mail } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
-  const { login, appMode } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as any)?.from?.pathname || '/dashboard';
 
-  const [email, setEmail] = useState<string>('alex.rivera@example.com');
-  const [password, setPassword] = useState<string>('password123');
+  const [email, setEmail] = useState<string>('');
+  const [password, setPassword] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -24,19 +24,6 @@ export const LoginPage: React.FC = () => {
       setTimeout(() => navigate(from, { replace: true }), 500);
     } catch (err: any) {
       setToastMessage(err.message || 'Login failed. Please check credentials.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleDemoQuickLogin = async () => {
-    setSubmitting(true);
-    try {
-      await login('alex.rivera@example.com');
-      setToastMessage('Signed in with Demo Account');
-      setTimeout(() => navigate(from, { replace: true }), 500);
-    } catch (err: any) {
-      setToastMessage(err.message || 'Demo login failed');
     } finally {
       setSubmitting(false);
     }
@@ -63,24 +50,6 @@ export const LoginPage: React.FC = () => {
           <p className="text-xs text-slate-500 mt-1">
             Sign in to write essays, comment, and manage your dashboard
           </p>
-        </div>
-
-        {/* 1-Click Demo Login Banner */}
-        <div className="mb-6 p-4 rounded-2xl bg-amber-50/80 border border-amber-200/80 text-amber-900 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
-            <div>
-              <p className="text-xs font-bold">Instant Demo Sign In</p>
-              <p className="text-[11px] text-amber-700">Explore full features with preloaded sample data</p>
-            </div>
-          </div>
-          <button
-            onClick={handleDemoQuickLogin}
-            disabled={submitting}
-            className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-full shadow-2xs transition shrink-0"
-          >
-            Quick Sign In
-          </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">

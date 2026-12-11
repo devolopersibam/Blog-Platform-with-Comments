@@ -6,11 +6,12 @@
 - **App**: Journal — full-stack Blog Platform with Comments (Apple-inspired minimal UI).
 - **Branch**: `main` (local commits ahead of `origin/main` until pushed manually).
 - **Stack**: React 19, TypeScript (`strict: true`), Vite 8, Tailwind CSS v4, React Router DOM v7, Lucide React, Firebase (`firebase/auth`, `firebase/firestore`), `oxlint`.
-- **Runtime Modes** (`src/lib/firebase.ts`):
-  - **Demo Mode** (default): zero-config, backed by `localStorage` + `src/data/demoData.ts`.
-  - **Production Mode**: enabled when `VITE_APP_MODE=production` and valid Firebase `VITE_FIREBASE_*` env vars are set.
+- **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Production-Only Firebase Cleanup**:
+  - Removed Demo Mode, `src/data/demoData.ts`, `getAppMode()`, `setAppMode`, and mode-switcher UI from `Navbar.tsx`, `Footer.tsx`, `LoginPage.tsx`, `DashboardPage.tsx`, `AuthContext.tsx`, `usePosts.ts`, and all services.
+  - Configured `.env.local` for Firebase project `my-blogs-d1903` and added `scripts/seedFirestore.mjs` (`npm run seed`).
 - **Firebase, Open-Source Media & AI Workflow Setup**:
   - Replaced `@supabase/supabase-js` with `firebase` (`firebase/auth`, `firebase/firestore`).
   - Added `src/lib/firebase.ts`, `src/vite-env.d.ts`, and `firestore.rules`.
@@ -22,16 +23,15 @@
 ## Architecture & File Map
 - `src/App.tsx` — Root router & layout (`Navbar`, `<main>`, `Footer`, `AuthProvider`).
 - `src/types/index.ts` — Core types: `User`, `Profile`, `Category`, `BlogPost`, `Comment`, `FilterOptions`, `DashboardStats`, `AuthState`.
-- `src/lib/firebase.ts` — `isFirebaseConfigured()`, `getAppMode()`, `app`, `auth`, `db`.
+- `src/lib/firebase.ts` — `isFirebaseConfigured()`, `app`, `auth`, `db`.
 - `src/lib/media.ts` — Open-source commercial-free image/avatar helpers (`OPEN_SOURCE_COVER_IMAGES`, `getCoverImageUrl()`, `getAvatarUrl()`).
 - `src/components/common/SvgLibrary.tsx` — Reusable open-source inline SVG brand mark & empty-state illustrations.
-- `src/context/AuthContext.tsx` — Auth state, login/register/demo-login/logout, profile updates.
+- `src/context/AuthContext.tsx` — Auth state, login/register/logout, profile updates.
 - `src/services/`:
-  - `authService.ts` — Firebase Auth + `profiles` Firestore doc operations (Demo + Production).
+  - `authService.ts` — Firebase Auth + `profiles` Firestore doc operations.
   - `postService.ts` — `posts` Firestore CRUD, author profile hydration, filtering, dashboard stats.
   - `commentService.ts` — `comments` Firestore fetch, create, and owner-only delete.
 - `src/hooks/usePosts.ts` — Post list/filter hook.
-- `src/data/demoData.ts` — Seed editorial posts, demo user, and initial comments.
 - `src/components/`:
   - `common/` — `Navbar.tsx`, `Footer.tsx`, `Modal.tsx`, `Toast.tsx`, `ProtectedRoute.tsx`.
   - `blog/` — `PostCard.tsx`, `PostGrid.tsx`.
