@@ -48,7 +48,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-async function ensureUser({ email, password, displayName, bio }) {
+async function ensureAuthUser({ email, password, displayName }) {
   let cred;
   try {
     cred = await createUserWithEmailAndPassword(auth, email, password);
@@ -62,36 +62,32 @@ async function ensureUser({ email, password, displayName, bio }) {
 
   const avatarUrl = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayName)}`;
   await updateProfile(cred.user, { displayName, photoURL: avatarUrl });
+  return { uid: cred.user.uid, avatarUrl };
+}
 
+function buildSeedData(alexUid, sophiaUid) {
   const now = new Date().toISOString();
-  await setDoc(
-    doc(db, 'profiles', cred.user.uid),
+
+  const profiles = [
     {
-      id: cred.user.uid,
-      display_name: displayName,
-      avatar_url: avatarUrl,
-      bio,
+      id: alexUid,
+      display_name: 'Alex Rivera',
+      avatar_url: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent('Alex Rivera')}`,
+      bio: 'Design Systems Lead & Technical Writer. Exploring the intersection of human-computer interaction, clean typography, and modern web software.',
       created_at: now,
       updated_at: now,
     },
-    { merge: true }
-  );
+    {
+      id: sophiaUid,
+      display_name: 'Sophia Chen',
+      avatar_url: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent('Sophia Chen')}`,
+      bio: 'Frontend Architect & UI Enthusiast.',
+      created_at: now,
+      updated_at: now,
+    },
+  ];
 
-  return cred.user.uid;
-}
-
-async function seed() {
-  console.log(`Seeding Firestore project: ${firebaseConfig.projectId}...`);
-
-  // 1. Seed Alex Rivera + Alex's posts & comment
-  const alexUid = await ensureUser({
-    email: 'alex.rivera@example.com',
-    password: 'password123',
-    displayName: 'Alex Rivera',
-    bio: 'Design Systems Lead & Technical Writer. Exploring the intersection of human-computer interaction, clean typography, and modern web software.',
-  });
-
-  const alexPosts = [
+  const posts = [
     {
       id: 'post-1',
       author_id: alexUid,
@@ -106,6 +102,21 @@ async function seed() {
       created_at: '2026-08-20T14:30:00.000Z',
       updated_at: '2026-08-20T14:30:00.000Z',
       content: `# Designing Interfaces People Love\n\nSoftware is no longer just a utility—it is an environment we inhabit for hours every day. When we build interfaces, we are not merely arranging pixels on a grid; we are shaping how people think, communicate, and solve problems.\n\n## 1. Respect the User's Attention\n\nEvery button, border, and badge competes for visual hierarchy. The best interfaces exercise restraint. By prioritizing whitespace and subtle contrast, you allow key actions to shine without overwhelming the viewer.\n\n### Principles of Visual Calm:\n- **Generous Whitespace**: Give elements breathing room to create logical grouping.\n- **Harmonious Color Palette**: Use high-contrast accents sparingly for primary call-to-actions.\n- **Purposeful Micro-interactions**: Feedback should feel natural and instantaneous.`,
+    },
+    {
+      id: 'post-2',
+      author_id: sophiaUid,
+      title: 'The Architecture of Modern Frontend: Speed Without Compromises',
+      slug: 'architecture-of-modern-frontend',
+      excerpt:
+        'How fine-grained reactivity, edge caching, and strict type safety converge to create resilient web applications in 2026.',
+      category: 'Engineering',
+      cover_image: 'https://picsum.photos/seed/modern-frontend/1200/800',
+      published: true,
+      read_time_minutes: 3,
+      created_at: '2026-08-28T09:15:00.000Z',
+      updated_at: '2026-08-28T09:15:00.000Z',
+      content: `# The Architecture of Modern Frontend\n\nWeb performance is no longer an afterthought—it is a core product feature.\n\n## Eliminating Waterfall Requests\nModern architectures fetch data at the route boundary and stream fragments as they resolve. Avoiding cascading client-side useEffects dramatically improves Time to Interactive.\n\n## Type Safety End-to-End\nSharing strict interfaces between database schemas and React components prevents entire classes of runtime regressions before code ever leaves your local environment.`,
     },
     {
       id: 'post-3',
@@ -135,59 +146,41 @@ async function seed() {
       read_time_minutes: 2,
       created_at: '2026-09-04T11:20:00.000Z',
       updated_at: '2026-09-04T11:20:00.000Z',
-      content: `# Deep Dive into Modern TypeScript Architecture\n\n*Work in progress...*\n\nStructuring a scalable frontend requires decoupling data transport from UI representation. By establishing strict service boundaries, switching between mock mode and production Firebase becomes trivial.`,
+      content: `# Deep Dive into Modern TypeScript Architecture\n\n*Work in progress...*\n\nStructuring a scalable frontend requires decoupling data transport from UI representation. By establishing strict service boundaries, switching data backends becomes trivial.`,
+    },
+    {
+      id: 'post-5',
+      author_id: sophiaUid,
+      title: 'Edge Computing & Serverless Databases: What Actually Matters',
+      slug: 'edge-computing-serverless-databases',
+      excerpt:
+        'A practical look at latency, cold starts, and global data replication when building responsive web apps on modern cloud infrastructure.',
+      category: 'Technology',
+      cover_image: 'https://picsum.photos/seed/edge-cloud/1200/800',
+      published: true,
+      read_time_minutes: 4,
+      created_at: '2026-09-10T12:00:00.000Z',
+      updated_at: '2026-09-10T12:00:00.000Z',
+      content: `# Edge Computing & Serverless Databases\n\nMoving compute closer to users only helps when your data isn't stuck in a single distant region.\n\n## Practical Takeaways\n- **Cache aggressively** at the CDN layer for public editorial content.\n- **Keep mutations simple** with clear security rules and predictable document structures.\n- **Measure real user latency** instead of synthetic benchmarks.`,
+    },
+    {
+      id: 'post-6',
+      author_id: alexUid,
+      title: 'Starting a Technical Writing Habit That Sticks',
+      slug: 'starting-a-technical-writing-habit',
+      excerpt:
+        'You do not need groundbreaking ideas to publish consistently—documenting what you learned this week is enough to help thousands of peers.',
+      category: 'General',
+      cover_image: 'https://picsum.photos/seed/writing-habit/1200/800',
+      published: true,
+      read_time_minutes: 3,
+      created_at: '2026-09-15T08:30:00.000Z',
+      updated_at: '2026-09-15T08:30:00.000Z',
+      content: `# Starting a Technical Writing Habit That Sticks\n\nThe best technical blogs read like friendly field notes from someone who just solved a real problem.\n\n## Three Simple Rules\n1. **Write for yourself six months ago.**\n2. **Keep posts focused on one clear idea.**\n3. **Publish before it feels perfect.**`,
     },
   ];
 
-  for (const post of alexPosts) {
-    await setDoc(doc(db, 'posts', post.id), post, { merge: true });
-  }
-
-  await setDoc(
-    doc(db, 'comments', 'comment-2'),
-    {
-      id: 'comment-2',
-      post_id: 'post-1',
-      user_id: alexUid,
-      content:
-        'Thanks Sophia! Consistency in elevation and typography scale really makes everything click.',
-      created_at: '2026-08-21T10:05:00.000Z',
-    },
-    { merge: true }
-  );
-
-  await signOut(auth);
-
-  // 2. Seed Sophia Chen + Sophia's post & comment
-  const sophiaUid = await ensureUser({
-    email: 'sophia.chen@example.com',
-    password: 'password123',
-    displayName: 'Sophia Chen',
-    bio: 'Frontend Architect & UI Enthusiast.',
-  });
-
-  await setDoc(
-    doc(db, 'posts', 'post-2'),
-    {
-      id: 'post-2',
-      author_id: sophiaUid,
-      title: 'The Architecture of Modern Frontend: Speed Without Compromises',
-      slug: 'architecture-of-modern-frontend',
-      excerpt:
-        'How fine-grained reactivity, edge caching, and strict type safety converge to create resilient web applications in 2026.',
-      category: 'Engineering',
-      cover_image: 'https://picsum.photos/seed/modern-frontend/1200/800',
-      published: true,
-      read_time_minutes: 3,
-      created_at: '2026-08-28T09:15:00.000Z',
-      updated_at: '2026-08-28T09:15:00.000Z',
-      content: `# The Architecture of Modern Frontend\n\nWeb performance is no longer an afterthought—it is a core product feature.\n\n## Eliminating Waterfall Requests\nModern architectures fetch data at the route boundary and stream fragments as they resolve. Avoiding cascading client-side useEffects dramatically improves Time to Interactive.\n\n## Type Safety End-to-End\nSharing strict interfaces between database schemas and React components prevents entire classes of runtime regressions before code ever leaves your local environment.`,
-    },
-    { merge: true }
-  );
-
-  await setDoc(
-    doc(db, 'comments', 'comment-1'),
+  const comments = [
     {
       id: 'comment-1',
       post_id: 'post-1',
@@ -196,12 +189,84 @@ async function seed() {
         'This captures the philosophy of restraint so well. Whitespace truly is one of the hardest things to get right in enterprise software.',
       created_at: '2026-08-21T09:15:00.000Z',
     },
-    { merge: true }
-  );
+    {
+      id: 'comment-2',
+      post_id: 'post-1',
+      user_id: alexUid,
+      content:
+        'Thanks Sophia! Consistency in elevation and typography scale really makes everything click.',
+      created_at: '2026-08-21T10:05:00.000Z',
+    },
+    {
+      id: 'comment-3',
+      post_id: 'post-2',
+      user_id: alexUid,
+      content:
+        'Eliminating request waterfalls made a huge difference in our dashboard load times too.',
+      created_at: '2026-08-29T11:20:00.000Z',
+    },
+  ];
 
-  await signOut(auth);
-  console.log('Seeded profiles (2), posts (4), and comments (2) successfully!');
-  process.exit(0);
+  return { profiles, posts, comments };
+}
+
+async function writeAuthorData(uid, data) {
+  const profile = data.profiles.find((p) => p.id === uid);
+  if (profile) {
+    await setDoc(doc(db, 'profiles', profile.id), profile, { merge: true });
+  }
+  for (const post of data.posts.filter((p) => p.author_id === uid)) {
+    await setDoc(doc(db, 'posts', post.id), post, { merge: true });
+  }
+  for (const comment of data.comments.filter((c) => c.user_id === uid)) {
+    await setDoc(doc(db, 'comments', comment.id), comment, { merge: true });
+  }
+}
+
+async function seed() {
+  console.log(`Seeding Firestore project: ${firebaseConfig.projectId}...`);
+
+  try {
+    const alex = await ensureAuthUser({
+      email: 'alex.rivera@example.com',
+      password: 'password123',
+      displayName: 'Alex Rivera',
+    });
+    const alexData = buildSeedData(alex.uid, 'pending-sophia');
+    await writeAuthorData(alex.uid, alexData);
+    await signOut(auth);
+
+    const sophia = await ensureAuthUser({
+      email: 'sophia.chen@example.com',
+      password: 'password123',
+      displayName: 'Sophia Chen',
+    });
+    const sophiaData = buildSeedData(alex.uid, sophia.uid);
+    await writeAuthorData(sophia.uid, sophiaData);
+    await signOut(auth);
+
+    console.log('Seeded Auth users + Firestore profiles (2), posts (6), and comments (3)!');
+    process.exit(0);
+  } catch (err) {
+    if (err?.code === 'auth/configuration-not-found') {
+      console.warn(
+        'Firebase Auth Email/Password is not enabled yet; attempting direct Firestore seed...'
+      );
+      const fallbackData = buildSeedData('seed-alex-rivera', 'seed-sophia-chen');
+      for (const profile of fallbackData.profiles) {
+        await setDoc(doc(db, 'profiles', profile.id), profile, { merge: true });
+      }
+      for (const post of fallbackData.posts) {
+        await setDoc(doc(db, 'posts', post.id), post, { merge: true });
+      }
+      for (const comment of fallbackData.comments) {
+        await setDoc(doc(db, 'comments', comment.id), comment, { merge: true });
+      }
+      console.log('Seeded Firestore profiles (2), posts (6), and comments (3) directly!');
+      process.exit(0);
+    }
+    throw err;
+  }
 }
 
 seed().catch((err) => {
