@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Toast } from '../components/common/Toast';
-import { Save, User, Camera, Mail, Shield } from 'lucide-react';
+import { MediaPickerModal } from '../components/common/MediaPickerModal';
+import { getAvatarUrl } from '../lib/media';
+import { Save, User, Camera, Mail, Image as ImageIcon } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {
   const { user, profile, updateProfile } = useAuth();
@@ -10,6 +12,7 @@ export const ProfilePage: React.FC = () => {
   const [avatarUrl, setAvatarUrl] = useState<string>('');
   const [bio, setBio] = useState<string>('');
   const [saving, setSaving] = useState<boolean>(false);
+  const [pickerOpen, setPickerOpen] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,21 +62,38 @@ export const ProfilePage: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Avatar Preview */}
-          <div className="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
-            <img
-              src={
-                avatarUrl ||
-                `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.id}`
-              }
-              alt="Avatar Preview"
-              className="w-16 h-16 rounded-full object-cover border border-slate-200 shadow-sm"
-            />
-            <div>
-              <h4 className="text-sm font-bold text-slate-900">Avatar Preview</h4>
-              <p className="text-xs text-slate-400">
-                Displayed next to your published essays and comments
-              </p>
+          <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className="relative group shrink-0 rounded-full focus:outline-none focus:ring-2 focus:ring-slate-900/20"
+                title="Choose profile picture"
+              >
+                <img
+                  src={avatarUrl || getAvatarUrl(user?.id || 'user')}
+                  alt="Avatar Preview"
+                  className="w-16 h-16 rounded-full object-cover border border-slate-200 shadow-sm group-hover:opacity-80 transition"
+                />
+                <span className="absolute inset-0 rounded-full bg-black/30 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
+                  <Camera className="w-4 h-4" />
+                </span>
+              </button>
+              <div>
+                <h4 className="text-sm font-bold text-slate-900">Profile Picture</h4>
+                <p className="text-xs text-slate-400">
+                  Displayed next to your published essays and comments
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200/80 rounded-full transition shadow-2xs shrink-0"
+            >
+              <ImageIcon className="w-3.5 h-3.5" />
+              <span>Choose Picture</span>
+            </button>
           </div>
 
           <div>
@@ -103,7 +123,7 @@ export const ProfilePage: React.FC = () => {
                 type="url"
                 value={avatarUrl}
                 onChange={e => setAvatarUrl(e.target.value)}
-                placeholder="https://images.unsplash.com/..."
+                placeholder="https://api.dicebear.com/7.x/avataaars/svg?seed=..."
                 className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition"
               />
             </div>
@@ -149,6 +169,14 @@ export const ProfilePage: React.FC = () => {
           </div>
         </form>
       </div>
+
+      <MediaPickerModal
+        isOpen={pickerOpen}
+        mode="avatar"
+        currentUrl={avatarUrl}
+        onSelect={(url) => setAvatarUrl(url)}
+        onClose={() => setPickerOpen(false)}
+      />
     </div>
   );
 };

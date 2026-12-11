@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Auto-Draft & Media Picker**:
+  - Added `src/components/common/MediaPickerModal.tsx` (open-source gallery, keyword generator, local file upload, custom URL) used by both `ProfilePage.tsx` (avatar) and `CreateEditPostPage.tsx` (cover image).
+  - Added debounced auto-save for drafts in `CreateEditPostPage.tsx` (auto-saves to Firestore when in Draft mode + local recovery backup).
 - **Production-Only Firebase Cleanup**:
   - Removed Demo Mode, `src/data/demoData.ts`, `getAppMode()`, `setAppMode`, and mode-switcher UI from `Navbar.tsx`, `Footer.tsx`, `LoginPage.tsx`, `DashboardPage.tsx`, `AuthContext.tsx`, `usePosts.ts`, and all services.
   - Configured `.env.local` for Firebase project `my-blogs-d1903` and added `scripts/seedFirestore.mjs` (`npm run seed`).
@@ -33,7 +36,7 @@
   - `commentService.ts` — `comments` Firestore fetch, create, and owner-only delete.
 - `src/hooks/usePosts.ts` — Post list/filter hook.
 - `src/components/`:
-  - `common/` — `Navbar.tsx`, `Footer.tsx`, `Modal.tsx`, `Toast.tsx`, `ProtectedRoute.tsx`.
+  - `common/` — `Navbar.tsx`, `Footer.tsx`, `Modal.tsx`, `MediaPickerModal.tsx`, `Toast.tsx`, `ProtectedRoute.tsx`.
   - `blog/` — `PostCard.tsx`, `PostGrid.tsx`.
   - `comments/` — `CommentSection.tsx`.
 - `src/pages/` — `HomePage.tsx`, `BlogListPage.tsx`, `PostDetailPage.tsx`, `LoginPage.tsx`, `RegisterPage.tsx`, `DashboardPage.tsx`, `CreateEditPostPage.tsx`, `ProfilePage.tsx`.

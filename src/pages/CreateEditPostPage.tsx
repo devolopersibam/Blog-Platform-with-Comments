@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { OPEN_SOURCE_COVER_IMAGES } from '../lib/media';
 import { postService, generateSlug } from '../services/postService';
 import { Category } from '../types';
 import { Toast } from '../components/common/Toast';
-import { ArrowLeft, Save, Eye, PenSquare, Image as ImageIcon, Sparkles } from 'lucide-react';
+import { MediaPickerModal } from '../components/common/MediaPickerModal';
+import { ArrowLeft, Save, Eye, PenSquare, Image as ImageIcon } from 'lucide-react';
 
 export const CreateEditPostPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -13,21 +14,27 @@ export const CreateEditPostPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, profile } = useAuth();
 
+  const [draftId, setDraftId] = useState<string | null>(id || null);
   const [title, setTitle] = useState<string>('');
   const [slug, setSlug] = useState<string>('');
   const [category, setCategory] = useState<Category>('Design');
-  const [coverImage, setCoverImage] = useState<string>('');
+  const [coverImage, setCoverImage] = useState<string>(OPEN_SOURCE_COVER_IMAGES[0]);
   const [excerpt, setExcerpt] = useState<string>('');
   const [content, setContent] = useState<string>('');
   const [published, setPublished] = useState<boolean>(true);
 
   const [activeTab, setActiveTab] = useState<'write' | 'preview'>('write');
+  const [coverPickerOpen, setCoverPickerOpen] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [fetching, setFetching] = useState<boolean>(isEditMode);
+  const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const hasLoadedRef = useRef<boolean>(!isEditMode);
 
   // Sample default cover images (open-source, free for commercial use)
-  const sampleCovers = [...OPEN_SOURCE_COVER_IMAGES];
+  const sampleCovers = OPEN_SOURCE_COVER_IMAGES;
+  const localDraftKey = user ? `journal_local_draft_${user.id}` : null;
 
   useEffect(() => {
     if (isEditMode && id) {
@@ -36,6 +43,7 @@ export const CreateEditPostPage: React.FC = () => {
         try {
           const post = await postService.getPostById(id);
           if (post) {
+            setDraftId(post.id);
             setTitle(post.title);
             setSlug(post.slug);
             setCategory(post.category);
@@ -49,15 +57,99 @@ export const CreateEditPostPage: React.FC = () => {
         } catch (err: any) {
           setToastMessage(err.message || 'Error loading post');
         } finally {
+          hasLoadedRef.current = true;
           setFetching(false);
         }
       };
       loadPost();
-    } else {
-      // Default initial image
-      setCoverImage(sampleCovers[0]);
+    } else if (localDraftKey) {
+      try {
+        const raw = localStorage.getItem(localDraftKey);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved.title) setTitle(saved.title);
+          if (saved.slug) setSlug(saved.slug);
+          if (saved.category) setCategory(saved.category);
+          if (saved.coverImage) setCoverImage(saved.coverImage);
+          if (saved.excerpt) setExcerpt(saved.excerpt);
+          if (saved.content) setContent(saved.content);
+          if (typeof saved.published === 'boolean') setPublished(saved.published);
+        }
+      } catch {
+        // Ignore invalid local draft
+      }
+      hasLoadedRef.current = true;
     }
-  }, [id, isEditMode]);
+  }, [id, isEditMode, localDraftKey]);
+
+  // Auto-save drafts (to Firestore when in Draft mode, plus local backup for unsaved posts)
+  useEffect(() => {
+    if (!hasLoadedRef.current || fetching || submitting || !user || !profile) return;
+    if (!title.trim() && !content.trim() && !excerpt.trim()) return;
+
+    const timer = window.setTimeout(async () => {
+      if (localDraftKey && !isEditMode && !draftId) {
+        localStorage.setItem(
+          localDraftKey,
+          JSON.stringify({ title, slug, category, coverImage, excerpt, content, published })
+        );
+      }
+
+      if (!published) {
+        setAutoSaveStatus('saving');
+        try {
+          if (draftId) {
+            const updated = await postService.updatePost(draftId, {
+              title: title.trim() || 'Untitled Draft',
+              category,
+              cover_image: coverImage || OPEN_SOURCE_COVER_IMAGES[0],
+              excerpt: excerpt.trim() || 'Draft in progress...',
+              content: content || ' ',
+              published: false,
+            });
+            setSlug(updated.slug);
+          } else {
+            const created = await postService.createPost(
+              {
+                author_id: user.id,
+                title: title.trim() || 'Untitled Draft',
+                category,
+                cover_image: coverImage || OPEN_SOURCE_COVER_IMAGES[0],
+                excerpt: excerpt.trim() || 'Draft in progress...',
+                content: content || ' ',
+                published: false,
+              },
+              profile
+            );
+            setDraftId(created.id);
+            setSlug(created.slug);
+            if (localDraftKey) localStorage.removeItem(localDraftKey);
+          }
+          setAutoSaveStatus('saved');
+          setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        } catch {
+          setAutoSaveStatus('error');
+        }
+      }
+    }, 1500);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    title,
+    slug,
+    category,
+    coverImage,
+    excerpt,
+    content,
+    published,
+    draftId,
+    isEditMode,
+    fetching,
+    submitting,
+    user,
+    profile,
+    localDraftKey,
+  ]);
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
@@ -78,9 +170,10 @@ export const CreateEditPostPage: React.FC = () => {
 
     setSubmitting(true);
     try {
-      if (isEditMode && id) {
-        await postService.updatePost(
-          id,
+      const targetId = id || draftId;
+      if (targetId) {
+        const updated = await postService.updatePost(
+          targetId,
           {
             title,
             category,
@@ -90,8 +183,9 @@ export const CreateEditPostPage: React.FC = () => {
             published,
           }
         );
-        setToastMessage('Post updated successfully');
-        setTimeout(() => navigate(`/post/${slug}`), 1000);
+        if (localDraftKey) localStorage.removeItem(localDraftKey);
+        setToastMessage(isEditMode ? 'Post updated successfully' : 'Post saved successfully');
+        setTimeout(() => navigate(`/post/${updated.slug}`), 1000);
       } else {
         const created = await postService.createPost(
           {
@@ -105,6 +199,7 @@ export const CreateEditPostPage: React.FC = () => {
           },
           profile
         );
+        if (localDraftKey) localStorage.removeItem(localDraftKey);
         setToastMessage('Post published successfully');
         setTimeout(() => navigate(`/post/${created.slug}`), 1000);
       }
@@ -247,22 +342,66 @@ export const CreateEditPostPage: React.FC = () => {
                   Save as Draft
                 </button>
               </div>
+              {!published && (
+                <p className="mt-1.5 text-[11px] text-slate-500 flex items-center gap-1.5">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      autoSaveStatus === 'saving'
+                        ? 'bg-amber-500 animate-pulse'
+                        : autoSaveStatus === 'saved'
+                          ? 'bg-emerald-500'
+                          : autoSaveStatus === 'error'
+                            ? 'bg-rose-500'
+                            : 'bg-slate-300'
+                    }`}
+                  />
+                  <span>
+                    {autoSaveStatus === 'saving'
+                      ? 'Auto-saving draft...'
+                      : autoSaveStatus === 'saved' && lastSavedAt
+                        ? `Draft auto-saved at ${lastSavedAt}`
+                        : autoSaveStatus === 'error'
+                          ? 'Auto-save failed (will retry on edit)'
+                          : 'Draft auto-save enabled'}
+                  </span>
+                </p>
+              )}
             </div>
           </div>
 
-          {/* Cover Image Input */}
+          {/* Cover Image Input + Popup Picker */}
           <div>
             <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
-              Cover Image URL
+              Cover Image
             </label>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setCoverPickerOpen(true)}
+                className="w-20 h-11 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0 hover:opacity-85 transition"
+                title="Choose cover image"
+              >
+                <img
+                  src={coverImage || sampleCovers[0]}
+                  alt="Cover preview"
+                  className="w-full h-full object-cover"
+                />
+              </button>
               <input
                 type="url"
                 value={coverImage}
                 onChange={e => setCoverImage(e.target.value)}
-                placeholder="https://images.unsplash.com/..."
+                placeholder="https://picsum.photos/seed/..."
                 className="flex-1 text-sm px-4 py-2.5 bg-white border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
               />
+              <button
+                type="button"
+                onClick={() => setCoverPickerOpen(true)}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200/80 rounded-xl transition shrink-0"
+              >
+                <ImageIcon className="w-4 h-4" />
+                <span>Choose Image</span>
+              </button>
             </div>
             {/* Quick Presets */}
             <div className="flex items-center gap-2 mt-2">
@@ -358,6 +497,14 @@ export const CreateEditPostPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <MediaPickerModal
+        isOpen={coverPickerOpen}
+        mode="cover"
+        currentUrl={coverImage}
+        onSelect={(url) => setCoverImage(url)}
+        onClose={() => setCoverPickerOpen(false)}
+      />
     </div>
   );
 };
