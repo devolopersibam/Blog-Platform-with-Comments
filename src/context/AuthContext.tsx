@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, Profile } from '../types';
 import { authService } from '../services/authService';
-import { getAppMode, isSupabaseConfigured } from '../lib/supabase';
+import { getAppMode, isFirebaseConfigured } from '../lib/firebase';
 
 interface AuthContextType {
   user: User | null;
@@ -9,8 +9,8 @@ interface AuthContextType {
   loading: boolean;
   appMode: 'demo' | 'production';
   setAppMode: (mode: 'demo' | 'production') => void;
-  login: (email: string) => Promise<void>;
-  register: (email: string, displayName: string) => Promise<void>;
+  login: (email: string, password?: string) => Promise<void>;
+  register: (email: string, displayName: string, password?: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (updates: Partial<Profile>) => Promise<void>;
 }
@@ -24,8 +24,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [appMode, setAppModeState] = useState<'demo' | 'production'>(() => getAppMode());
 
   const setAppMode = (mode: 'demo' | 'production') => {
-    if (mode === 'production' && !isSupabaseConfigured()) {
-      alert('Supabase credentials (URL & ANON KEY) are not set in environment. Falling back to Demo Mode.');
+    if (mode === 'production' && !isFirebaseConfigured()) {
+      alert('Firebase credentials (API KEY, AUTH DOMAIN, PROJECT ID, APP ID) are not set in environment. Falling back to Demo Mode.');
       setAppModeState('demo');
       return;
     }
@@ -56,10 +56,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [appMode]);
 
-  const login = async (email: string) => {
+  const login = async (email: string, password?: string) => {
     setLoading(true);
     try {
-      const { user: u, profile: p } = await authService.login(email, appMode);
+      const { user: u, profile: p } = await authService.login(email, appMode, password);
       setUser(u);
       setProfile(p);
     } finally {
@@ -67,10 +67,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const register = async (email: string, displayName: string) => {
+  const register = async (email: string, displayName: string, password?: string) => {
     setLoading(true);
     try {
-      const { user: u, profile: p } = await authService.register(email, displayName, appMode);
+      const { user: u, profile: p } = await authService.register(email, displayName, appMode, password);
       setUser(u);
       setProfile(p);
     } finally {

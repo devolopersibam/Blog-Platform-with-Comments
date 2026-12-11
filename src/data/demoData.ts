@@ -1,9 +1,10 @@
 import { BlogPost, Comment, Profile } from '../types';
+import { getAvatarUrl, getCoverImageUrl } from '../lib/media';
 
 export const DEMO_USER: Profile = {
   id: 'demo-user-123',
   display_name: 'Alex Rivera',
-  avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=400',
+  avatar_url: getAvatarUrl('Alex Rivera'),
   bio: 'Design Systems Lead & Technical Writer. Exploring the intersection of human-computer interaction, clean typography, and modern web software.',
   created_at: '2026-01-15T08:00:00.000Z',
 };
@@ -11,7 +12,7 @@ export const DEMO_USER: Profile = {
 export const SECONDARY_USER: Profile = {
   id: 'demo-user-456',
   display_name: 'Sophia Chen',
-  avatar_url: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=400',
+  avatar_url: getAvatarUrl('Sophia Chen'),
   bio: 'Frontend Architect & UI Enthusiast.',
   created_at: '2026-02-01T10:00:00.000Z',
 };
@@ -25,7 +26,7 @@ export const INITIAL_POSTS: BlogPost[] = [
     slug: 'designing-interfaces-people-love',
     excerpt: 'Great software design is invisible. It guides users effortlessly, respects their focus, and turns complex workflows into intuitive digital experiences.',
     category: 'Design',
-    cover_image: 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&q=80&w=1200',
+    cover_image: getCoverImageUrl('design-systems'),
     content: `
 # Designing Interfaces People Love
 
@@ -71,7 +72,7 @@ Fluid motion transforms static screens into living surfaces. Spring physics and 
     slug: 'future-of-creative-technology-2026',
     excerpt: 'A deep dive into how web standards, reactive engines, and modern browser APIs are converging to create unprecedented web experiences.',
     category: 'Technology',
-    cover_image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=1200',
+    cover_image: getCoverImageUrl('modern-frontend'),
     content: `
 # The Future of Creative Technology & Web Frameworks
 
@@ -102,7 +103,7 @@ Building for the modern web means embracing simplicity at the core while leverag
     slug: 'building-better-digital-experiences',
     excerpt: 'Key strategies for architecting resilient React applications, managing data stores, and maintaining consistent design tokens across components.',
     category: 'Engineering',
-    cover_image: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&q=80&w=1200',
+    cover_image: getCoverImageUrl('calm-engineering'),
     content: `
 # Building Better Digital Experiences
 
@@ -130,7 +131,7 @@ By grounding our software in strong architectural foundations, we build applicat
     slug: 'mastering-personal-productivity-focus-systems',
     excerpt: 'How to structure deep work blocks, eliminate digital friction, and build sustainable creative output habits.',
     category: 'Productivity',
-    cover_image: 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&q=80&w=1200',
+    cover_image: getCoverImageUrl('typescript-architecture'),
     content: `
 # Mastering Personal Productivity
 

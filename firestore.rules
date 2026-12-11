@@ -1,0 +1,32 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Profiles: readable by everyone; users can create/update their own profile
+    match /profiles/{userId} {
+      allow read: if true;
+      allow create, update: if request.auth != null && request.auth.uid == userId;
+      allow delete: if false;
+    }
+
+    // Posts: published posts readable by everyone; drafts readable only by author
+    match /posts/{postId} {
+      allow read: if resource.data.published == true
+        || (request.auth != null && request.auth.uid == resource.data.author_id);
+      allow create: if request.auth != null
+        && request.resource.data.author_id == request.auth.uid;
+      allow update, delete: if request.auth != null
+        && resource.data.author_id == request.auth.uid;
+    }
+
+    // Comments: readable by everyone; authenticated users can create; owners can delete
+    match /comments/{commentId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.user_id == request.auth.uid;
+      allow delete: if request.auth != null
+        && resource.data.user_id == request.auth.uid;
+      allow update: if false;
+    }
+  }
+}

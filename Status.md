@@ -1,0 +1,59 @@
+# Project Status — Journal (Blog Platform with Comments)
+
+> **Purpose**: Fast, low-context reference for the full project structure, recent changes, and current state. Read this before exploring files.
+
+## Snapshot
+- **App**: Journal — full-stack Blog Platform with Comments (Apple-inspired minimal UI).
+- **Branch**: `main` (local commits ahead of `origin/main` until pushed manually).
+- **Stack**: React 19, TypeScript (`strict: true`), Vite 8, Tailwind CSS v4, React Router DOM v7, Lucide React, Firebase (`firebase/auth`, `firebase/firestore`), `oxlint`.
+- **Runtime Modes** (`src/lib/firebase.ts`):
+  - **Demo Mode** (default): zero-config, backed by `localStorage` + `src/data/demoData.ts`.
+  - **Production Mode**: enabled when `VITE_APP_MODE=production` and valid Firebase `VITE_FIREBASE_*` env vars are set.
+
+## Last Changes
+- **Firebase, Open-Source Media & AI Workflow Setup**:
+  - Replaced `@supabase/supabase-js` with `firebase` (`firebase/auth`, `firebase/firestore`).
+  - Added `src/lib/firebase.ts`, `src/vite-env.d.ts`, and `firestore.rules`.
+  - Migrated `authService.ts`, `postService.ts`, `commentService.ts`, `AuthContext.tsx`, `LoginPage.tsx`, and `RegisterPage.tsx` to Firebase Auth + Cloud Firestore while preserving Demo Mode.
+  - Added open-source commercial-use media helpers (`src/lib/media.ts` using Lorem Picsum + DiceBear) and `src/components/common/SvgLibrary.tsx`; replaced Unsplash URLs in `demoData.ts` and `CreateEditPostPage.tsx`.
+  - Added `AGENTS.md` (AI rules including local-commit-only workflow and open-source media/icon/SVG rules) and `Status.md`.
+- **`2f3bff1`** (`feat: initialize full-stack blog platform...`): Initialized full-stack TypeScript app, dual-mode services, pages, and components.
+
+## Architecture & File Map
+- `src/App.tsx` — Root router & layout (`Navbar`, `<main>`, `Footer`, `AuthProvider`).
+- `src/types/index.ts` — Core types: `User`, `Profile`, `Category`, `BlogPost`, `Comment`, `FilterOptions`, `DashboardStats`, `AuthState`.
+- `src/lib/firebase.ts` — `isFirebaseConfigured()`, `getAppMode()`, `app`, `auth`, `db`.
+- `src/lib/media.ts` — Open-source commercial-free image/avatar helpers (`OPEN_SOURCE_COVER_IMAGES`, `getCoverImageUrl()`, `getAvatarUrl()`).
+- `src/components/common/SvgLibrary.tsx` — Reusable open-source inline SVG brand mark & empty-state illustrations.
+- `src/context/AuthContext.tsx` — Auth state, login/register/demo-login/logout, profile updates.
+- `src/services/`:
+  - `authService.ts` — Firebase Auth + `profiles` Firestore doc operations (Demo + Production).
+  - `postService.ts` — `posts` Firestore CRUD, author profile hydration, filtering, dashboard stats.
+  - `commentService.ts` — `comments` Firestore fetch, create, and owner-only delete.
+- `src/hooks/usePosts.ts` — Post list/filter hook.
+- `src/data/demoData.ts` — Seed editorial posts, demo user, and initial comments.
+- `src/components/`:
+  - `common/` — `Navbar.tsx`, `Footer.tsx`, `Modal.tsx`, `Toast.tsx`, `ProtectedRoute.tsx`.
+  - `blog/` — `PostCard.tsx`, `PostGrid.tsx`.
+  - `comments/` — `CommentSection.tsx`.
+- `src/pages/` — `HomePage.tsx`, `BlogListPage.tsx`, `PostDetailPage.tsx`, `LoginPage.tsx`, `RegisterPage.tsx`, `DashboardPage.tsx`, `CreateEditPostPage.tsx`, `ProfilePage.tsx`.
+- `firestore.rules` — Cloud Firestore security rules for `profiles`, `posts`, `comments`.
+
+## Routes
+- **Public**: `/`, `/blog`, `/post/:slug`, `/login`, `/register`
+- **Protected** (`ProtectedRoute`): `/dashboard`, `/create-post`, `/edit-post/:id`, `/profile`
+
+## Database Schema (Cloud Firestore)
+- `profiles/{userId}` — `id`, `display_name`, `avatar_url`, `bio`, `created_at`, `updated_at`.
+- `posts/{postId}` — `author_id`, `title`, `slug`, `excerpt`, `content`, `cover_image`, `category`, `published`, `read_time_minutes`, `created_at`, `updated_at`.
+- `comments/{commentId}` — `post_id`, `user_id`, `content`, `created_at`.
+
+## Commands
+- `npm run dev` — Start Vite dev server (`http://localhost:5173`).
+- `npm run lint` — Run `oxlint`.
+- `npm run build` — Production build (`vite build`).
+- `npm run preview` — Preview production build.
+
+## Current State & Gaps
+- No automated unit/e2e test suite is configured yet.
+- TypeScript + Vite build and `oxlint` are the primary verification checks.

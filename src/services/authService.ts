@@ -1,41 +1,57 @@
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import {
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut,
+  updateProfile as updateFirebaseAuthProfile,
+  User as FirebaseUser,
+} from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 import { Profile, User } from '../types';
 import { DEMO_USER } from '../data/demoData';
 
 const DEMO_USER_KEY = 'blog_demo_current_user';
 
+const mapFirebaseUser = (fbUser: FirebaseUser): User => ({
+  id: fbUser.uid,
+  email: fbUser.email || '',
+  user_metadata: {
+    display_name: fbUser.displayName || undefined,
+    avatar_url: fbUser.photoURL || undefined,
+  },
+});
+
+const buildFallbackProfile = (user: User, displayName?: string): Profile => ({
+  id: user.id,
+  display_name: displayName || user.user_metadata?.display_name || user.email.split('@')[0] || 'User',
+  avatar_url: user.user_metadata?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.id}`,
+  bio: 'Member of Blog Platform',
+  created_at: new Date().toISOString(),
+});
+
+const fetchFirestoreProfile = async (user: User): Promise<Profile> => {
+  if (!db) return buildFallbackProfile(user);
+  const snap = await getDoc(doc(db, 'profiles', user.id));
+  if (snap.exists()) {
+    return { id: snap.id, ...snap.data() } as Profile;
+  }
+  return buildFallbackProfile(user);
+};
+
 export const authService = {
   // Get current user and profile
   async getCurrentSession(appMode: 'demo' | 'production'): Promise<{ user: User | null; profile: Profile | null }> {
-    if (appMode === 'production' && supabase && isSupabaseConfigured()) {
+    if (appMode === 'production' && auth && isFirebaseConfigured()) {
       try {
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        if (sessionError || !session?.user) return { user: null, profile: null };
+        await auth.authStateReady();
+        const fbUser = auth.currentUser;
+        if (!fbUser) return { user: null, profile: null };
 
-        const user: User = {
-          id: session.user.id,
-          email: session.user.email || '',
-          user_metadata: session.user.user_metadata,
-        };
-
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .single();
-
-        return {
-          user,
-          profile: profile || {
-            id: user.id,
-            display_name: user.user_metadata?.display_name || user.email.split('@')[0],
-            avatar_url: user.user_metadata?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.id}`,
-            bio: 'Member of Blog Platform',
-            created_at: new Date().toISOString(),
-          },
-        };
+        const user = mapFirebaseUser(fbUser);
+        const profile = await fetchFirestoreProfile(user);
+        return { user, profile };
       } catch (err) {
-        console.error('Error fetching Supabase session:', err);
+        console.error('Error fetching Firebase session:', err);
         return { user: null, profile: null };
       }
     }
@@ -46,7 +62,7 @@ export const authService = {
       try {
         const parsed = JSON.parse(stored);
         return { user: parsed.user, profile: parsed.profile };
-      } catch (e) {
+      } catch {
         localStorage.removeItem(DEMO_USER_KEY);
       }
     }
@@ -54,35 +70,16 @@ export const authService = {
   },
 
   // Login
-  async login(email: string, appMode: 'demo' | 'production'): Promise<{ user: User; profile: Profile }> {
-    if (appMode === 'production' && supabase && isSupabaseConfigured()) {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password: 'password123', // Standard demo password or user password
-      });
-      if (error || !data.user) throw new Error(error?.message || 'Login failed');
-
-      const user: User = {
-        id: data.user.id,
-        email: data.user.email || '',
-        user_metadata: data.user.user_metadata,
-      };
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .single();
-
-      const userProfile: Profile = profile || {
-        id: user.id,
-        display_name: user.user_metadata?.display_name || user.email.split('@')[0],
-        avatar_url: `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.id}`,
-        bio: 'Member of Blog Platform',
-        created_at: new Date().toISOString(),
-      };
-
-      return { user, profile: userProfile };
+  async login(
+    email: string,
+    appMode: 'demo' | 'production',
+    password = 'password123'
+  ): Promise<{ user: User; profile: Profile }> {
+    if (appMode === 'production' && auth && isFirebaseConfigured()) {
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      const user = mapFirebaseUser(cred.user);
+      const profile = await fetchFirestoreProfile(user);
+      return { user, profile };
     }
 
     // Demo Mode login
@@ -98,37 +95,30 @@ export const authService = {
   },
 
   // Register
-  async register(email: string, displayName: string, appMode: 'demo' | 'production'): Promise<{ user: User; profile: Profile }> {
-    if (appMode === 'production' && supabase && isSupabaseConfigured()) {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password: 'password123',
-        options: {
-          data: {
-            display_name: displayName,
-          },
-        },
+  async register(
+    email: string,
+    displayName: string,
+    appMode: 'demo' | 'production',
+    password = 'password123'
+  ): Promise<{ user: User; profile: Profile }> {
+    if (appMode === 'production' && auth && db && isFirebaseConfigured()) {
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      const avatarUrl = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayName)}`;
+      await updateFirebaseAuthProfile(cred.user, {
+        displayName,
+        photoURL: avatarUrl,
       });
 
-      if (error || !data.user) throw new Error(error?.message || 'Registration failed');
-
-      const user: User = {
-        id: data.user.id,
-        email: data.user.email || '',
-        user_metadata: data.user.user_metadata,
-      };
-
+      const user = mapFirebaseUser(cred.user);
       const profile: Profile = {
         id: user.id,
         display_name: displayName,
-        avatar_url: `https://api.dicebear.com/7.x/avataaars/svg?seed=${displayName}`,
+        avatar_url: avatarUrl,
         bio: 'Newly registered blogger.',
         created_at: new Date().toISOString(),
       };
 
-      // Upsert profile in Supabase
-      await supabase.from('profiles').upsert(profile);
-
+      await setDoc(doc(db, 'profiles', user.id), profile);
       return { user, profile };
     }
 
@@ -153,25 +143,32 @@ export const authService = {
 
   // Logout
   async logout(appMode: 'demo' | 'production'): Promise<void> {
-    if (appMode === 'production' && supabase && isSupabaseConfigured()) {
-      await supabase.auth.signOut();
+    if (appMode === 'production' && auth && isFirebaseConfigured()) {
+      await signOut(auth);
     }
     localStorage.removeItem(DEMO_USER_KEY);
   },
 
   // Update Profile
-  async updateProfile(updates: Partial<Profile>, appMode: 'demo' | 'production', currentProfile: Profile): Promise<Profile> {
+  async updateProfile(
+    updates: Partial<Profile>,
+    appMode: 'demo' | 'production',
+    currentProfile: Profile
+  ): Promise<Profile> {
     const updatedProfile: Profile = {
       ...currentProfile,
       ...updates,
       updated_at: new Date().toISOString(),
     };
 
-    if (appMode === 'production' && supabase && isSupabaseConfigured()) {
-      const { error } = await supabase
-        .from('profiles')
-        .upsert(updatedProfile);
-      if (error) throw new Error(error.message);
+    if (appMode === 'production' && db && isFirebaseConfigured()) {
+      await setDoc(doc(db, 'profiles', currentProfile.id), updatedProfile, { merge: true });
+      if (auth?.currentUser && (updates.display_name || updates.avatar_url)) {
+        await updateFirebaseAuthProfile(auth.currentUser, {
+          displayName: updatedProfile.display_name,
+          photoURL: updatedProfile.avatar_url,
+        });
+      }
     } else {
       const stored = localStorage.getItem(DEMO_USER_KEY);
       if (stored) {
@@ -182,5 +179,5 @@ export const authService = {
     }
 
     return updatedProfile;
-  }
+  },
 };

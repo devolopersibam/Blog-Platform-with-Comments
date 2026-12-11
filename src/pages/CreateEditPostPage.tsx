@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { OPEN_SOURCE_COVER_IMAGES } from '../lib/media';
 import { postService, generateSlug } from '../services/postService';
 import { Category } from '../types';
 import { Toast } from '../components/common/Toast';
@@ -25,13 +26,8 @@ export const CreateEditPostPage: React.FC = () => {
   const [fetching, setFetching] = useState<boolean>(isEditMode);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Sample default cover images
-  const sampleCovers = [
-    'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&q=80&w=1200',
-    'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=1200',
-    'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&q=80&w=1200',
-    'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&q=80&w=1200',
-  ];
+  // Sample default cover images (open-source, free for commercial use)
+  const sampleCovers = [...OPEN_SOURCE_COVER_IMAGES];
 
   useEffect(() => {
     if (isEditMode && id) {

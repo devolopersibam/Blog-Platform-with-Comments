@@ -19,7 +19,7 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await login(email);
+      await login(email, password);
       setToastMessage('Signed in successfully');
       setTimeout(() => navigate(from, { replace: true }), 500);
     } catch (err: any) {

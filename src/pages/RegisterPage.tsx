@@ -23,7 +23,7 @@ export const RegisterPage: React.FC = () => {
 
     setSubmitting(true);
     try {
-      await register(email, displayName);
+      await register(email, displayName, password);
       setToastMessage('Account created successfully');
       setTimeout(() => navigate('/dashboard'), 500);
     } catch (err: any) {

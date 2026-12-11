@@ -1,4 +1,14 @@
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  addDoc,
+  deleteDoc,
+  query,
+  where,
+} from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '../lib/firebase';
 import { Comment, Profile } from '../types';
 import { INITIAL_COMMENTS } from '../data/demoData';
 
@@ -9,7 +19,7 @@ const getInitialDemoComments = (): Comment[] => {
   if (stored) {
     try {
       return JSON.parse(stored);
-    } catch (e) {
+    } catch {
       console.error('Failed to parse stored demo comments');
     }
   }
@@ -21,28 +31,45 @@ const saveDemoComments = (comments: Comment[]) => {
   localStorage.setItem(DEMO_COMMENTS_KEY, JSON.stringify(comments));
 };
 
+const fetchCommentProfiles = async (userIds: string[]): Promise<Record<string, Profile>> => {
+  if (!db || userIds.length === 0) return {};
+  const uniqueIds = Array.from(new Set(userIds));
+  const entries = await Promise.all(
+    uniqueIds.map(async (uid) => {
+      const snap = await getDoc(doc(db!, 'profiles', uid));
+      return snap.exists() ? ([uid, { id: snap.id, ...snap.data() } as Profile] as const) : null;
+    })
+  );
+  const map: Record<string, Profile> = {};
+  for (const entry of entries) {
+    if (entry) map[entry[0]] = entry[1];
+  }
+  return map;
+};
+
 export const commentService = {
   // Get comments for a post
   async getCommentsByPostId(postId: string, appMode: 'demo' | 'production'): Promise<Comment[]> {
-    if (appMode === 'production' && supabase && isSupabaseConfigured()) {
-      const { data, error } = await supabase
-        .from('comments')
-        .select(`
-          *,
-          user:profiles(*)
-        `)
-        .eq('post_id', postId)
-        .order('created_at', { ascending: true });
+    if (appMode === 'production' && db && isFirebaseConfigured()) {
+      try {
+        const q = query(collection(db, 'comments'), where('post_id', '==', postId));
+        const snapshot = await getDocs(q);
+        const comments = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as Comment);
+        comments.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
 
-      if (error) {
-        console.error('Supabase getComments error:', error);
+        const profilesMap = await fetchCommentProfiles(comments.map((c) => c.user_id));
+        return comments.map((c) => ({
+          ...c,
+          user: c.user || profilesMap[c.user_id],
+        }));
+      } catch (error) {
+        console.error('Firestore getComments error:', error);
         return [];
       }
-      return data || [];
     }
 
     const comments = getInitialDemoComments();
-    return comments.filter(c => c.post_id === postId);
+    return comments.filter((c) => c.post_id === postId);
   },
 
   // Add a comment
@@ -58,20 +85,19 @@ export const commentService = {
 
     const now = new Date().toISOString();
 
-    if (appMode === 'production' && supabase && isSupabaseConfigured()) {
-      const { data, error } = await supabase
-        .from('comments')
-        .insert({
-          post_id: postId,
-          user_id: userId,
-          content: trimmed,
-          created_at: now,
-        })
-        .select(`*, user:profiles(*)`)
-        .single();
-
-      if (error) throw new Error(error.message);
-      return data;
+    if (appMode === 'production' && db && isFirebaseConfigured()) {
+      const payload = {
+        post_id: postId,
+        user_id: userId,
+        content: trimmed,
+        created_at: now,
+      };
+      const docRef = await addDoc(collection(db, 'comments'), payload);
+      return {
+        ...payload,
+        id: docRef.id,
+        user: userProfile,
+      };
     }
 
     // Demo Mode Add Comment
@@ -93,18 +119,13 @@ export const commentService = {
 
   // Delete a comment
   async deleteComment(commentId: string, appMode: 'demo' | 'production'): Promise<void> {
-    if (appMode === 'production' && supabase && isSupabaseConfigured()) {
-      const { error } = await supabase
-        .from('comments')
-        .delete()
-        .eq('id', commentId);
-
-      if (error) throw new Error(error.message);
+    if (appMode === 'production' && db && isFirebaseConfigured()) {
+      await deleteDoc(doc(db, 'comments', commentId));
       return;
     }
 
     const comments = getInitialDemoComments();
-    const filtered = comments.filter(c => c.id !== commentId);
+    const filtered = comments.filter((c) => c.id !== commentId);
     saveDemoComments(filtered);
-  }
+  },
 };
