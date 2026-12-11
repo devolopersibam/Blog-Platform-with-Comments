@@ -38,6 +38,7 @@
   - `comments/` — `CommentSection.tsx`.
 - `src/pages/` — `HomePage.tsx`, `BlogListPage.tsx`, `PostDetailPage.tsx`, `LoginPage.tsx`, `RegisterPage.tsx`, `DashboardPage.tsx`, `CreateEditPostPage.tsx`, `ProfilePage.tsx`.
 - `firestore.rules` — Cloud Firestore security rules for `profiles`, `posts`, `comments`.
+- `scripts/seedFirestore.mjs` — Idempotent Firebase Auth + Firestore seeder (`npm run seed`, reads `.env.local`).
 
 ## Routes
 - **Public**: `/`, `/blog`, `/post/:slug`, `/login`, `/register`
@@ -53,6 +54,7 @@
 - `npm run lint` — Run `oxlint`.
 - `npm run build` — Production build (`vite build`).
 - `npm run preview` — Preview production build.
+- `npm run seed` — Seed Firebase Auth users (`alex.rivera@example.com`, `sophia.chen@example.com`) and Firestore collections (`profiles`, `posts`, `comments`).
 
 ## Current State & Gaps
 - No automated unit/e2e test suite is configured yet.
