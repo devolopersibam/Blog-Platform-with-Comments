@@ -6,7 +6,7 @@ export const Footer: React.FC = () => {
   return (
     <footer className="w-full border-t border-slate-200/60 bg-white/50 backdrop-blur-md mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
           {/* Brand Col */}
           <div className="space-y-3 md:col-span-2">
             <div className="flex items-center gap-2">
@@ -44,17 +44,6 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
             </ul>
-          </div>
-
-          {/* Architecture Status */}
-          <div>
-            <h4 className="text-xs font-semibold text-slate-900 tracking-wider uppercase mb-3">
-              Environment
-            </h4>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100/80 border border-slate-200/80 text-xs text-slate-700 font-medium">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span>Firebase Connected</span>
-            </div>
           </div>
         </div>
 
