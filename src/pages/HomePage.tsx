@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { usePosts } from '../hooks/usePosts';
 import { PostCard } from '../components/blog/PostCard';
 import { PostGrid } from '../components/blog/PostGrid';
-import { ArrowRight, Sparkles, TrendingUp, Compass, BookOpen } from 'lucide-react';
+import { ArrowRight, Sparkles, TrendingUp, Compass } from 'lucide-react';
 
 export const HomePage: React.FC = () => {
   const { posts, loading } = usePosts({ status: 'published', sortBy: 'latest' });
@@ -86,7 +86,7 @@ export const HomePage: React.FC = () => {
 
       {/* Topics Banner */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="apple-card p-8 sm:p-12 bg-gradient-to-br from-slate-900 to-slate-800 text-white relative overflow-hidden">
+        <div className="rounded-3xl shadow-lg border border-slate-800/80 p-8 sm:p-12 bg-gradient-to-br from-slate-900 to-slate-800 text-white relative overflow-hidden">
           <div className="relative z-10 max-w-xl">
             <h3 className="text-2xl font-bold tracking-tight mb-3">
               Curated Reading Collections
