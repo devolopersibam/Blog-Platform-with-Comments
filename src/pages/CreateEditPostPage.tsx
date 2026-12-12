@@ -426,11 +426,16 @@ export const CreateEditPostPage: React.FC = () => {
                 />
               </button>
               <input
-                type="url"
-                value={coverImage}
+                type={coverImage.includes('images.unsplash.com') ? 'text' : 'url'}
+                value={coverImage.includes('images.unsplash.com') ? 'Image by unsplash' : coverImage}
+                readOnly={coverImage.includes('images.unsplash.com')}
                 onChange={e => setCoverImage(e.target.value)}
                 placeholder="https://picsum.photos/seed/..."
-                className="flex-1 text-sm px-4 py-2.5 bg-white border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                className={`flex-1 text-sm px-4 py-2.5 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 ${
+                  coverImage.includes('images.unsplash.com')
+                    ? 'bg-slate-50 text-slate-600 font-medium cursor-default'
+                    : 'bg-white'
+                }`}
               />
               <button
                 type="button"
@@ -440,20 +445,6 @@ export const CreateEditPostPage: React.FC = () => {
                 <ImageIcon className="w-4 h-4" />
                 <span>Choose Image</span>
               </button>
-            </div>
-            {/* Quick Presets */}
-            <div className="flex items-center gap-2 mt-2">
-              <span className="text-[11px] text-slate-400 font-medium">Quick presets:</span>
-              {sampleCovers.map((url, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => setCoverImage(url)}
-                  className={`w-6 h-6 rounded-md overflow-hidden border ${coverImage === url ? 'ring-2 ring-slate-900' : 'opacity-60 hover:opacity-100'}`}
-                >
-                  <img src={url} alt="" className="w-full h-full object-cover" />
-                </button>
-              ))}
             </div>
           </div>
 
