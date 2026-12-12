@@ -62,7 +62,7 @@
   - `commentService.ts` — `comments` Firestore fetch, create, and owner-only delete.
 - `src/hooks/usePosts.ts` — Post list/filter hook.
 - `src/components/`:
-  - `common/` — `Navbar.tsx`, `Footer.tsx`, `Modal.tsx`, `MediaPickerModal.tsx`, `ReportModal.tsx`, `GoogleRegisterModal.tsx`, `PolicyConsentBox.tsx`, `Toast.tsx`, `ProtectedRoute.tsx`.
+  - `common/` — `Navbar.tsx`, `Footer.tsx`, `Modal.tsx`, `MediaPickerModal.tsx`, `ReportModal.tsx`, `GoogleRegisterModal.tsx`, `ForgotPasswordModal.tsx`, `PolicyConsentBox.tsx`, `Toast.tsx`, `ProtectedRoute.tsx`.
   - `blog/` — `PostCard.tsx`, `PostGrid.tsx`.
   - `comments/` — `CommentSection.tsx`.
 - `src/pages/` — `HomePage.tsx`, `BlogListPage.tsx`, `PostDetailPage.tsx`, `AuthorProfilePage.tsx`, `LoginPage.tsx`, `RegisterPage.tsx`, `DashboardPage.tsx`, `CreateEditPostPage.tsx`, `ProfilePage.tsx`, `AdminPanelPage.tsx`.

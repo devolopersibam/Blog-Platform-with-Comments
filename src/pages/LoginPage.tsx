@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Toast } from '../components/common/Toast';
 import { GoogleRegisterModal } from '../components/common/GoogleRegisterModal';
+import { ForgotPasswordModal } from '../components/common/ForgotPasswordModal';
 import { PolicyConsentBox } from '../components/common/PolicyConsentBox';
 import { Profile, User } from '../types';
 import { Lock, Mail } from 'lucide-react';
@@ -21,6 +22,7 @@ export const LoginPage: React.FC = () => {
   const [privacyAccepted, setPrivacyAccepted] = useState<boolean>(false);
   const [termsAccepted, setTermsAccepted] = useState<boolean>(false);
   const [highlightConsent, setHighlightConsent] = useState<boolean>(false);
+  const [forgotPasswordOpen, setForgotPasswordOpen] = useState<boolean>(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,9 +107,18 @@ export const LoginPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
-              Password
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-semibold uppercase text-slate-500">
+                Password
+              </label>
+              <button
+                type="button"
+                onClick={() => setForgotPasswordOpen(true)}
+                className="text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:underline"
+              >
+                Forgot Password?
+              </button>
+            </div>
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
@@ -188,6 +199,17 @@ export const LoginPage: React.FC = () => {
             setPendingGoogle(null);
             await logout();
           }}
+        />
+      )}
+
+      {forgotPasswordOpen && (
+        <ForgotPasswordModal
+          isOpen={true}
+          initialEmail={email}
+          onSuccess={(sentEmail) =>
+            setToastMessage(`Password reset link sent to ${sentEmail}`)
+          }
+          onClose={() => setForgotPasswordOpen(false)}
         />
       )}
     </div>

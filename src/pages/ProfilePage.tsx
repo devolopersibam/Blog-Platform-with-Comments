@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
 import { Toast } from '../components/common/Toast';
 import { MediaPickerModal } from '../components/common/MediaPickerModal';
+import { ForgotPasswordModal } from '../components/common/ForgotPasswordModal';
 import { getAvatarUrl } from '../lib/media';
 import { Save, User, Camera, Mail, Image as ImageIcon, KeyRound, Lock } from 'lucide-react';
 
@@ -20,6 +21,7 @@ export const ProfilePage: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState<string>('');
   const [updatingPassword, setUpdatingPassword] = useState<boolean>(false);
   const [hasPassword, setHasPassword] = useState<boolean>(() => authService.hasPasswordProvider());
+  const [forgotPasswordOpen, setForgotPasswordOpen] = useState<boolean>(false);
 
   useEffect(() => {
     if (profile) {
@@ -72,16 +74,6 @@ export const ProfilePage: React.FC = () => {
       }
     } finally {
       setUpdatingPassword(false);
-    }
-  };
-
-  const handleSendPasswordReset = async () => {
-    if (!user?.email) return;
-    try {
-      await authService.sendPasswordReset(user.email);
-      setToastMessage(`Password reset email sent to ${user.email}`);
-    } catch (err: any) {
-      setToastMessage(err.message || 'Failed to send password reset email');
     }
   };
 
@@ -282,10 +274,10 @@ export const ProfilePage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <button
               type="button"
-              onClick={() => void handleSendPasswordReset()}
+              onClick={() => setForgotPasswordOpen(true)}
               className="text-xs font-medium text-slate-600 hover:text-slate-900 underline"
             >
-              Send Password Reset Email
+              Forgot Password?
             </button>
             <button
               type="submit"
@@ -312,6 +304,18 @@ export const ProfilePage: React.FC = () => {
         onSelect={(url) => setAvatarUrl(url)}
         onClose={() => setPickerOpen(false)}
       />
+
+      {forgotPasswordOpen && (
+        <ForgotPasswordModal
+          isOpen={true}
+          initialEmail={user?.email || ''}
+          readOnlyEmail={true}
+          onSuccess={(sentEmail) =>
+            setToastMessage(`Password reset link sent to ${sentEmail}`)
+          }
+          onClose={() => setForgotPasswordOpen(false)}
+        />
+      )}
     </div>
   );
 };
