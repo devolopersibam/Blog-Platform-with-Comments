@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth, Auth } from 'firebase/auth';
-import { getFirestore, Firestore } from 'firebase/firestore';
+import { initializeFirestore, getFirestore, Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || '',
@@ -28,9 +28,12 @@ let auth: Auth | null = null;
 let db: Firestore | null = null;
 
 if (isFirebaseConfigured()) {
-  app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+  const alreadyInitialized = getApps().length > 0;
+  app = alreadyInitialized ? getApp() : initializeApp(firebaseConfig);
   auth = getAuth(app);
-  db = getFirestore(app);
+  db = alreadyInitialized
+    ? getFirestore(app)
+    : initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
 }
 
 export { app, auth, db };

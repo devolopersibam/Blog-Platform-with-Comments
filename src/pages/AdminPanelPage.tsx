@@ -38,23 +38,30 @@ export const AdminPanelPage: React.FC = () => {
   const [reports, setReports] = useState<Report[]>([]);
   const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
   const [savingSettings, setSavingSettings] = useState<boolean>(false);
+  const [permissionWarning, setPermissionWarning] = useState<boolean>(false);
 
   const loadAdminData = useCallback(async () => {
     if (!isAdmin) return;
     setLoading(true);
+    setPermissionWarning(false);
     try {
-      const [allPosts, allUsers, allComments, allReports, platformSettings] = await Promise.all([
+      const [postsRes, usersRes, commentsRes, reportsRes, settingsRes] = await Promise.allSettled([
         postService.getAllPostsForAdmin(),
         adminService.getAllUsers(),
         adminService.getAllCommentsForAdmin(),
         reportService.getAllReportsForAdmin(),
         adminService.getPlatformSettings(),
       ]);
-      setPosts(allPosts);
-      setUsers(allUsers);
-      setComments(allComments);
-      setReports(allReports);
-      setSettings(platformSettings);
+
+      if (postsRes.status === 'fulfilled') setPosts(postsRes.value);
+      if (usersRes.status === 'fulfilled') setUsers(usersRes.value);
+      if (commentsRes.status === 'fulfilled') setComments(commentsRes.value);
+      if (reportsRes.status === 'fulfilled') {
+        setReports(reportsRes.value);
+      } else {
+        setPermissionWarning(true);
+      }
+      if (settingsRes.status === 'fulfilled') setSettings(settingsRes.value);
     } catch (err) {
       setToastMessage(err instanceof Error ? err.message : 'Failed to load admin data');
     } finally {
@@ -246,6 +253,25 @@ export const AdminPanelPage: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {toastMessage && (
         <Toast message={toastMessage} type="info" onClose={() => setToastMessage(null)} />
+      )}
+
+      {permissionWarning && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="font-bold">Firestore Security Rules Update Required</p>
+            <p className="text-amber-800 mt-0.5">
+              Publish the updated <code className="font-mono">firestore.rules</code> in Firebase Console → Firestore → Rules to enable full admin moderation, reports, and platform settings.
+            </p>
+          </div>
+          <a
+            href="https://console.firebase.google.com/project/my-blogs-d1903/firestore/rules"
+            target="_blank"
+            rel="noreferrer"
+            className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-full transition shrink-0 text-center"
+          >
+            Open Firebase Rules
+          </a>
+        </div>
       )}
 
       {/* Header */}

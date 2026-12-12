@@ -120,9 +120,18 @@ export const postService = {
         author: p.author || profilesMap[p.author_id],
       }));
       return applyPostFilters(enriched, { status: 'all', sortBy: 'latest' });
-    } catch (error) {
-      console.error('Firestore getAllPostsForAdmin error:', error);
-      return [];
+    } catch {
+      // Fallback when updated firestore.rules are not yet published:
+      // combine published posts + current admin's own posts/drafts
+      const publishedPosts = await this.getPosts({ status: 'published' });
+      const ownPosts = auth?.currentUser?.uid
+        ? await this.getPosts({ authorId: auth.currentUser.uid, status: 'all' })
+        : [];
+      const mergedMap = new Map<string, BlogPost>();
+      for (const p of [...publishedPosts, ...ownPosts]) {
+        mergedMap.set(p.id, p);
+      }
+      return applyPostFilters(Array.from(mergedMap.values()), { status: 'all', sortBy: 'latest' });
     }
   },
 
