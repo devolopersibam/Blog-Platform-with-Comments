@@ -5,6 +5,8 @@ import {
   updateProfile as updateFirebaseAuthProfile,
   GoogleAuthProvider,
   signInWithPopup,
+  reauthenticateWithPopup,
+  linkWithPopup,
   EmailAuthProvider,
   linkWithCredential,
   updatePassword,
@@ -269,6 +271,44 @@ export const authService = {
     }
 
     return updatedProfile;
+  },
+
+  // Return last known Google profile photo URL if available on current Firebase Auth user
+  getLastGooglePhotoUrl(): string | null {
+    const fbUser = auth?.currentUser;
+    if (!fbUser) return null;
+    const googleProvider = fbUser.providerData.find((p) => p.providerId === 'google.com');
+    return googleProvider?.photoURL || (fbUser.photoURL?.includes('googleusercontent.com') ? fbUser.photoURL : null);
+  },
+
+  // Fetch latest Google profile photo (reauthenticates or links Google, falling back to last Google photo)
+  async fetchGoogleProfilePhoto(): Promise<string> {
+    ensureFirebaseReady();
+    const fbUser = auth?.currentUser;
+    if (!fbUser) {
+      throw new Error('You must be signed in to fetch your Google profile photo.');
+    }
+
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const hasGoogle = fbUser.providerData.some((p) => p.providerId === 'google.com');
+
+    try {
+      const cred = hasGoogle
+        ? await reauthenticateWithPopup(fbUser, provider)
+        : await linkWithPopup(fbUser, provider);
+      await cred.user.reload();
+      const googleData = cred.user.providerData.find((p) => p.providerId === 'google.com');
+      const photo = googleData?.photoURL || cred.user.photoURL;
+      if (!photo) {
+        throw new Error('No profile photo found on this Google account.');
+      }
+      return photo;
+    } catch (err) {
+      const lastPhoto = this.getLastGooglePhotoUrl();
+      if (lastPhoto) return lastPhoto;
+      throw err;
+    }
   },
 
   // Fetch public profile by user ID
