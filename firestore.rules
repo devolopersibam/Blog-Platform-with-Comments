@@ -28,6 +28,11 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.get('comment_blocked', false) == true;
     }
 
+    function requirePostApproval() {
+      return !exists(/databases/$(database)/documents/settings/platform)
+        || get(/databases/$(database)/documents/settings/platform).data.get('require_post_approval', true) == true;
+    }
+
     // Profiles: readable by everyone; users can create/update their own profile; admins can moderate any profile
     match /profiles/{userId} {
       allow read: if true;
@@ -57,10 +62,22 @@ service cloud.firestore {
         || (isSignedIn() && (request.auth.uid == resource.data.author_id || isAdmin()));
       allow create: if isSignedIn()
         && !isUserBlocked()
-        && request.resource.data.author_id == request.auth.uid;
+        && request.resource.data.author_id == request.auth.uid
+        && (!requirePostApproval() || (
+          request.resource.data.get('published', false) == false
+          && request.resource.data.get('moderation_status', 'draft') != 'approved'
+        ));
       allow update: if isSignedIn() && (
         isAdmin()
-        || (!isUserBlocked() && resource.data.author_id == request.auth.uid)
+        || (
+          !isUserBlocked()
+          && resource.data.author_id == request.auth.uid
+          && request.resource.data.author_id == resource.data.author_id
+          && (!requirePostApproval() || (
+            request.resource.data.get('published', false) == false
+            && request.resource.data.get('moderation_status', 'draft') != 'approved'
+          ))
+        )
       );
       allow delete: if isSignedIn()
         && (resource.data.author_id == request.auth.uid || isAdmin());
@@ -72,7 +89,8 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && !isUserBlocked()
         && !isCommentBlocked()
-        && request.resource.data.user_id == request.auth.uid;
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.get('blocked', false) == false;
       allow update: if isAdmin();
       allow delete: if isSignedIn()
         && (resource.data.user_id == request.auth.uid || isAdmin());

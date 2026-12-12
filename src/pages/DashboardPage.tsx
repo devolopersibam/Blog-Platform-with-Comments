@@ -123,13 +123,15 @@ export const DashboardPage: React.FC = () => {
             className="w-14 h-14 rounded-2xl object-cover border border-slate-200 shadow-sm"
           />
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Welcome back, {profile?.display_name || 'Creator'}
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+              Author Studio
             </h1>
             <p className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+              <span>{profile?.display_name || 'Creator'}</span>
+              <span>•</span>
               <span>{user?.email}</span>
               <span
-                className={`px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded-full border ${
+                className={`px-2 py-0.5 text-[11px] font-medium rounded-full border ${
                   isAdmin
                     ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80'
                     : 'bg-slate-100 text-slate-600 border-slate-200/80'
@@ -177,40 +179,40 @@ export const DashboardPage: React.FC = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <div className="apple-card p-6">
           <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Total Articles</span>
+            <span className="text-xs font-medium">Total Articles</span>
             <FileText className="w-4 h-4 text-slate-400" />
           </div>
-          <p className="text-3xl font-extrabold text-slate-900">
+          <p className="text-3xl font-semibold tabular-nums text-slate-900">
             {stats?.totalPosts ?? 0}
           </p>
         </div>
 
         <div className="apple-card p-6">
           <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Published</span>
+            <span className="text-xs font-medium">Published</span>
             <CheckCircle className="w-4 h-4 text-emerald-500" />
           </div>
-          <p className="text-3xl font-extrabold text-slate-900">
+          <p className="text-3xl font-semibold tabular-nums text-slate-900">
             {stats?.publishedPosts ?? 0}
           </p>
         </div>
 
         <div className="apple-card p-6">
           <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Drafts</span>
+            <span className="text-xs font-medium">Drafts</span>
             <Clock className="w-4 h-4 text-amber-500" />
           </div>
-          <p className="text-3xl font-extrabold text-slate-900">
+          <p className="text-3xl font-semibold tabular-nums text-slate-900">
             {stats?.draftPosts ?? 0}
           </p>
         </div>
 
         <div className="apple-card p-6">
           <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Comments</span>
+            <span className="text-xs font-medium">Comments</span>
             <MessageSquare className="w-4 h-4 text-sky-500" />
           </div>
-          <p className="text-3xl font-extrabold text-slate-900">
+          <p className="text-3xl font-semibold tabular-nums text-slate-900">
             {stats?.totalComments ?? 0}
           </p>
         </div>

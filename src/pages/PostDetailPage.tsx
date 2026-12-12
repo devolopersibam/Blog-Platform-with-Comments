@@ -391,7 +391,7 @@ export const PostDetailPage: React.FC = () => {
       </div>
 
       {/* Article Title */}
-      <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.15] mb-8">
+      <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-slate-900 leading-[1.15] mb-8">
         {post.title}
       </h1>
 

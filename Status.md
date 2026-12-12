@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Unslop UI Polish & Security Hardening**:
+  - Applied `unslop` polish across `index.css`, `HomePage.tsx`, `DashboardPage.tsx`, `BlogListPage.tsx`, `PostDetailPage.tsx`, and `CreateEditPostPage.tsx` (removed hero sparkles pill, replaced `font-extrabold` with `font-semibold`, removed `uppercase tracking-wider` stat/section labels, replaced `Welcome back` greeting with `Author Studio`, added `tabular-nums`, replaced `transition-all` and card hover lift with explicit transitions).
+  - Hardened `firestore.rules` (enforced `requirePostApproval()` on non-admin `posts` create/update, `author_id` immutability on update, and `blocked == false` on comment creation), `src/lib/media.ts` + `MediaPickerModal.tsx` (image URL protocol allowlist via `isSafeImageUrl()` and 5 MB / MIME upload validation), `.gitignore` (added `.env`, `.env.*`, key/credential patterns), and patched `react-router-dom` via `npm audit fix`.
 - **Admin Preview Moderation & 24h Rejection Reapply**:
   - Added an Admin Preview bar on `PostDetailPage.tsx` with **Accept & Publish** and **Reject** (with inline rejection reason input) for unpublished/pending posts.
   - Added `rejected_at` to `BlogPost` (`src/types/index.ts`) and `src/lib/moderation.ts` (`getReapplyCooldown`), storing `rejected_at` in `adminService.rejectPost()`.

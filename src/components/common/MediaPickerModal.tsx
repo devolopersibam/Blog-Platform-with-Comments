@@ -6,6 +6,7 @@ import {
   OPEN_SOURCE_COVER_PRESETS,
   UnsplashImage,
   getAvatarUrl,
+  isSafeImageUrl,
   searchUnsplashImages,
 } from '../../lib/media';
 
@@ -90,6 +91,11 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
     e.preventDefault();
     const trimmed = customUrl.trim();
     if (!trimmed) return;
+    if (!isSafeImageUrl(trimmed)) {
+      setError('Please enter a valid http:// or https:// image URL');
+      return;
+    }
+    setError(null);
     onSelect(trimmed);
     onClose();
   };

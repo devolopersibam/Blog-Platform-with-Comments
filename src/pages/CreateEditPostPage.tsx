@@ -658,7 +658,7 @@ export const CreateEditPostPage: React.FC = () => {
             <span>{published ? 'Will be published' : 'Draft'}</span>
           </div>
 
-          <h1 className="text-3xl font-extrabold text-slate-900">
+          <h1 className="text-3xl font-semibold text-slate-900">
             {title || 'Untitled Story'}
           </h1>
 
