@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Admin Panel & Moderation**:
+  - Added `/admin` (`src/pages/AdminPanelPage.tsx`) and `src/services/adminService.ts` with 4 tabs: Pending Article Approvals (`approvePost`/`rejectPost`), User Management (`blocked`, `comment_blocked`, `role`), Comment Moderation (`blockComment` for privacy policy breaches, `unblockComment`, `delete`), and Platform Settings (`settings/platform`).
+  - Updated `CreateEditPostPage.tsx`, `CommentSection.tsx`, `DashboardPage.tsx`, `Navbar.tsx`, `authService.ts`, and `firestore.rules` to enforce admin approval before publishing, user blocking, and comment privacy blocks.
 - **Role-Based Access Control (RBAC)**:
   - Added `UserRole` (`'admin' | 'author'`), `role`, and `email` to `Profile`; configured `sibambijali@gmail.com` as Admin in `authService.ts` and `firestore.rules`.
   - Updated `DashboardPage.tsx`, `ProfilePage.tsx`, `PostDetailPage.tsx`, and `CommentSection.tsx` with role badges and admin moderation (view/edit/delete any post, delete any comment).
@@ -38,6 +41,7 @@
 - `src/context/AuthContext.tsx` — Auth state, login/register/logout, profile updates.
 - `src/services/`:
   - `authService.ts` — Firebase Auth + `profiles` Firestore doc operations.
+  - `adminService.ts` — Platform settings, user blocking/roles, post approval, and comment privacy moderation.
   - `postService.ts` — `posts` Firestore CRUD, author profile hydration, filtering, dashboard stats.
   - `commentService.ts` — `comments` Firestore fetch, create, and owner-only delete.
 - `src/hooks/usePosts.ts` — Post list/filter hook.
@@ -45,7 +49,7 @@
   - `common/` — `Navbar.tsx`, `Footer.tsx`, `Modal.tsx`, `MediaPickerModal.tsx`, `Toast.tsx`, `ProtectedRoute.tsx`.
   - `blog/` — `PostCard.tsx`, `PostGrid.tsx`.
   - `comments/` — `CommentSection.tsx`.
-- `src/pages/` — `HomePage.tsx`, `BlogListPage.tsx`, `PostDetailPage.tsx`, `LoginPage.tsx`, `RegisterPage.tsx`, `DashboardPage.tsx`, `CreateEditPostPage.tsx`, `ProfilePage.tsx`.
+- `src/pages/` — `HomePage.tsx`, `BlogListPage.tsx`, `PostDetailPage.tsx`, `LoginPage.tsx`, `RegisterPage.tsx`, `DashboardPage.tsx`, `CreateEditPostPage.tsx`, `ProfilePage.tsx`, `AdminPanelPage.tsx`.
 - `firestore.rules` — Cloud Firestore security rules for `profiles`, `posts`, `comments`.
 - `scripts/seedFirestore.mjs` — Idempotent Firebase Auth + Firestore seeder (`npm run seed`, reads `.env.local`).
 

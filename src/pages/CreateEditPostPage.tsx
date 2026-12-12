@@ -3,6 +3,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { OPEN_SOURCE_COVER_IMAGES } from '../lib/media';
 import { postService, generateSlug } from '../services/postService';
+import { adminService } from '../services/adminService';
 import { Category } from '../types';
 import { Toast } from '../components/common/Toast';
 import { MediaPickerModal } from '../components/common/MediaPickerModal';
@@ -12,7 +13,7 @@ export const CreateEditPostPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const isEditMode = !!id;
   const navigate = useNavigate();
-  const { user, profile } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
 
   const [draftId, setDraftId] = useState<string | null>(id || null);
   const [title, setTitle] = useState<string>('');
@@ -191,6 +192,11 @@ export const CreateEditPostPage: React.FC = () => {
       return;
     }
 
+    if (profile.blocked) {
+      setToastMessage(`Your account is blocked: ${profile.blocked_reason || 'Policy violation'}`);
+      return;
+    }
+
     if (!title.trim() || !content.trim() || !excerpt.trim()) {
       setToastMessage('Please fill in title, excerpt, and article content');
       return;
@@ -198,6 +204,11 @@ export const CreateEditPostPage: React.FC = () => {
 
     setSubmitting(true);
     try {
+      const settings = await adminService.getPlatformSettings();
+      const needsApproval = settings.require_post_approval && !isAdmin;
+      const nextPublished = !needsApproval;
+      const nextModerationStatus = needsApproval ? 'pending' : 'approved';
+
       const targetId = id || draftId;
       if (targetId) {
         const updated = await postService.updatePost(
@@ -208,16 +219,24 @@ export const CreateEditPostPage: React.FC = () => {
             cover_image: coverImage || sampleCovers[0],
             excerpt,
             content,
-            published: true,
+            published: nextPublished,
+            moderation_status: nextModerationStatus,
+            rejection_reason: '',
           }
         );
         if (localDraftKey) {
           localStorage.removeItem(localDraftKey);
           if (id) localStorage.removeItem(`${localDraftKey}_edit_${id}`);
         }
-        setPublished(true);
-        setToastMessage(isEditMode && published ? 'Post updated successfully' : 'Post published successfully');
-        setTimeout(() => navigate(`/post/${updated.slug}`), 1000);
+        setPublished(nextPublished);
+        setToastMessage(
+          needsApproval
+            ? 'Submitted for admin approval! It will publish once accepted.'
+            : isEditMode && published
+              ? 'Post updated successfully'
+              : 'Post published successfully'
+        );
+        setTimeout(() => navigate(needsApproval ? '/dashboard' : `/post/${updated.slug}`), 1000);
       } else {
         const created = await postService.createPost(
           {
@@ -227,14 +246,19 @@ export const CreateEditPostPage: React.FC = () => {
             cover_image: coverImage || sampleCovers[0],
             excerpt,
             content,
-            published: true,
+            published: nextPublished,
+            moderation_status: nextModerationStatus,
           },
           profile
         );
         if (localDraftKey) localStorage.removeItem(localDraftKey);
-        setPublished(true);
-        setToastMessage('Post published successfully');
-        setTimeout(() => navigate(`/post/${created.slug}`), 1000);
+        setPublished(nextPublished);
+        setToastMessage(
+          needsApproval
+            ? 'Submitted for admin approval! It will publish once accepted.'
+            : 'Post published successfully'
+        );
+        setTimeout(() => navigate(needsApproval ? '/dashboard' : `/post/${created.slug}`), 1000);
       }
     } catch (err: any) {
       setToastMessage(err.message || 'Failed to save post');

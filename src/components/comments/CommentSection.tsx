@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Comment } from '../../types';
 import { commentService } from '../../services/commentService';
+import { adminService } from '../../services/adminService';
 import { useAuth } from '../../context/AuthContext';
 import { Modal } from '../common/Modal';
 import { Toast } from '../common/Toast';
-import { MessageSquare, Trash2, Send, Lock, User as UserIcon } from 'lucide-react';
+import { MessageSquare, Trash2, Send, Lock, ShieldAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface CommentSectionProps {
@@ -17,6 +18,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
   const [loading, setLoading] = useState<boolean>(true);
   const [newComment, setNewComment] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [allowComments, setAllowComments] = useState<boolean>(true);
 
   // Delete modal state
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
@@ -27,8 +29,12 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
   const fetchComments = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await commentService.getCommentsByPostId(postId);
+      const [data, settings] = await Promise.all([
+        commentService.getCommentsByPostId(postId),
+        adminService.getPlatformSettings(),
+      ]);
       setComments(data);
+      setAllowComments(settings.allow_comments);
     } catch (err) {
       console.error('Error fetching comments:', err);
     } finally {
@@ -76,6 +82,23 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
     }
   };
 
+  const handleToggleBlockComment = async (comment: Comment) => {
+    try {
+      if (comment.blocked) {
+        await adminService.unblockComment(comment.id);
+        setComments(prev => prev.map(c => (c.id === comment.id ? { ...c, blocked: false, blocked_reason: '' } : c)));
+        setToastMessage('Comment unblocked');
+      } else {
+        const reason = 'Blocked due to privacy policy breach';
+        await adminService.blockComment(comment.id, reason);
+        setComments(prev => prev.map(c => (c.id === comment.id ? { ...c, blocked: true, blocked_reason: reason } : c)));
+        setToastMessage('Comment blocked for privacy policy breach');
+      }
+    } catch (err: any) {
+      setToastMessage(err.message || 'Failed to update comment');
+    }
+  };
+
   return (
     <section className="mt-16 pt-12 border-t border-slate-200/80">
       {toastMessage && (
@@ -104,7 +127,15 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
       </div>
 
       {/* Add Comment Form or Login Banner */}
-      {user ? (
+      {!allowComments ? (
+        <div className="mb-10 p-5 apple-card bg-slate-50/80 text-center text-xs text-slate-500">
+          Comments are currently paused by the administrator.
+        </div>
+      ) : user && (profile?.blocked || profile?.comment_blocked) ? (
+        <div className="mb-10 p-5 apple-card bg-rose-50/80 border border-rose-200/80 text-center text-xs text-rose-700">
+          Your account is restricted from posting comments ({profile.blocked_reason || 'Policy restriction'}).
+        </div>
+      ) : user ? (
         <form onSubmit={handleSubmit} className="mb-10 apple-card p-4 sm:p-6 bg-white/80">
           <div className="flex items-start gap-3 mb-3">
             <img
@@ -224,20 +255,42 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
                       <span className="text-[10px] text-slate-400">•</span>
                       <span className="text-[11px] text-slate-400">{formattedTime}</span>
                     </div>
-                    <p className="text-xs text-slate-700 leading-relaxed font-normal">
-                      {comment.content}
-                    </p>
+                    {comment.blocked ? (
+                      <div className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200/70 text-xs text-rose-700">
+                        <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          {comment.blocked_reason || 'This comment was blocked due to a privacy policy breach.'}
+                        </span>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-700 leading-relaxed font-normal">
+                        {comment.content}
+                      </p>
+                    )}
                   </div>
                 </div>
 
-                {canDelete && (
-                  <button
-                    onClick={() => setDeleteTargetId(comment.id)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-full hover:bg-rose-50 transition opacity-80 group-hover:opacity-100"
-                    title={isOwner ? 'Delete your comment' : 'Delete comment (Admin)'}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                {(canDelete || isAdmin) && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    {isAdmin && (
+                      <button
+                        onClick={() => void handleToggleBlockComment(comment)}
+                        className="px-2.5 py-1 text-[11px] font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-full transition"
+                        title={comment.blocked ? 'Unblock comment' : 'Block for privacy policy breach'}
+                      >
+                        {comment.blocked ? 'Unblock' : 'Privacy Block'}
+                      </button>
+                    )}
+                    {canDelete && (
+                      <button
+                        onClick={() => setDeleteTargetId(comment.id)}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded-full hover:bg-rose-50 transition opacity-80 group-hover:opacity-100"
+                        title={isOwner ? 'Delete your comment' : 'Delete comment (Admin)'}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             );

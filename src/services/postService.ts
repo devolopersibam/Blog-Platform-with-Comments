@@ -198,6 +198,8 @@ export const postService = {
       cover_image: postData.cover_image,
       category: postData.category,
       published: postData.published,
+      moderation_status: postData.moderation_status || (postData.published ? 'approved' : 'draft'),
+      rejection_reason: postData.rejection_reason || '',
       read_time_minutes: readTime,
       created_at: now,
       updated_at: now,

@@ -16,6 +16,9 @@ export interface Profile {
   avatar_url?: string;
   bio?: string;
   role?: UserRole;
+  blocked?: boolean;
+  blocked_reason?: string;
+  comment_blocked?: boolean;
   created_at: string;
   updated_at?: string;
 }
@@ -28,6 +31,8 @@ export type Category =
   | 'Tutorials' 
   | 'General';
 
+export type ModerationStatus = 'draft' | 'pending' | 'approved' | 'rejected';
+
 export interface BlogPost {
   id: string;
   author_id: string;
@@ -39,6 +44,8 @@ export interface BlogPost {
   cover_image: string;
   category: Category;
   published: boolean;
+  moderation_status?: ModerationStatus;
+  rejection_reason?: string;
   read_time_minutes: number;
   created_at: string;
   updated_at: string;
@@ -51,7 +58,17 @@ export interface Comment {
   user_id: string;
   user?: Profile;
   content: string;
+  blocked?: boolean;
+  blocked_reason?: string;
   created_at: string;
+  updated_at?: string;
+}
+
+export interface PlatformSettings {
+  require_post_approval: boolean;
+  allow_comments: boolean;
+  allow_registrations: boolean;
+  maintenance_notice: string;
   updated_at?: string;
 }
 

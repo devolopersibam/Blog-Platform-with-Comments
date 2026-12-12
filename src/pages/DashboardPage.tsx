@@ -320,10 +320,20 @@ export const DashboardPage: React.FC = () => {
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             post.published
                               ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-amber-100 text-amber-800'
+                              : post.moderation_status === 'pending'
+                                ? 'bg-sky-100 text-sky-800'
+                                : post.moderation_status === 'rejected'
+                                  ? 'bg-rose-100 text-rose-800'
+                                  : 'bg-amber-100 text-amber-800'
                           }`}
                         >
-                          {post.published ? 'Published' : 'Draft'}
+                          {post.published
+                            ? 'Published'
+                            : post.moderation_status === 'pending'
+                              ? 'Pending Approval'
+                              : post.moderation_status === 'rejected'
+                                ? 'Rejected'
+                                : 'Draft'}
                         </span>
                         <span className="text-[11px] text-slate-400">{post.category}</span>
                         <span className="text-[11px] text-slate-400">•</span>

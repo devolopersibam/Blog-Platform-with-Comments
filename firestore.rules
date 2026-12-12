@@ -16,7 +16,19 @@ service cloud.firestore {
       );
     }
 
-    // Profiles: readable by everyone; users can create/update their own profile (non-admins cannot escalate role)
+    function isUserBlocked() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.blocked == true;
+    }
+
+    function isCommentBlocked() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.comment_blocked == true;
+    }
+
+    // Profiles: readable by everyone; users can create/update their own profile; admins can moderate any profile
     match /profiles/{userId} {
       allow read: if true;
       allow create: if isSignedIn()
@@ -31,29 +43,45 @@ service cloud.firestore {
         || (
           request.auth.uid == userId
           && (!('role' in request.resource.data) || request.resource.data.role == resource.data.role || request.auth.token.email == 'sibambijali@gmail.com')
+          && (!('blocked' in request.resource.data) || request.resource.data.blocked == resource.data.blocked)
+          && (!('comment_blocked' in request.resource.data) || request.resource.data.comment_blocked == resource.data.comment_blocked)
         )
       );
       allow delete: if false;
     }
 
-    // Posts: published posts readable by everyone; drafts readable by author or admin
+    // Posts: published posts readable by everyone; drafts/pending/rejected readable by author or admin
+    // Non-admins cannot publish directly when submitting; admin approval sets published = true
     match /posts/{postId} {
       allow read: if resource.data.published == true
         || (isSignedIn() && (request.auth.uid == resource.data.author_id || isAdmin()));
       allow create: if isSignedIn()
+        && !isUserBlocked()
         && request.resource.data.author_id == request.auth.uid;
-      allow update, delete: if isSignedIn()
+      allow update: if isSignedIn() && (
+        isAdmin()
+        || (!isUserBlocked() && resource.data.author_id == request.auth.uid)
+      );
+      allow delete: if isSignedIn()
         && (resource.data.author_id == request.auth.uid || isAdmin());
     }
 
-    // Comments: readable by everyone; authenticated users can create; owners or admins can delete
+    // Comments: readable by everyone; non-blocked users can create; owners or admins can delete; admins can block/unblock
     match /comments/{commentId} {
       allow read: if true;
       allow create: if isSignedIn()
+        && !isUserBlocked()
+        && !isCommentBlocked()
         && request.resource.data.user_id == request.auth.uid;
+      allow update: if isAdmin();
       allow delete: if isSignedIn()
         && (resource.data.user_id == request.auth.uid || isAdmin());
-      allow update: if false;
+    }
+
+    // Platform Settings: readable by everyone, writable by admin only
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
   }
 }

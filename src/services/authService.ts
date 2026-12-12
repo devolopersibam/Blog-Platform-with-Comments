@@ -7,6 +7,7 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
+import { adminService } from './adminService';
 import { Profile, User, UserRole } from '../types';
 import { getAvatarUrl } from '../lib/media';
 
@@ -108,6 +109,12 @@ export const authService = {
   // Register
   async register(email: string, displayName: string, password: string): Promise<{ user: User; profile: Profile }> {
     ensureFirebaseReady();
+    if (email.trim().toLowerCase() !== ADMIN_EMAIL) {
+      const settings = await adminService.getPlatformSettings();
+      if (!settings.allow_registrations) {
+        throw new Error('New account registrations are currently paused by the administrator.');
+      }
+    }
     const cred = await createUserWithEmailAndPassword(auth!, email, password);
     const avatarUrl = getAvatarUrl(displayName);
     await updateFirebaseAuthProfile(cred.user, {

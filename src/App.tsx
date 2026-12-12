@@ -13,6 +13,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { CreateEditPostPage } from './pages/CreateEditPostPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { AdminPanelPage } from './pages/AdminPanelPage';
 
 export function App() {
   return (
@@ -59,6 +60,14 @@ export function App() {
                 element={
                   <ProtectedRoute>
                     <ProfilePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute>
+                    <AdminPanelPage />
                   </ProtectedRoute>
                 }
               />

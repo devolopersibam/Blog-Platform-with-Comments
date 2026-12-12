@@ -1,0 +1,685 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  AlertTriangle,
+  Ban,
+  CheckCircle2,
+  FileText,
+  MessageSquareOff,
+  Settings,
+  ShieldCheck,
+  Trash2,
+  UserCheck,
+  Users,
+  XCircle,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { ADMIN_EMAIL } from '../services/authService';
+import { adminService, DEFAULT_PLATFORM_SETTINGS } from '../services/adminService';
+import { postService } from '../services/postService';
+import { commentService } from '../services/commentService';
+import { BlogPost, Comment, PlatformSettings, Profile } from '../types';
+import { Toast } from '../components/common/Toast';
+
+type AdminTab = 'approvals' | 'users' | 'comments' | 'settings';
+
+export const AdminPanelPage: React.FC = () => {
+  const { isAdmin, user } = useAuth();
+  const [activeTab, setActiveTab] = useState<AdminTab>('approvals');
+  const [loading, setLoading] = useState<boolean>(true);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const [posts, setPosts] = useState<BlogPost[]>([]);
+  const [users, setUsers] = useState<Profile[]>([]);
+  const [comments, setComments] = useState<(Comment & { post_title?: string })[]>([]);
+  const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
+  const [savingSettings, setSavingSettings] = useState<boolean>(false);
+
+  const loadAdminData = useCallback(async () => {
+    if (!isAdmin) return;
+    setLoading(true);
+    try {
+      const [allPosts, allUsers, allComments, platformSettings] = await Promise.all([
+        postService.getAllPostsForAdmin(),
+        adminService.getAllUsers(),
+        adminService.getAllCommentsForAdmin(),
+        adminService.getPlatformSettings(),
+      ]);
+      setPosts(allPosts);
+      setUsers(allUsers);
+      setComments(allComments);
+      setSettings(platformSettings);
+    } catch (err) {
+      setToastMessage(err instanceof Error ? err.message : 'Failed to load admin data');
+    } finally {
+      setLoading(false);
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    void loadAdminData();
+  }, [loadAdminData]);
+
+  if (!isAdmin) {
+    return (
+      <div className="max-w-lg mx-auto px-4 py-20 text-center">
+        <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-4">
+          <AlertTriangle className="w-6 h-6" />
+        </div>
+        <h2 className="text-xl font-bold text-slate-900 mb-2">Admin Access Required</h2>
+        <p className="text-xs text-slate-500 mb-6">
+          Only administrators can access the moderation and platform settings panel.
+        </p>
+        <Link
+          to="/dashboard"
+          className="inline-flex items-center px-5 py-2 text-xs font-semibold text-white bg-slate-900 rounded-full"
+        >
+          Back to Dashboard
+        </Link>
+      </div>
+    );
+  }
+
+  const pendingPosts = posts.filter((p) => p.moderation_status === 'pending');
+
+  const handleApprovePost = async (postId: string) => {
+    try {
+      await adminService.approvePost(postId);
+      setToastMessage('Article approved and published');
+      void loadAdminData();
+    } catch (err) {
+      setToastMessage(err instanceof Error ? err.message : 'Failed to approve article');
+    }
+  };
+
+  const handleRejectPost = async (postId: string) => {
+    const reason =
+      window.prompt('Optional rejection reason:', 'Does not meet editorial guidelines') ?? '';
+    try {
+      await adminService.rejectPost(postId, reason || 'Does not meet editorial guidelines');
+      setToastMessage('Article rejected');
+      void loadAdminData();
+    } catch (err) {
+      setToastMessage(err instanceof Error ? err.message : 'Failed to reject article');
+    }
+  };
+
+  const handleDeletePost = async (postId: string) => {
+    try {
+      await postService.deletePost(postId);
+      setToastMessage('Article deleted');
+      void loadAdminData();
+    } catch (err) {
+      setToastMessage(err instanceof Error ? err.message : 'Failed to delete article');
+    }
+  };
+
+  const handleToggleBlockUser = async (target: Profile) => {
+    if (target.email?.toLowerCase() === ADMIN_EMAIL || target.id === user?.id) {
+      setToastMessage('Cannot block the primary admin account');
+      return;
+    }
+    const nextBlocked = !target.blocked;
+    const reason = nextBlocked
+      ? window.prompt('Reason for blocking user:', 'Policy violation') || 'Policy violation'
+      : '';
+    try {
+      await adminService.updateUserModeration(target.id, {
+        blocked: nextBlocked,
+        blocked_reason: reason,
+      });
+      setToastMessage(nextBlocked ? `Blocked ${target.display_name}` : `Unblocked ${target.display_name}`);
+      void loadAdminData();
+    } catch (err) {
+      setToastMessage(err instanceof Error ? err.message : 'Failed to update user status');
+    }
+  };
+
+  const handleToggleCommentBlockUser = async (target: Profile) => {
+    if (target.email?.toLowerCase() === ADMIN_EMAIL) return;
+    const nextCommentBlocked = !target.comment_blocked;
+    try {
+      await adminService.updateUserModeration(target.id, {
+        comment_blocked: nextCommentBlocked,
+      });
+      setToastMessage(
+        nextCommentBlocked
+          ? `Disabled comments for ${target.display_name}`
+          : `Re-enabled comments for ${target.display_name}`
+      );
+      void loadAdminData();
+    } catch (err) {
+      setToastMessage(err instanceof Error ? err.message : 'Failed to update comment access');
+    }
+  };
+
+  const handleToggleRole = async (target: Profile) => {
+    if (target.email?.toLowerCase() === ADMIN_EMAIL) {
+      setToastMessage('Root admin role cannot be changed');
+      return;
+    }
+    const nextRole = target.role === 'admin' ? 'author' : 'admin';
+    try {
+      await adminService.updateUserModeration(target.id, { role: nextRole });
+      setToastMessage(`Updated ${target.display_name} to ${nextRole}`);
+      void loadAdminData();
+    } catch (err) {
+      setToastMessage(err instanceof Error ? err.message : 'Failed to update user role');
+    }
+  };
+
+  const handleBlockComment = async (commentId: string, currentlyBlocked?: boolean) => {
+    try {
+      if (currentlyBlocked) {
+        await adminService.unblockComment(commentId);
+        setToastMessage('Comment unblocked');
+      } else {
+        await adminService.blockComment(
+          commentId,
+          'Blocked due to privacy policy breach'
+        );
+        setToastMessage('Comment blocked for privacy policy breach');
+      }
+      void loadAdminData();
+    } catch (err) {
+      setToastMessage(err instanceof Error ? err.message : 'Failed to update comment');
+    }
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    try {
+      await commentService.deleteComment(commentId);
+      setToastMessage('Comment permanently deleted');
+      void loadAdminData();
+    } catch (err) {
+      setToastMessage(err instanceof Error ? err.message : 'Failed to delete comment');
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingSettings(true);
+    try {
+      const updated = await adminService.updatePlatformSettings(settings);
+      setSettings(updated);
+      setToastMessage('Platform settings saved');
+    } catch (err) {
+      setToastMessage(err instanceof Error ? err.message : 'Failed to save settings');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      {toastMessage && (
+        <Toast message={toastMessage} type="info" onClose={() => setToastMessage(null)} />
+      )}
+
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/60">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+            <ShieldCheck className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Admin Panel</h1>
+            <p className="text-xs text-slate-500">
+              Approve articles, manage users, moderate comments, and configure platform settings
+            </p>
+          </div>
+        </div>
+
+        {/* Navigation Tabs */}
+        <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-full text-xs font-medium">
+          <button
+            onClick={() => setActiveTab('approvals')}
+            className={`px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
+              activeTab === 'approvals'
+                ? 'bg-white text-slate-900 font-bold shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>Articles ({pendingPosts.length} pending)</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('users')}
+            className={`px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
+              activeTab === 'users'
+                ? 'bg-white text-slate-900 font-bold shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>Users ({users.length})</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('comments')}
+            className={`px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
+              activeTab === 'comments'
+                ? 'bg-white text-slate-900 font-bold shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <MessageSquareOff className="w-3.5 h-3.5" />
+            <span>Comments ({comments.length})</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('settings')}
+            className={`px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
+              activeTab === 'settings'
+                ? 'bg-white text-slate-900 font-bold shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Settings className="w-3.5 h-3.5" />
+            <span>Settings</span>
+          </button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="apple-card p-10 text-center text-xs text-slate-400">
+          Loading admin workspace...
+        </div>
+      ) : (
+        <>
+          {/* TAB 1: Approvals & All Articles */}
+          {activeTab === 'approvals' && (
+            <div className="space-y-6">
+              {/* Pending Approval Queue */}
+              <div className="apple-card p-6 space-y-4">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">
+                    Pending Approval ({pendingPosts.length})
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Articles submitted by authors waiting for your acceptance before going live
+                  </p>
+                </div>
+
+                {pendingPosts.length === 0 ? (
+                  <p className="text-xs text-slate-400 py-6 text-center bg-slate-50 rounded-2xl border border-slate-100">
+                    No articles waiting for approval.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {pendingPosts.map((post) => (
+                      <div
+                        key={post.id}
+                        className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 text-[10px] font-semibold bg-amber-100 text-amber-800 rounded-full">
+                              Pending Review
+                            </span>
+                            <span className="text-[11px] text-slate-500">{post.category}</span>
+                          </div>
+                          <h3 className="text-sm font-bold text-slate-900">{post.title}</h3>
+                          <p className="text-xs text-slate-600 line-clamp-1">{post.excerpt}</p>
+                          <p className="text-[11px] text-slate-500">
+                            By {post.author?.display_name || 'Author'}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Link
+                            to={`/post/${post.slug}`}
+                            className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-full hover:bg-slate-50 transition"
+                          >
+                            Preview
+                          </Link>
+                          <button
+                            onClick={() => void handleApprovePost(post.id)}
+                            className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-full transition"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Accept & Publish</span>
+                          </button>
+                          <button
+                            onClick={() => void handleRejectPost(post.id)}
+                            className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-full transition"
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                            <span>Reject</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* All Platform Articles */}
+              <div className="apple-card p-6 space-y-4">
+                <h2 className="text-base font-bold text-slate-900">
+                  All Platform Articles ({posts.length})
+                </h2>
+                <div className="divide-y divide-slate-100">
+                  {posts.map((post) => (
+                    <div
+                      key={post.id}
+                      className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-slate-900 truncate">
+                            {post.title}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${
+                              post.published
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : post.moderation_status === 'pending'
+                                  ? 'bg-amber-50 text-amber-700'
+                                  : post.moderation_status === 'rejected'
+                                    ? 'bg-rose-50 text-rose-700'
+                                    : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {post.published
+                              ? 'Published'
+                              : post.moderation_status === 'pending'
+                                ? 'Pending'
+                                : post.moderation_status === 'rejected'
+                                  ? 'Rejected'
+                                  : 'Draft'}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500">
+                          {post.author?.display_name || 'Unknown'} • {post.category}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {!post.published && (
+                          <button
+                            onClick={() => void handleApprovePost(post.id)}
+                            className="px-3 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-full transition"
+                          >
+                            Publish
+                          </button>
+                        )}
+                        <Link
+                          to={`/edit-post/${post.id}`}
+                          className="px-3 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full transition"
+                        >
+                          Edit
+                        </Link>
+                        <button
+                          onClick={() => void handleDeletePost(post.id)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-full hover:bg-rose-50 transition"
+                          title="Delete article"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: Users */}
+          {activeTab === 'users' && (
+            <div className="apple-card p-6 space-y-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">User Management</h2>
+                <p className="text-xs text-slate-500">
+                  Block users, restrict commenting, or manage admin roles
+                </p>
+              </div>
+
+              <div className="divide-y divide-slate-100">
+                {users.map((target) => {
+                  const isRootAdmin = target.email?.toLowerCase() === ADMIN_EMAIL;
+                  return (
+                    <div
+                      key={target.id}
+                      className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={
+                            target.avatar_url ||
+                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${target.id}`
+                          }
+                          alt={target.display_name}
+                          className="w-10 h-10 rounded-full object-cover border border-slate-200"
+                        />
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-bold text-slate-900">
+                              {target.display_name}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${
+                                target.role === 'admin'
+                                  ? 'bg-indigo-50 text-indigo-700'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              {target.role === 'admin' ? 'Admin' : 'Author'}
+                            </span>
+                            {target.blocked && (
+                              <span className="px-2 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-700 rounded-full">
+                                Blocked
+                              </span>
+                            )}
+                            {target.comment_blocked && (
+                              <span className="px-2 py-0.5 text-[10px] font-semibold bg-amber-100 text-amber-800 rounded-full">
+                                Comments Disabled
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-500">{target.email || target.id}</p>
+                        </div>
+                      </div>
+
+                      {!isRootAdmin && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            onClick={() => void handleToggleBlockUser(target)}
+                            className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-full transition ${
+                              target.blocked
+                                ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                            }`}
+                          >
+                            {target.blocked ? (
+                              <>
+                                <UserCheck className="w-3.5 h-3.5" />
+                                <span>Unblock User</span>
+                              </>
+                            ) : (
+                              <>
+                                <Ban className="w-3.5 h-3.5" />
+                                <span>Block User</span>
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            onClick={() => void handleToggleCommentBlockUser(target)}
+                            className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full transition"
+                          >
+                            {target.comment_blocked ? 'Allow Comments' : 'Block Comments'}
+                          </button>
+
+                          <button
+                            onClick={() => void handleToggleRole(target)}
+                            className="px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-full transition"
+                          >
+                            {target.role === 'admin' ? 'Set Author' : 'Make Admin'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: Comments Moderation */}
+          {activeTab === 'comments' && (
+            <div className="apple-card p-6 space-y-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Comment Moderation</h2>
+                <p className="text-xs text-slate-500">
+                  Block comments for privacy policy breaches or permanently delete them
+                </p>
+              </div>
+
+              {comments.length === 0 ? (
+                <p className="text-xs text-slate-400 py-8 text-center">No comments found.</p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {comments.map((comment) => (
+                    <div
+                      key={comment.id}
+                      className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="font-bold text-slate-900">
+                            {comment.user?.display_name || 'User'}
+                          </span>
+                          <span className="text-slate-400">on</span>
+                          <span className="font-medium text-slate-700 truncate">
+                            {comment.post_title}
+                          </span>
+                          {comment.blocked && (
+                            <span className="px-2 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-700 rounded-full">
+                              Privacy Policy Block
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-600">{comment.content}</p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => void handleBlockComment(comment.id, comment.blocked)}
+                          className={`px-3 py-1.5 text-xs font-semibold rounded-full transition ${
+                            comment.blocked
+                              ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                              : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
+                          }`}
+                        >
+                          {comment.blocked ? 'Unblock' : 'Block (Privacy Breach)'}
+                        </button>
+                        <button
+                          onClick={() => void handleDeleteComment(comment.id)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-full hover:bg-rose-50 transition"
+                          title="Delete comment"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 4: Platform Settings */}
+          {activeTab === 'settings' && (
+            <form onSubmit={handleSaveSettings} className="apple-card p-6 space-y-6 max-w-2xl">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Platform Settings</h2>
+                <p className="text-xs text-slate-500">
+                  Control publishing approvals, comments, registrations, and announcements
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                <label className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-100 cursor-pointer">
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">
+                      Require Admin Approval Before Publishing
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Authors&apos; submitted articles wait in the Pending queue until accepted by an admin
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings.require_post_approval}
+                    onChange={(e) =>
+                      setSettings((prev) => ({ ...prev, require_post_approval: e.target.checked }))
+                    }
+                    className="w-4 h-4 accent-slate-900"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-100 cursor-pointer">
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">Allow Comments Site-Wide</p>
+                    <p className="text-[11px] text-slate-500">
+                      Enable or temporarily pause new comments on all articles
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings.allow_comments}
+                    onChange={(e) =>
+                      setSettings((prev) => ({ ...prev, allow_comments: e.target.checked }))
+                    }
+                    className="w-4 h-4 accent-slate-900"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-100 cursor-pointer">
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">Allow New Registrations</p>
+                    <p className="text-[11px] text-slate-500">
+                      Pause or allow new author signups on the registration page
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings.allow_registrations}
+                    onChange={(e) =>
+                      setSettings((prev) => ({ ...prev, allow_registrations: e.target.checked }))
+                    }
+                    className="w-4 h-4 accent-slate-900"
+                  />
+                </label>
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+                    Site-Wide Announcement Banner (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.maintenance_notice}
+                    onChange={(e) =>
+                      setSettings((prev) => ({ ...prev, maintenance_notice: e.target.value }))
+                    }
+                    placeholder="e.g. Scheduled maintenance tonight at 11 PM IST"
+                    className="w-full px-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="submit"
+                  disabled={savingSettings}
+                  className="px-6 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition disabled:opacity-50"
+                >
+                  {savingSettings ? 'Saving...' : 'Save Settings'}
+                </button>
+              </div>
+            </form>
+          )}
+        </>
+      )}
+    </div>
+  );
+};
