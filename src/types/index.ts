@@ -56,6 +56,7 @@ export interface FilterOptions {
   category: string;
   status: 'all' | 'published' | 'draft';
   sortBy: 'latest' | 'oldest' | 'popular';
+  authorId?: string;
 }
 
 export interface DashboardStats {

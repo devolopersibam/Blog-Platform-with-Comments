@@ -89,12 +89,9 @@ export const postService = {
 
     try {
       const postsRef = collection(db, 'posts');
-      const q =
-        options?.status === 'published'
-          ? query(postsRef, where('published', '==', true))
-          : options?.status === 'draft'
-            ? query(postsRef, where('published', '==', false))
-            : postsRef;
+      const q = options?.authorId
+        ? query(postsRef, where('author_id', '==', options.authorId))
+        : query(postsRef, where('published', '==', true));
 
       const snapshot = await getDocs(q);
       const rawPosts = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as BlogPost);
@@ -200,8 +197,7 @@ export const postService = {
 
   // Dashboard Stats
   async getDashboardStats(userId: string): Promise<DashboardStats> {
-    const posts = await this.getPosts();
-    const userPosts = posts.filter((p) => p.author_id === userId);
+    const userPosts = await this.getPosts({ authorId: userId, status: 'all' });
 
     const publishedPosts = userPosts.filter((p) => p.published).length;
     const draftPosts = userPosts.filter((p) => !p.published).length;
