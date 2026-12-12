@@ -185,7 +185,22 @@ export const postService = {
     // Allow signed-in authors to view their own drafts by slug
     if (auth?.currentUser?.uid) {
       const authorPosts = await this.getPosts({ authorId: auth.currentUser.uid, status: 'all' });
-      return authorPosts.find((p) => p.slug === slug || p.id === slug) || null;
+      const authorMatch = authorPosts.find((p) => p.slug === slug || p.id === slug);
+      if (authorMatch) return authorMatch;
+
+      // Allow admins to preview any pending/draft/rejected post by slug
+      try {
+        const q = query(collection(db, 'posts'), where('slug', '==', slug), limit(1));
+        const snapshot = await getDocs(q);
+        if (!snapshot.empty) {
+          const docSnap = snapshot.docs[0];
+          const post = { id: docSnap.id, ...docSnap.data() } as BlogPost;
+          const profiles = await fetchProfilesMap([post.author_id]);
+          return { ...post, author: post.author || profiles[post.author_id] };
+        }
+      } catch {
+        // Non-admins will receive permission-denied on unfiltered slug query; ignore
+      }
     }
 
     return null;

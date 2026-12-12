@@ -398,7 +398,7 @@ export const AdminPanelPage: React.FC = () => {
 
                         <div className="flex items-center gap-2 shrink-0">
                           <Link
-                            to={`/post/${post.slug}`}
+                            to={`/post/${post.id}`}
                             className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-full hover:bg-slate-50 transition"
                           >
                             Preview
@@ -1017,7 +1017,7 @@ export const AdminPanelPage: React.FC = () => {
                         className="flex items-center justify-between gap-2 text-xs p-2 rounded-xl bg-slate-50"
                       >
                         <Link
-                          to={`/post/${p.slug}`}
+                          to={`/post/${p.id}`}
                           onClick={() => setSelectedUser(null)}
                           className="font-medium text-slate-800 hover:underline truncate"
                         >
