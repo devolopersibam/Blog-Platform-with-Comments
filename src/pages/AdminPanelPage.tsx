@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Ban,
   CheckCircle2,
+  Eye,
   FileText,
   Flag,
   Mail,
@@ -13,6 +14,7 @@ import {
   Trash2,
   UserCheck,
   Users,
+  X,
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -39,6 +41,7 @@ export const AdminPanelPage: React.FC = () => {
   const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
   const [savingSettings, setSavingSettings] = useState<boolean>(false);
   const [permissionWarning, setPermissionWarning] = useState<boolean>(false);
+  const [selectedUser, setSelectedUser] = useState<Profile | null>(null);
 
   const loadAdminData = useCallback(async () => {
     if (!isAdmin) return;
@@ -548,28 +551,38 @@ export const AdminPanelPage: React.FC = () => {
                         </div>
                       </div>
 
-                      {!isRootAdmin && (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            onClick={() => void handleToggleBlockUser(target)}
-                            className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-full transition ${
-                              target.blocked
-                                ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                                : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
-                            }`}
-                          >
-                            {target.blocked ? (
-                              <>
-                                <UserCheck className="w-3.5 h-3.5" />
-                                <span>Unblock User</span>
-                              </>
-                            ) : (
-                              <>
-                                <Ban className="w-3.5 h-3.5" />
-                                <span>Block User</span>
-                              </>
-                            )}
-                          </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          onClick={() => setSelectedUser(target)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full transition"
+                          title="See all details about this user"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>View Details</span>
+                        </button>
+
+                        {!isRootAdmin && (
+                          <>
+                            <button
+                              onClick={() => void handleToggleBlockUser(target)}
+                              className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-full transition ${
+                                target.blocked
+                                  ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                  : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                              }`}
+                            >
+                              {target.blocked ? (
+                                <>
+                                  <UserCheck className="w-3.5 h-3.5" />
+                                  <span>Unblock User</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Ban className="w-3.5 h-3.5" />
+                                  <span>Block User</span>
+                                </>
+                              )}
+                            </button>
 
                           <button
                             onClick={() => void handleToggleCommentBlockUser(target)}
@@ -584,8 +597,9 @@ export const AdminPanelPage: React.FC = () => {
                           >
                             {target.role === 'admin' ? 'Set Author' : 'Make Admin'}
                           </button>
-                        </div>
-                      )}
+                          </>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
@@ -864,6 +878,169 @@ export const AdminPanelPage: React.FC = () => {
           )}
         </>
       )}
+
+      {/* User Details Modal */}
+      {selectedUser && (() => {
+        const userPosts = posts.filter((p) => p.author_id === selectedUser.id);
+        const publishedCount = userPosts.filter((p) => p.published).length;
+        const userComments = comments.filter((c) => c.user_id === selectedUser.id);
+        const blockedCommentsCount = userComments.filter((c) => c.blocked).length;
+        const reportsFiled = reports.filter((r) => r.reporter_id === selectedUser.id).length;
+        const reportsAgainst = reports.filter(
+          (r) =>
+            (r.target_type === 'publisher' && r.target_id === selectedUser.id) ||
+            userPosts.some((p) => p.id === r.post_id) ||
+            userComments.some((c) => c.id === r.target_id)
+        ).length;
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div
+              className="fixed inset-0 bg-black/35 backdrop-blur-sm"
+              onClick={() => setSelectedUser(null)}
+            />
+            <div className="relative w-full max-w-xl max-h-[88vh] overflow-y-auto bg-white/95 backdrop-blur-2xl rounded-3xl p-6 shadow-2xl border border-slate-200/80 space-y-5">
+              <button
+                type="button"
+                onClick={() => setSelectedUser(null)}
+                className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <div className="flex items-center gap-4 pb-4 border-b border-slate-100">
+                <img
+                  src={
+                    selectedUser.avatar_url ||
+                    `https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedUser.id}`
+                  }
+                  alt={selectedUser.display_name}
+                  className="w-14 h-14 rounded-full object-cover border border-slate-200"
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-lg font-bold text-slate-900">
+                      {selectedUser.display_name}
+                    </h3>
+                    <span
+                      className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${
+                        selectedUser.role === 'admin'
+                          ? 'bg-indigo-50 text-indigo-700'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {selectedUser.role === 'admin' ? 'Admin' : 'Author'}
+                    </span>
+                    {selectedUser.blocked && (
+                      <span className="px-2 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-700 rounded-full">
+                        Blocked
+                      </span>
+                    )}
+                    {selectedUser.comment_blocked && (
+                      <span className="px-2 py-0.5 text-[10px] font-semibold bg-amber-100 text-amber-800 rounded-full">
+                        Comments Disabled
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500">{selectedUser.email || 'No email recorded'}</p>
+                  <p className="text-[11px] text-slate-400 font-mono truncate">
+                    UID: {selectedUser.id}
+                  </p>
+                </div>
+              </div>
+
+              {selectedUser.blocked && selectedUser.blocked_reason && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                  <span className="font-semibold">Block reason:</span> {selectedUser.blocked_reason}
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <p className="text-[11px] font-semibold uppercase text-slate-400">Bio</p>
+                <p className="text-xs text-slate-700 leading-relaxed">
+                  {selectedUser.bio || 'No bio provided.'}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                  <p className="text-[10px] font-semibold uppercase text-slate-400">Articles</p>
+                  <p className="text-lg font-bold text-slate-900">
+                    {userPosts.length}{' '}
+                    <span className="text-[11px] font-normal text-slate-500">
+                      ({publishedCount} live)
+                    </span>
+                  </p>
+                </div>
+                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                  <p className="text-[10px] font-semibold uppercase text-slate-400">Comments</p>
+                  <p className="text-lg font-bold text-slate-900">
+                    {userComments.length}{' '}
+                    {blockedCommentsCount > 0 && (
+                      <span className="text-[11px] font-normal text-rose-600">
+                        ({blockedCommentsCount} blocked)
+                      </span>
+                    )}
+                  </p>
+                </div>
+                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                  <p className="text-[10px] font-semibold uppercase text-slate-400">Reports</p>
+                  <p className="text-lg font-bold text-slate-900">
+                    {reportsAgainst}{' '}
+                    <span className="text-[11px] font-normal text-slate-500">
+                      against • {reportsFiled} filed
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="text-[11px] text-slate-400 flex flex-wrap gap-4">
+                <span>
+                  Joined: {new Date(selectedUser.created_at).toLocaleDateString()}
+                </span>
+                {selectedUser.updated_at && (
+                  <span>
+                    Updated: {new Date(selectedUser.updated_at).toLocaleDateString()}
+                  </span>
+                )}
+              </div>
+
+              {userPosts.length > 0 && (
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <p className="text-[11px] font-semibold uppercase text-slate-400">
+                    Recent Articles ({userPosts.length})
+                  </p>
+                  <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                    {userPosts.map((p) => (
+                      <div
+                        key={p.id}
+                        className="flex items-center justify-between gap-2 text-xs p-2 rounded-xl bg-slate-50"
+                      >
+                        <Link
+                          to={`/post/${p.slug}`}
+                          onClick={() => setSelectedUser(null)}
+                          className="font-medium text-slate-800 hover:underline truncate"
+                        >
+                          {p.title}
+                        </Link>
+                        <span
+                          className={`px-2 py-0.5 text-[10px] font-semibold rounded-full shrink-0 ${
+                            p.published
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-amber-50 text-amber-700'
+                          }`}
+                        >
+                          {p.published ? 'Published' : p.moderation_status || 'Draft'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
