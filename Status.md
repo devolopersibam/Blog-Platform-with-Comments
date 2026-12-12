@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Google Sign-In & Password Setup**:
+  - Added Google Sign-In (`GoogleAuthProvider` + `signInWithPopup`) in `authService.ts`, `AuthContext.tsx`, `LoginPage.tsx`, and `RegisterPage.tsx`, fetching name, profile picture, and Gmail ID.
+  - Added `GoogleRegisterModal.tsx` for first-time Google users (auto-filled registration popup without requiring a password).
+  - Added **Set / Update / Reset Password** in `ProfilePage.tsx` (`linkWithCredential`, `updatePassword`, `sendPasswordResetEmail`).
 - **Legal & Policy Pages**:
   - Added `src/components/common/PolicyLayout.tsx` and `src/pages/PolicyPages.tsx` (`/privacy-policy`, `/terms-of-service`, `/community-guidelines`, `/copyright-policy`, `/moderation-policy`), wired in `App.tsx`, `Footer.tsx`, and `RegisterPage.tsx`.
 - **Reporting & Email Notifications**:
@@ -52,7 +56,7 @@
   - `commentService.ts` — `comments` Firestore fetch, create, and owner-only delete.
 - `src/hooks/usePosts.ts` — Post list/filter hook.
 - `src/components/`:
-  - `common/` — `Navbar.tsx`, `Footer.tsx`, `Modal.tsx`, `MediaPickerModal.tsx`, `ReportModal.tsx`, `Toast.tsx`, `ProtectedRoute.tsx`.
+  - `common/` — `Navbar.tsx`, `Footer.tsx`, `Modal.tsx`, `MediaPickerModal.tsx`, `ReportModal.tsx`, `GoogleRegisterModal.tsx`, `Toast.tsx`, `ProtectedRoute.tsx`.
   - `blog/` — `PostCard.tsx`, `PostGrid.tsx`.
   - `comments/` — `CommentSection.tsx`.
 - `src/pages/` — `HomePage.tsx`, `BlogListPage.tsx`, `PostDetailPage.tsx`, `LoginPage.tsx`, `RegisterPage.tsx`, `DashboardPage.tsx`, `CreateEditPostPage.tsx`, `ProfilePage.tsx`, `AdminPanelPage.tsx`.

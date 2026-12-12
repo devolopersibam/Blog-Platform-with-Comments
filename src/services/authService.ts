@@ -3,6 +3,12 @@ import {
   createUserWithEmailAndPassword,
   signOut,
   updateProfile as updateFirebaseAuthProfile,
+  GoogleAuthProvider,
+  signInWithPopup,
+  EmailAuthProvider,
+  linkWithCredential,
+  updatePassword,
+  sendPasswordResetEmail,
   User as FirebaseUser,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -135,6 +141,101 @@ export const authService = {
 
     await setDoc(doc(db!, 'profiles', user.id), profile);
     return { user, profile };
+  },
+
+  // Google Sign-In
+  async loginWithGoogle(): Promise<{
+    user: User;
+    profile: Profile;
+    isNewRegistration: boolean;
+  }> {
+    ensureFirebaseReady();
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+
+    const cred = await signInWithPopup(auth!, provider);
+    const user = mapFirebaseUser(cred.user);
+
+    const profileRef = doc(db!, 'profiles', user.id);
+    const snap = await getDoc(profileRef);
+
+    if (snap.exists()) {
+      const profile = await fetchFirestoreProfile(user);
+      return { user, profile, isNewRegistration: false };
+    }
+
+    // Not yet registered in Firestore `profiles`: return auto-filled Google info for popup
+    const draftProfile: Profile = {
+      id: user.id,
+      email: user.email,
+      display_name: cred.user.displayName || user.email.split('@')[0] || 'Journal Author',
+      avatar_url: cred.user.photoURL || getAvatarUrl(user.id),
+      bio: 'Member of Journal',
+      role: resolveRole(user.email),
+      created_at: new Date().toISOString(),
+    };
+
+    return { user, profile: draftProfile, isNewRegistration: true };
+  },
+
+  // Complete registration for first-time Google Sign-In user (no password required)
+  async completeGoogleRegistration(
+    user: User,
+    displayName: string,
+    avatarUrl: string,
+    bio: string
+  ): Promise<Profile> {
+    ensureFirebaseReady();
+    const cleanName = displayName.trim() || user.email.split('@')[0] || 'Journal Author';
+    const cleanAvatar = avatarUrl.trim() || getAvatarUrl(cleanName);
+
+    if (auth?.currentUser) {
+      await updateFirebaseAuthProfile(auth.currentUser, {
+        displayName: cleanName,
+        photoURL: cleanAvatar,
+      });
+    }
+
+    const profile: Profile = {
+      id: user.id,
+      email: user.email,
+      display_name: cleanName,
+      avatar_url: cleanAvatar,
+      bio: bio.trim() || 'Member of Journal',
+      role: resolveRole(user.email),
+      created_at: new Date().toISOString(),
+    };
+
+    await setDoc(doc(db!, 'profiles', user.id), profile, { merge: true });
+    return profile;
+  },
+
+  // Check if current Firebase Auth user has Email/Password provider linked
+  hasPasswordProvider(): boolean {
+    if (!auth?.currentUser) return false;
+    return auth.currentUser.providerData.some((p) => p.providerId === 'password');
+  },
+
+  // Set (for Google-only users) or Update password
+  async setOrUpdatePassword(newPassword: string): Promise<void> {
+    ensureFirebaseReady();
+    const fbUser = auth?.currentUser;
+    if (!fbUser || !fbUser.email) {
+      throw new Error('You must be signed in to update your password.');
+    }
+
+    if (this.hasPasswordProvider()) {
+      await updatePassword(fbUser, newPassword);
+    } else {
+      const credential = EmailAuthProvider.credential(fbUser.email, newPassword);
+      await linkWithCredential(fbUser, credential);
+    }
+  },
+
+  // Send password reset email
+  async sendPasswordReset(email: string): Promise<void> {
+    ensureFirebaseReady();
+    await sendPasswordResetEmail(auth!, email);
   },
 
   // Logout

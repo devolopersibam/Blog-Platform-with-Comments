@@ -9,6 +9,13 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, displayName: string, password: string) => Promise<void>;
+  loginWithGoogle: () => Promise<{ user: User; profile: Profile; isNewRegistration: boolean }>;
+  completeGoogleRegistration: (
+    user: User,
+    displayName: string,
+    avatarUrl: string,
+    bio: string
+  ) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (updates: Partial<Profile>) => Promise<void>;
 }
@@ -66,6 +73,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const loginWithGoogle = async () => {
+    const result = await authService.loginWithGoogle();
+    if (!result.isNewRegistration) {
+      setUser(result.user);
+      setProfile(result.profile);
+    }
+    return result;
+  };
+
+  const completeGoogleRegistration = async (
+    googleUser: User,
+    displayName: string,
+    avatarUrl: string,
+    bio: string
+  ) => {
+    setLoading(true);
+    try {
+      const createdProfile = await authService.completeGoogleRegistration(
+        googleUser,
+        displayName,
+        avatarUrl,
+        bio
+      );
+      setUser(googleUser);
+      setProfile(createdProfile);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const logout = async () => {
     setLoading(true);
     try {
@@ -92,6 +129,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loading,
         login,
         register,
+        loginWithGoogle,
+        completeGoogleRegistration,
         logout,
         updateProfile,
       }}
