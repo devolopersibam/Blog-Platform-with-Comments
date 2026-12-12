@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Writer Profile & Comment Deep-Links**:
+  - Added `/author/:authorId` (`src/pages/AuthorProfilePage.tsx`) and `authService.getProfileById()`.
+  - Updated `PostCard.tsx` so clicking the writer profile opens `/author/:authorId`, clicking the comment badge opens `/post/:slug#comments` (scrolling to all comments + comment box), and clicking anywhere else on the card opens the full article.
+  - Enriched `postService.getPosts()` with live `comments_count`.
 - **DPDP Act (India) Consent & Policy Pages**:
   - Added `src/components/common/PolicyConsentBox.tsx` (unchecked-by-default, unbundled Privacy Notice + Terms checkboxes) on `LoginPage.tsx` and `RegisterPage.tsx` (required for both Email/Password and Google Sign-In), plus `consent_accepted_at` / `consent_version` audit logging in `authService.ts`.
 - **Google Sign-In & Password Setup**:
@@ -61,12 +65,12 @@
   - `common/` — `Navbar.tsx`, `Footer.tsx`, `Modal.tsx`, `MediaPickerModal.tsx`, `ReportModal.tsx`, `GoogleRegisterModal.tsx`, `PolicyConsentBox.tsx`, `Toast.tsx`, `ProtectedRoute.tsx`.
   - `blog/` — `PostCard.tsx`, `PostGrid.tsx`.
   - `comments/` — `CommentSection.tsx`.
-- `src/pages/` — `HomePage.tsx`, `BlogListPage.tsx`, `PostDetailPage.tsx`, `LoginPage.tsx`, `RegisterPage.tsx`, `DashboardPage.tsx`, `CreateEditPostPage.tsx`, `ProfilePage.tsx`, `AdminPanelPage.tsx`.
+- `src/pages/` — `HomePage.tsx`, `BlogListPage.tsx`, `PostDetailPage.tsx`, `AuthorProfilePage.tsx`, `LoginPage.tsx`, `RegisterPage.tsx`, `DashboardPage.tsx`, `CreateEditPostPage.tsx`, `ProfilePage.tsx`, `AdminPanelPage.tsx`.
 - `firestore.rules` — Cloud Firestore security rules for `profiles`, `posts`, `comments`.
 - `scripts/seedFirestore.mjs` — Idempotent Firebase Auth + Firestore seeder (`npm run seed`, reads `.env.local`).
 
 ## Routes
-- **Public**: `/`, `/blog`, `/post/:slug`, `/login`, `/register`, `/privacy-policy`, `/terms-of-service`, `/community-guidelines`, `/copyright-policy`, `/moderation-policy`
+- **Public**: `/`, `/blog`, `/post/:slug`, `/author/:authorId`, `/login`, `/register`, `/privacy-policy`, `/terms-of-service`, `/community-guidelines`, `/copyright-policy`, `/moderation-policy`
 - **Protected** (`ProtectedRoute`): `/dashboard`, `/create-post`, `/edit-post/:id`, `/profile`
 
 ## Database Schema (Cloud Firestore)

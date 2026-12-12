@@ -270,4 +270,16 @@ export const authService = {
 
     return updatedProfile;
   },
+
+  // Fetch public profile by user ID
+  async getProfileById(userId: string): Promise<Profile | null> {
+    if (!db || !isFirebaseConfigured()) return null;
+    try {
+      const snap = await getDoc(doc(db, 'profiles', userId));
+      if (!snap.exists()) return null;
+      return { id: snap.id, ...snap.data() } as Profile;
+    } catch {
+      return null;
+    }
+  },
 };

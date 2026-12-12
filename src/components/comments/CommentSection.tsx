@@ -102,7 +102,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
   };
 
   return (
-    <section className="mt-16 pt-12 border-t border-slate-200/80">
+    <section id="comments" className="mt-16 pt-12 border-t border-slate-200/80 scroll-mt-20">
       {toastMessage && (
         <Toast
           message={toastMessage}

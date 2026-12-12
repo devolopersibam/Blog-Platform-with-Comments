@@ -14,6 +14,7 @@ import { CreateEditPostPage } from './pages/CreateEditPostPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { AdminPanelPage } from './pages/AdminPanelPage';
+import { AuthorProfilePage } from './pages/AuthorProfilePage';
 import {
   PrivacyPolicyPage,
   TermsOfServicePage,
@@ -34,6 +35,7 @@ export function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/blog" element={<BlogListPage />} />
               <Route path="/post/:slug" element={<PostDetailPage />} />
+              <Route path="/author/:authorId" element={<AuthorProfilePage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { BlogPost } from '../../types';
 import { Clock, MessageSquare, ArrowUpRight } from 'lucide-react';
 
@@ -9,6 +9,7 @@ interface PostCardProps {
 }
 
 export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) => {
+  const navigate = useNavigate();
   const formattedDate = new Date(post.created_at).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -57,7 +58,16 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
 
           <div className="flex items-center justify-between pt-6 border-t border-slate-100">
             {/* Author */}
-            <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                navigate(`/author/${post.author_id}`);
+              }}
+              className="flex items-center gap-2.5 rounded-full pr-2 py-1 hover:bg-slate-100/80 transition text-left"
+              title="View writer profile"
+            >
               <img
                 src={
                   post.author?.avatar_url ||
@@ -66,13 +76,26 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
                 alt={post.author?.display_name || 'Author'}
                 className="w-8 h-8 rounded-full object-cover border border-slate-200"
               />
-              <span className="text-xs font-medium text-slate-800">
+              <span className="text-xs font-medium text-slate-800 hover:underline">
                 {post.author?.display_name || 'Blogger'}
               </span>
-            </div>
+            </button>
 
             {/* Read & Comment Stats */}
-            <div className="flex items-center gap-4 text-xs text-slate-400 font-medium">
+            <div className="flex items-center gap-3 text-xs text-slate-400 font-medium">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  navigate(`/post/${post.slug}#comments`);
+                }}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:bg-slate-100 hover:text-slate-700 transition"
+                title="View & add comments"
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span>{post.comments_count ?? 0}</span>
+              </button>
               <span className="flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5" />
                 {post.read_time_minutes} min read
@@ -130,8 +153,17 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
       </div>
 
       {/* Footer info */}
-      <div className="px-6 pb-6 pt-0 flex items-center justify-between border-t border-slate-50">
-        <div className="flex items-center gap-2">
+      <div className="px-6 pb-6 pt-2 flex items-center justify-between border-t border-slate-50">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            navigate(`/author/${post.author_id}`);
+          }}
+          className="flex items-center gap-2 rounded-full pr-2 py-1 hover:bg-slate-100/80 transition text-left"
+          title="View writer profile"
+        >
           <img
             src={
               post.author?.avatar_url ||
@@ -140,15 +172,24 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
             alt={post.author?.display_name || 'Author'}
             className="w-7 h-7 rounded-full object-cover border border-slate-200"
           />
-          <span className="text-xs font-medium text-slate-700 truncate max-w-[110px]">
+          <span className="text-xs font-medium text-slate-700 hover:underline truncate max-w-[110px]">
             {post.author?.display_name || 'Blogger'}
           </span>
-        </div>
+        </button>
 
-        <div className="flex items-center gap-1 text-xs text-slate-400 font-medium">
-          <MessageSquare className="w-3.5 h-3.5 text-slate-400" />
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            navigate(`/post/${post.slug}#comments`);
+          }}
+          className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs text-slate-500 hover:text-slate-900 hover:bg-slate-100 font-medium transition"
+          title="View all comments & comment"
+        >
+          <MessageSquare className="w-3.5 h-3.5" />
           <span>{post.comments_count ?? 0}</span>
-        </div>
+        </button>
       </div>
     </Link>
   );

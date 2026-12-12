@@ -64,6 +64,15 @@ export const PostDetailPage: React.FC = () => {
     };
   }, [slug]);
 
+  useEffect(() => {
+    if (!loading && post && window.location.hash === '#comments') {
+      const el = document.getElementById('comments');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  }, [loading, post]);
+
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href);
     setCopied(true);
@@ -215,7 +224,7 @@ export const PostDetailPage: React.FC = () => {
 
       {/* Author Card */}
       <div className="flex items-center justify-between pb-8 mb-8 border-b border-slate-200/60">
-        <div className="flex items-center gap-3">
+        <Link to={`/author/${post.author_id}`} className="flex items-center gap-3 group">
           <img
             src={
               post.author?.avatar_url ||
@@ -225,14 +234,14 @@ export const PostDetailPage: React.FC = () => {
             className="w-11 h-11 rounded-full object-cover border border-slate-200 shadow-2xs"
           />
           <div>
-            <h4 className="text-sm font-bold text-slate-900">
+            <h4 className="text-sm font-bold text-slate-900 group-hover:underline">
               {post.author?.display_name || 'Journal Author'}
             </h4>
             <p className="text-xs text-slate-500 line-clamp-1 max-w-sm">
               {post.author?.bio || 'Technical Writer & Contributor'}
             </p>
           </div>
-        </div>
+        </Link>
 
         <div className="flex items-center gap-2">
           {user && !isAuthor && (

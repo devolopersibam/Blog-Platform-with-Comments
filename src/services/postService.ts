@@ -44,6 +44,21 @@ const fetchProfilesMap = async (authorIds: string[]): Promise<Record<string, Pro
   return map;
 };
 
+const fetchCommentCountsMap = async (): Promise<Record<string, number>> => {
+  if (!db) return {};
+  try {
+    const snap = await getDocs(collection(db, 'comments'));
+    const counts: Record<string, number> = {};
+    for (const d of snap.docs) {
+      const postId = (d.data() as { post_id?: string }).post_id;
+      if (postId) counts[postId] = (counts[postId] || 0) + 1;
+    }
+    return counts;
+  } catch {
+    return {};
+  }
+};
+
 const applyPostFilters = (posts: BlogPost[], options?: Partial<FilterOptions>): BlogPost[] => {
   let filtered = [...posts];
 
@@ -95,10 +110,14 @@ export const postService = {
 
       const snapshot = await getDocs(q);
       const rawPosts = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as BlogPost);
-      const profilesMap = await fetchProfilesMap(rawPosts.map((p) => p.author_id));
+      const [profilesMap, commentCountsMap] = await Promise.all([
+        fetchProfilesMap(rawPosts.map((p) => p.author_id)),
+        fetchCommentCountsMap(),
+      ]);
       const enriched = rawPosts.map((p) => ({
         ...p,
         author: p.author || profilesMap[p.author_id],
+        comments_count: commentCountsMap[p.id] ?? p.comments_count ?? 0,
       }));
 
       return applyPostFilters(enriched, options);
