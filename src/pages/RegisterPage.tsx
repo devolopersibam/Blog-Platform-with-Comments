@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Toast } from '../components/common/Toast';
 import { GoogleRegisterModal } from '../components/common/GoogleRegisterModal';
+import { PolicyConsentBox } from '../components/common/PolicyConsentBox';
 import { Profile, User as AppUser } from '../types';
 import { UserPlus, User, Mail, Lock } from 'lucide-react';
 
@@ -16,11 +17,17 @@ export const RegisterPage: React.FC = () => {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [pendingGoogle, setPendingGoogle] = useState<{ user: AppUser; profile: Profile } | null>(null);
+  const [privacyAccepted, setPrivacyAccepted] = useState<boolean>(false);
+  const [termsAccepted, setTermsAccepted] = useState<boolean>(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!displayName.trim()) {
       setToastMessage('Please enter a display name');
+      return;
+    }
+    if (!privacyAccepted || !termsAccepted) {
+      setToastMessage('Please accept the Privacy Policy and Terms of Service to register.');
       return;
     }
 
@@ -37,6 +44,10 @@ export const RegisterPage: React.FC = () => {
   };
 
   const handleGoogleSignUp = async () => {
+    if (!privacyAccepted || !termsAccepted) {
+      setToastMessage('Please accept the Privacy Policy and Terms of Service before continuing with Google.');
+      return;
+    }
     setSubmitting(true);
     try {
       const result = await loginWithGoogle();
@@ -129,21 +140,12 @@ export const RegisterPage: React.FC = () => {
             </div>
           </div>
 
-          <p className="text-[11px] text-slate-500 leading-relaxed">
-            By creating an account, you agree to our{' '}
-            <Link to="/terms-of-service" className="font-semibold text-slate-800 hover:underline">
-              Terms of Service
-            </Link>
-            ,{' '}
-            <Link to="/privacy-policy" className="font-semibold text-slate-800 hover:underline">
-              Privacy Policy
-            </Link>
-            , and{' '}
-            <Link to="/community-guidelines" className="font-semibold text-slate-800 hover:underline">
-              Community Guidelines
-            </Link>
-            .
-          </p>
+          <PolicyConsentBox
+            privacyAccepted={privacyAccepted}
+            termsAccepted={termsAccepted}
+            onPrivacyChange={setPrivacyAccepted}
+            onTermsChange={setTermsAccepted}
+          />
 
           <button
             type="submit"

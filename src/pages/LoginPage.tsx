@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Toast } from '../components/common/Toast';
 import { GoogleRegisterModal } from '../components/common/GoogleRegisterModal';
+import { PolicyConsentBox } from '../components/common/PolicyConsentBox';
 import { Profile, User } from '../types';
 import { Lock, Mail } from 'lucide-react';
 
@@ -17,9 +18,15 @@ export const LoginPage: React.FC = () => {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [pendingGoogle, setPendingGoogle] = useState<{ user: User; profile: Profile } | null>(null);
+  const [privacyAccepted, setPrivacyAccepted] = useState<boolean>(false);
+  const [termsAccepted, setTermsAccepted] = useState<boolean>(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!privacyAccepted || !termsAccepted) {
+      setToastMessage('Please accept the Privacy Policy and Terms of Service to continue.');
+      return;
+    }
     setSubmitting(true);
     try {
       await login(email, password);
@@ -33,6 +40,10 @@ export const LoginPage: React.FC = () => {
   };
 
   const handleGoogleSignIn = async () => {
+    if (!privacyAccepted || !termsAccepted) {
+      setToastMessage('Please accept the Privacy Policy and Terms of Service before continuing with Google.');
+      return;
+    }
     setSubmitting(true);
     try {
       const result = await loginWithGoogle();
@@ -106,6 +117,13 @@ export const LoginPage: React.FC = () => {
               />
             </div>
           </div>
+
+          <PolicyConsentBox
+            privacyAccepted={privacyAccepted}
+            termsAccepted={termsAccepted}
+            onPrivacyChange={setPrivacyAccepted}
+            onTermsChange={setTermsAccepted}
+          />
 
           <button
             type="submit"

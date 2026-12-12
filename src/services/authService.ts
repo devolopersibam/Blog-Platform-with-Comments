@@ -136,6 +136,8 @@ export const authService = {
       avatar_url: avatarUrl,
       bio: 'Newly registered blogger.',
       role: resolveRole(user.email),
+      consent_accepted_at: new Date().toISOString(),
+      consent_version: 'dpdp-2026-v1',
       created_at: new Date().toISOString(),
     };
 
@@ -203,6 +205,8 @@ export const authService = {
       avatar_url: cleanAvatar,
       bio: bio.trim() || 'Member of Journal',
       role: resolveRole(user.email),
+      consent_accepted_at: new Date().toISOString(),
+      consent_version: 'dpdp-2026-v1',
       created_at: new Date().toISOString(),
     };
 

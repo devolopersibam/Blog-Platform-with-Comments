@@ -58,14 +58,23 @@ export const PrivacyPolicyPage: React.FC = () => (
     </section>
 
     <section className="space-y-2">
-      <h2 className="text-base font-bold text-slate-900">5. Your Rights &amp; Contact</h2>
+      <h2 className="text-base font-bold text-slate-900">
+        5. Rights Under India&apos;s DPDP Act, 2023 &amp; Contact
+      </h2>
       <p>
-        You may update your profile details anytime from your Account Profile page or delete your
-        own articles and comments. For account deletion or privacy inquiries, contact{' '}
+        In accordance with India&apos;s Digital Personal Data Protection (DPDP) Act, 2023, consent
+        is collected freely, specifically, and unambiguously without pre-ticked boxes, and your
+        consent timestamp is logged for accountability. You have the right to access, correct, or
+        delete your personal data, and to withdraw consent at any time.
+      </p>
+      <p>
+        For account deletion, consent withdrawal, or data grievances, contact our Grievance Officer
+        at{' '}
         <a href="mailto:sibambijali@gmail.com" className="font-semibold text-slate-900 underline">
           sibambijali@gmail.com
         </a>
-        .
+        . If unresolved, you may escalate a complaint to the{' '}
+        <strong>Data Protection Board of India (DPBI)</strong>.
       </p>
     </section>
   </PolicyLayout>

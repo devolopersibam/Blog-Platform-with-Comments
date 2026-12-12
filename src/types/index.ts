@@ -19,6 +19,8 @@ export interface Profile {
   blocked?: boolean;
   blocked_reason?: string;
   comment_blocked?: boolean;
+  consent_accepted_at?: string;
+  consent_version?: string;
   created_at: string;
   updated_at?: string;
 }
