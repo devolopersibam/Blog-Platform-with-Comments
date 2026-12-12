@@ -17,7 +17,10 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
 
   if (featured) {
     return (
-      <div className="group relative apple-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-0 mb-12">
+      <Link
+        to={`/post/${post.slug}`}
+        className="group relative apple-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-0 mb-12 cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-900/20"
+      >
         {/* Featured Image */}
         <div className="lg:col-span-7 relative h-72 lg:h-auto overflow-hidden bg-slate-100">
           <img
@@ -43,11 +46,9 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
               <span>{formattedDate}</span>
             </div>
 
-            <Link to={`/post/${post.slug}`} className="block group">
-              <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 group-hover:text-slate-700 transition leading-snug mb-3">
-                {post.title}
-              </h2>
-            </Link>
+            <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 group-hover:text-slate-700 transition leading-snug mb-3">
+              {post.title}
+            </h2>
 
             <p className="text-slate-600 text-sm leading-relaxed line-clamp-3 mb-6">
               {post.excerpt}
@@ -76,22 +77,22 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
                 <Clock className="w-3.5 h-3.5" />
                 {post.read_time_minutes} min read
               </span>
-              <Link
-                to={`/post/${post.slug}`}
-                className="inline-flex items-center gap-1 text-xs font-medium text-slate-900 hover:text-blue-600 transition"
-              >
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-900 group-hover:text-blue-600 transition">
                 Read Article
                 <ArrowUpRight className="w-3.5 h-3.5" />
-              </Link>
+              </span>
             </div>
           </div>
         </div>
-      </div>
+      </Link>
     );
   }
 
   return (
-    <div className="group apple-card overflow-hidden flex flex-col justify-between h-full">
+    <Link
+      to={`/post/${post.slug}`}
+      className="group apple-card overflow-hidden flex flex-col justify-between h-full cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-900/20"
+    >
       <div>
         {/* Cover Image */}
         <div className="relative h-48 overflow-hidden bg-slate-100">
@@ -118,11 +119,9 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
             </span>
           </div>
 
-          <Link to={`/post/${post.slug}`} className="block group/link">
-            <h3 className="text-lg font-bold tracking-tight text-slate-900 group-hover/link:text-slate-600 transition line-clamp-2 leading-snug mb-2">
-              {post.title}
-            </h3>
-          </Link>
+          <h3 className="text-lg font-bold tracking-tight text-slate-900 group-hover:text-slate-600 transition line-clamp-2 leading-snug mb-2">
+            {post.title}
+          </h3>
 
           <p className="text-slate-600 text-xs leading-relaxed line-clamp-2 mb-4">
             {post.excerpt}
@@ -151,6 +150,6 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
           <span>{post.comments_count ?? 0}</span>
         </div>
       </div>
-    </div>
+    </Link>
   );
 };
