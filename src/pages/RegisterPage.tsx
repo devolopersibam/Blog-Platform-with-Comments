@@ -19,6 +19,7 @@ export const RegisterPage: React.FC = () => {
   const [pendingGoogle, setPendingGoogle] = useState<{ user: AppUser; profile: Profile } | null>(null);
   const [privacyAccepted, setPrivacyAccepted] = useState<boolean>(false);
   const [termsAccepted, setTermsAccepted] = useState<boolean>(false);
+  const [highlightConsent, setHighlightConsent] = useState<boolean>(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,6 +28,7 @@ export const RegisterPage: React.FC = () => {
       return;
     }
     if (!privacyAccepted || !termsAccepted) {
+      setHighlightConsent(true);
       setToastMessage('Please accept the Privacy Policy and Terms of Service to register.');
       return;
     }
@@ -45,6 +47,7 @@ export const RegisterPage: React.FC = () => {
 
   const handleGoogleSignUp = async () => {
     if (!privacyAccepted || !termsAccepted) {
+      setHighlightConsent(true);
       setToastMessage('Please accept the Privacy Policy and Terms of Service before continuing with Google.');
       return;
     }
@@ -143,8 +146,15 @@ export const RegisterPage: React.FC = () => {
           <PolicyConsentBox
             privacyAccepted={privacyAccepted}
             termsAccepted={termsAccepted}
-            onPrivacyChange={setPrivacyAccepted}
-            onTermsChange={setTermsAccepted}
+            highlightMissing={highlightConsent}
+            onPrivacyChange={(checked) => {
+              setPrivacyAccepted(checked);
+              if (checked && termsAccepted) setHighlightConsent(false);
+            }}
+            onTermsChange={(checked) => {
+              setTermsAccepted(checked);
+              if (privacyAccepted && checked) setHighlightConsent(false);
+            }}
           />
 
           <button
