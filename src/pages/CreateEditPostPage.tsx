@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { OPEN_SOURCE_COVER_IMAGES } from '../lib/media';
+import { OPEN_SOURCE_COVER_IMAGES, isSafeImageUrl } from '../lib/media';
 import { postService, generateSlug } from '../services/postService';
 import { adminService } from '../services/adminService';
 import { Category, ModerationStatus } from '../types';
@@ -238,6 +238,11 @@ export const CreateEditPostPage: React.FC = () => {
       return;
     }
 
+    if (coverImage.trim() && !isSafeImageUrl(coverImage)) {
+      setToastMessage('Please use a valid http:// or https:// cover image URL');
+      return;
+    }
+
     const reapplyCooldown = getReapplyCooldown(rejectedAt);
     if (moderationStatus === 'rejected' && !isAdmin && reapplyCooldown.isLocked) {
       setToastMessage(`You can reapply to publish in ${reapplyCooldown.remainingLabel}.`);
@@ -435,7 +440,7 @@ export const CreateEditPostPage: React.FC = () => {
         <div className="mb-6 p-4 rounded-2xl border border-rose-200 bg-rose-50/80 space-y-1.5">
           <div className="flex items-center gap-2 text-rose-800">
             <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span className="text-xs font-bold uppercase tracking-wide">Article Rejected by Admin</span>
+            <span className="text-xs font-semibold">Article Rejected by Admin</span>
           </div>
           <p className="text-sm text-rose-900">
             <span className="font-semibold">Reason:</span>{' '}

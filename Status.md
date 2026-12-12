@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Second Unslop & Security Hardening Pass**:
+  - Updated `PostDetailPage.tsx` and `CreateEditPostPage.tsx` moderation badges from `uppercase tracking-wide` to sentence-case `font-semibold`/`font-medium` and validated `coverImage` with `isSafeImageUrl()` on submit.
+  - Hardened `firestore.rules` for `unsubscribes` (strict key allowlist, email regex, and field size bounds) and `reports` (`status == 'open'` and `reason` size check on create).
 - **404 Page & Vercel SPA Routing**:
   - Added `src/pages/NotFoundPage.tsx` and catch-all `<Route path="*" element={<NotFoundPage />} />` in `src/App.tsx`.
   - Added `vercel.json` SPA rewrites for direct route links.

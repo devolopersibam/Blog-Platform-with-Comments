@@ -264,7 +264,7 @@ export const PostDetailPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded-full bg-amber-100 text-amber-800">
+                <span className="px-2 py-0.5 text-[11px] font-medium rounded-full bg-amber-100 text-amber-800">
                   {post.moderation_status === 'pending'
                     ? 'Pending Approval'
                     : post.moderation_status === 'rejected'
@@ -342,7 +342,7 @@ export const PostDetailPage: React.FC = () => {
         <div className="mb-6 p-4 rounded-2xl border border-rose-200 bg-rose-50/80 space-y-2">
           <div className="flex items-center gap-2 text-rose-800">
             <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span className="text-xs font-bold uppercase tracking-wide">Article Rejected</span>
+            <span className="text-xs font-semibold">Article Rejected</span>
           </div>
           <p className="text-sm text-rose-900">
             <span className="font-semibold">Reason:</span>{' '}
