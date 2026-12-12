@@ -76,7 +76,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
                 alt={post.author?.display_name || 'Author'}
                 className="w-8 h-8 rounded-full object-cover border border-slate-200"
               />
-              <span className="text-xs font-medium text-slate-800 hover:underline">
+              <span className="text-xs font-medium text-slate-800">
                 {post.author?.display_name || 'Blogger'}
               </span>
             </button>
@@ -172,7 +172,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
             alt={post.author?.display_name || 'Author'}
             className="w-7 h-7 rounded-full object-cover border border-slate-200"
           />
-          <span className="text-xs font-medium text-slate-700 hover:underline truncate max-w-[110px]">
+          <span className="text-xs font-medium text-slate-700 truncate max-w-[110px]">
             {post.author?.display_name || 'Blogger'}
           </span>
         </button>

@@ -234,7 +234,7 @@ export const PostDetailPage: React.FC = () => {
             className="w-11 h-11 rounded-full object-cover border border-slate-200 shadow-2xs"
           />
           <div>
-            <h4 className="text-sm font-bold text-slate-900 group-hover:underline">
+            <h4 className="text-sm font-bold text-slate-900">
               {post.author?.display_name || 'Journal Author'}
             </h4>
             <p className="text-xs text-slate-500 line-clamp-1 max-w-sm">
