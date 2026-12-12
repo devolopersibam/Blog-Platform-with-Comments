@@ -109,6 +109,22 @@ export const RegisterPage: React.FC = () => {
             </div>
           </div>
 
+          <p className="text-[11px] text-slate-500 leading-relaxed">
+            By creating an account, you agree to our{' '}
+            <Link to="/terms-of-service" className="font-semibold text-slate-800 hover:underline">
+              Terms of Service
+            </Link>
+            ,{' '}
+            <Link to="/privacy-policy" className="font-semibold text-slate-800 hover:underline">
+              Privacy Policy
+            </Link>
+            , and{' '}
+            <Link to="/community-guidelines" className="font-semibold text-slate-800 hover:underline">
+              Community Guidelines
+            </Link>
+            .
+          </p>
+
           <button
             type="submit"
             disabled={submitting}

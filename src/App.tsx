@@ -14,6 +14,13 @@ import { CreateEditPostPage } from './pages/CreateEditPostPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { AdminPanelPage } from './pages/AdminPanelPage';
+import {
+  PrivacyPolicyPage,
+  TermsOfServicePage,
+  CommunityGuidelinesPage,
+  CopyrightPolicyPage,
+  ModerationPolicyPage,
+} from './pages/PolicyPages';
 
 export function App() {
   return (
@@ -29,6 +36,11 @@ export function App() {
               <Route path="/post/:slug" element={<PostDetailPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+              <Route path="/terms-of-service" element={<TermsOfServicePage />} />
+              <Route path="/community-guidelines" element={<CommunityGuidelinesPage />} />
+              <Route path="/copyright-policy" element={<CopyrightPolicyPage />} />
+              <Route path="/moderation-policy" element={<ModerationPolicyPage />} />
 
               {/* Protected Author Routes */}
               <Route

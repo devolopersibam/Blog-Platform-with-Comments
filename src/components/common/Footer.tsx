@@ -50,9 +50,22 @@ export const Footer: React.FC = () => {
         {/* Bottom Bar */}
         <div className="pt-6 border-t border-slate-200/40 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-4">
           <p>© {new Date().getFullYear()} Journal Publishing Inc. Designed with Apple minimalist aesthetics.</p>
-          <div className="flex items-center gap-6">
-            <span className="hover:text-slate-600 cursor-pointer">Privacy Policy</span>
-            <span className="hover:text-slate-600 cursor-pointer">Terms of Service</span>
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+            <Link to="/privacy-policy" className="hover:text-slate-700 transition">
+              Privacy Policy
+            </Link>
+            <Link to="/terms-of-service" className="hover:text-slate-700 transition">
+              Terms of Service
+            </Link>
+            <Link to="/community-guidelines" className="hover:text-slate-700 transition">
+              Community Guidelines
+            </Link>
+            <Link to="/copyright-policy" className="hover:text-slate-700 transition">
+              Copyright &amp; DMCA
+            </Link>
+            <Link to="/moderation-policy" className="hover:text-slate-700 transition">
+              Moderation Policy
+            </Link>
           </div>
         </div>
       </div>

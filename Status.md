@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Legal & Policy Pages**:
+  - Added `src/components/common/PolicyLayout.tsx` and `src/pages/PolicyPages.tsx` (`/privacy-policy`, `/terms-of-service`, `/community-guidelines`, `/copyright-policy`, `/moderation-policy`), wired in `App.tsx`, `Footer.tsx`, and `RegisterPage.tsx`.
 - **Reporting & Email Notifications**:
   - Added `ReportModal.tsx` and `reportService.ts` (`reports` & `mail` Firestore collections) so users can report articles, publishers, and comments (`PostDetailPage.tsx`, `CommentSection.tsx`).
   - Added the **Reports** tab in `AdminPanelPage.tsx` to resolve/dismiss reports and notify the reporter via EmailJS (if `VITE_EMAILJS_*` configured), Firestore `mail` queue, or `mailto:` fallback.
@@ -58,7 +60,7 @@
 - `scripts/seedFirestore.mjs` — Idempotent Firebase Auth + Firestore seeder (`npm run seed`, reads `.env.local`).
 
 ## Routes
-- **Public**: `/`, `/blog`, `/post/:slug`, `/login`, `/register`
+- **Public**: `/`, `/blog`, `/post/:slug`, `/login`, `/register`, `/privacy-policy`, `/terms-of-service`, `/community-guidelines`, `/copyright-policy`, `/moderation-policy`
 - **Protected** (`ProtectedRoute`): `/dashboard`, `/create-post`, `/edit-post/:id`, `/profile`
 
 ## Database Schema (Cloud Firestore)
