@@ -12,6 +12,9 @@ import {
   reauthenticateWithCredential,
   updatePassword,
   sendPasswordResetEmail,
+  verifyPasswordResetCode,
+  confirmPasswordReset,
+  applyActionCode,
   User as FirebaseUser,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -263,6 +266,24 @@ export const authService = {
   async sendPasswordReset(email: string): Promise<void> {
     ensureFirebaseReady();
     await sendPasswordResetEmail(auth!, email);
+  },
+
+  // Verify Firebase password reset oobCode from Action URL
+  async verifyResetCode(oobCode: string): Promise<string> {
+    ensureFirebaseReady();
+    return await verifyPasswordResetCode(auth!, oobCode);
+  },
+
+  // Confirm Firebase password reset with oobCode and new password
+  async confirmResetPassword(oobCode: string, newPassword: string): Promise<void> {
+    ensureFirebaseReady();
+    await confirmPasswordReset(auth!, oobCode, newPassword);
+  },
+
+  // Apply Firebase email action code (e.g., verifyEmail)
+  async applyEmailActionCode(oobCode: string): Promise<void> {
+    ensureFirebaseReady();
+    await applyActionCode(auth!, oobCode);
   },
 
   // Logout
