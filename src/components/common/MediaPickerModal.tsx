@@ -3,11 +3,11 @@ import { Check, Image as ImageIcon, RefreshCw, Search, Upload, X } from 'lucide-
 import {
   OPEN_SOURCE_AVATAR_SEEDS,
   OPEN_SOURCE_COVER_PRESETS,
-  OpenverseImage,
+  UnsplashImage,
   getAvatarUrl,
   getCoverImageUrl,
   readImageFileAsDataUrl,
-  searchOpenverseImages,
+  searchUnsplashImages,
 } from '../../lib/media';
 
 interface MediaPickerModalProps {
@@ -31,7 +31,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
-  const [searchResults, setSearchResults] = useState<OpenverseImage[]>([]);
+  const [searchResults, setSearchResults] = useState<UnsplashImage[]>([]);
 
   const [customSeed, setCustomSeed] = useState('');
   const [customUrl, setCustomUrl] = useState('');
@@ -58,7 +58,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
   const isAvatar = mode === 'avatar';
   const quickTags = isAvatar ? AVATAR_SEARCH_TAGS : COVER_SEARCH_TAGS;
 
-  const runOpenverseSearch = async (queryText: string) => {
+  const runUnsplashSearch = async (queryText: string) => {
     const trimmed = queryText.trim();
     if (!trimmed) return;
     setSearchQuery(trimmed);
@@ -66,10 +66,10 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
     setError(null);
     setHasSearched(true);
     try {
-      const results = await searchOpenverseImages(trimmed, 12);
+      const results = await searchUnsplashImages(trimmed, 12);
       setSearchResults(results);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to search Openverse');
+      setError(err instanceof Error ? err.message : 'Failed to search Unsplash');
       setSearchResults([]);
     } finally {
       setSearching(false);
@@ -78,7 +78,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    void runOpenverseSearch(searchQuery);
+    void runUnsplashSearch(searchQuery);
   };
 
   const handleClearSearch = () => {
@@ -140,8 +140,8 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
               </h3>
               <p className="text-xs text-slate-500">
                 {isAvatar
-                  ? 'Search Openverse (free commercial use), pick an avatar, or paste a URL'
-                  : 'Search Openverse (free commercial use), pick a cover, upload, or paste a URL'}
+                  ? 'Search Unsplash, pick an avatar, or paste a URL'
+                  : 'Search Unsplash, pick a cover, upload, or paste a URL'}
               </p>
             </div>
           </div>
@@ -155,7 +155,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
           </button>
         </div>
 
-        {/* Openverse Search */}
+        {/* Unsplash Search */}
         <div className="mb-6">
           <form onSubmit={handleSearchSubmit} className="flex gap-2">
             <div className="relative flex-1">
@@ -164,7 +164,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search Openverse free commercial images..."
+                placeholder="Search Unsplash photos..."
                 className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
               />
             </div>
@@ -187,12 +187,12 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
           </form>
 
           <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
-            <span className="text-[11px] text-slate-400 font-medium mr-1">Openverse tags:</span>
+            <span className="text-[11px] text-slate-400 font-medium mr-1">Unsplash tags:</span>
             {quickTags.map((tag) => (
               <button
                 key={tag}
                 type="button"
-                onClick={() => void runOpenverseSearch(tag)}
+                onClick={() => void runUnsplashSearch(tag)}
                 className="px-2.5 py-1 text-[11px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-full transition capitalize"
               >
                 {tag}
@@ -207,20 +207,20 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
           </div>
         )}
 
-        {/* Openverse Search Results */}
+        {/* Unsplash Search Results */}
         {hasSearched && (
           <div className="mb-6">
             <div className="flex items-center justify-between mb-3">
               <p className="text-xs font-semibold uppercase text-slate-500">
-                Openverse Results ({searchResults.length})
+                Unsplash Results ({searchResults.length})
               </p>
               <a
-                href="https://openverse.org/"
+                href="https://unsplash.com/"
                 target="_blank"
                 rel="noreferrer"
                 className="text-[11px] text-slate-500 hover:text-slate-900 underline"
               >
-                Powered by Openverse
+                Powered by Unsplash
               </a>
             </div>
 
@@ -232,7 +232,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
               </div>
             ) : searchResults.length === 0 ? (
               <p className="text-xs text-slate-500 py-6 text-center bg-slate-50 rounded-2xl border border-slate-100">
-                No Openverse images found for &ldquo;{searchQuery}&rdquo;. Try another keyword.
+                No Unsplash photos found for &ldquo;{searchQuery}&rdquo;. Try another keyword.
               </p>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -262,7 +262,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                           {img.title}
                         </div>
                         <div className="text-[10px] text-slate-400 truncate">
-                          CC-{img.license} • {img.creator}
+                          Photo by {img.creator}
                         </div>
                       </div>
                       {selected && (
@@ -417,7 +417,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
               type="url"
               value={customUrl}
               onChange={(e) => setCustomUrl(e.target.value)}
-              placeholder="https://openverse.org/..."
+              placeholder="https://images.unsplash.com/..."
               className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
             />
             <button
