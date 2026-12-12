@@ -129,7 +129,12 @@ export const ProfilePage: React.FC = () => {
                 <img
                   src={avatarUrl || getAvatarUrl(user?.id || 'user')}
                   alt="Avatar Preview"
-                  className="w-16 h-16 rounded-full object-cover border border-slate-200 shadow-sm group-hover:opacity-80 transition"
+                  referrerPolicy="no-referrer"
+                  onError={() => {
+                    const fallback = getAvatarUrl(displayName || user?.id || 'user');
+                    if (avatarUrl !== fallback) setAvatarUrl(fallback);
+                  }}
+                  className="w-16 h-16 rounded-full object-cover border border-slate-200 shadow-sm group-hover:opacity-80 transition bg-slate-100"
                 />
                 <span className="absolute inset-0 rounded-full bg-black/30 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
                   <Camera className="w-4 h-4" />

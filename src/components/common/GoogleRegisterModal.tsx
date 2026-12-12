@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { User as UserIcon, Mail, Sparkles, X } from 'lucide-react';
+import { getAvatarUrl } from '../../lib/media';
 import { Profile, User } from '../../types';
 
 interface GoogleRegisterModalProps {
@@ -18,7 +19,9 @@ export const GoogleRegisterModal: React.FC<GoogleRegisterModalProps> = ({
   onCancel,
 }) => {
   const [displayName, setDisplayName] = useState(initialProfile.display_name || '');
-  const [avatarUrl] = useState(initialProfile.avatar_url || '');
+  const [avatarUrl, setAvatarUrl] = useState(
+    initialProfile.avatar_url || getAvatarUrl(initialProfile.display_name || googleUser.id)
+  );
   const [bio, setBio] = useState(initialProfile.bio || '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +65,12 @@ export const GoogleRegisterModal: React.FC<GoogleRegisterModalProps> = ({
           <img
             src={avatarUrl}
             alt={displayName || 'Google Profile'}
-            className="w-12 h-12 rounded-full object-cover border border-slate-200 shadow-2xs"
+            referrerPolicy="no-referrer"
+            onError={() => {
+              const fallback = getAvatarUrl(displayName || googleUser.id);
+              if (avatarUrl !== fallback) setAvatarUrl(fallback);
+            }}
+            className="w-12 h-12 rounded-full object-cover border border-slate-200 shadow-2xs shrink-0 bg-slate-100"
           />
           <div>
             <div className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full mb-1">
