@@ -115,22 +115,6 @@ export const ProfilePage: React.FC = () => {
 
           <div>
             <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
-              Avatar Image URL
-            </label>
-            <div className="relative">
-              <Camera className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="url"
-                value={avatarUrl}
-                onChange={e => setAvatarUrl(e.target.value)}
-                placeholder="https://api.dicebear.com/7.x/avataaars/svg?seed=..."
-                className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
               Short Author Bio
             </label>
             <textarea
