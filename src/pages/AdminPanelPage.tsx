@@ -8,6 +8,7 @@ import {
   FileText,
   Flag,
   Mail,
+  MailX,
   MessageSquareOff,
   Settings,
   ShieldCheck,
@@ -23,10 +24,10 @@ import { adminService, DEFAULT_PLATFORM_SETTINGS } from '../services/adminServic
 import { postService } from '../services/postService';
 import { commentService } from '../services/commentService';
 import { buildReporterMailtoUrl, reportService } from '../services/reportService';
-import { BlogPost, Comment, PlatformSettings, Profile, Report } from '../types';
+import { BlogPost, Comment, PlatformSettings, Profile, Report, UnsubscribeRecord } from '../types';
 import { Toast } from '../components/common/Toast';
 
-type AdminTab = 'approvals' | 'users' | 'comments' | 'reports' | 'settings';
+type AdminTab = 'approvals' | 'users' | 'comments' | 'reports' | 'unsubscribes' | 'settings';
 
 export const AdminPanelPage: React.FC = () => {
   const { isAdmin, user } = useAuth();
@@ -38,6 +39,7 @@ export const AdminPanelPage: React.FC = () => {
   const [users, setUsers] = useState<Profile[]>([]);
   const [comments, setComments] = useState<(Comment & { post_title?: string })[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
+  const [unsubscribes, setUnsubscribes] = useState<UnsubscribeRecord[]>([]);
   const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
   const [savingSettings, setSavingSettings] = useState<boolean>(false);
   const [permissionWarning, setPermissionWarning] = useState<boolean>(false);
@@ -48,11 +50,12 @@ export const AdminPanelPage: React.FC = () => {
     setLoading(true);
     setPermissionWarning(false);
     try {
-      const [postsRes, usersRes, commentsRes, reportsRes, settingsRes] = await Promise.allSettled([
+      const [postsRes, usersRes, commentsRes, reportsRes, unsubRes, settingsRes] = await Promise.allSettled([
         postService.getAllPostsForAdmin(),
         adminService.getAllUsers(),
         adminService.getAllCommentsForAdmin(),
         reportService.getAllReportsForAdmin(),
+        adminService.getUnsubscribes(),
         adminService.getPlatformSettings(),
       ]);
 
@@ -64,6 +67,7 @@ export const AdminPanelPage: React.FC = () => {
       } else {
         setPermissionWarning(true);
       }
+      if (unsubRes.status === 'fulfilled') setUnsubscribes(unsubRes.value);
       if (settingsRes.status === 'fulfilled') setSettings(settingsRes.value);
     } catch (err) {
       setToastMessage(err instanceof Error ? err.message : 'Failed to load admin data');
@@ -336,6 +340,17 @@ export const AdminPanelPage: React.FC = () => {
           >
             <Flag className="w-3.5 h-3.5" />
             <span>Reports ({openReports.length} open)</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('unsubscribes')}
+            className={`px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
+              activeTab === 'unsubscribes'
+                ? 'bg-white text-slate-900 font-bold shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <MailX className="w-3.5 h-3.5" />
+            <span>Unsubscribes ({unsubscribes.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('settings')}
@@ -875,6 +890,61 @@ export const AdminPanelPage: React.FC = () => {
                 </button>
               </div>
             </form>
+          )}
+
+          {/* TAB 6: Email Unsubscribes */}
+          {activeTab === 'unsubscribes' && (
+            <div className="apple-card p-6 space-y-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  Email Unsubscribes ({unsubscribes.length})
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Users who opted out via the email footer unsubscribe link
+                </p>
+              </div>
+
+              {unsubscribes.length === 0 ? (
+                <p className="text-xs text-slate-400 py-6 text-center">
+                  No unsubscribe requests recorded yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {unsubscribes.map((item) => (
+                    <div
+                      key={item.id}
+                      className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-semibold text-slate-900">{item.email}</p>
+                        <p className="text-xs text-slate-500">
+                          {item.reason || 'No reason provided'} • Source: {item.source} •{' '}
+                          {new Date(item.created_at).toLocaleString()}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await adminService.deleteUnsubscribe(item.id);
+                            setUnsubscribes((prev) => prev.filter((u) => u.id !== item.id));
+                            setToastMessage('Unsubscribe record removed');
+                          } catch (err) {
+                            setToastMessage(
+                              err instanceof Error ? err.message : 'Failed to remove record'
+                            );
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-full transition self-start sm:self-center"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
         </>
       )}

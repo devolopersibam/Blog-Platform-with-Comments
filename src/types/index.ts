@@ -98,6 +98,14 @@ export interface Report {
   resolved_by?: string;
 }
 
+export interface UnsubscribeRecord {
+  id: string;
+  email: string;
+  reason?: string;
+  source: string;
+  created_at: string;
+}
+
 export interface FilterOptions {
   searchQuery: string;
   category: string;

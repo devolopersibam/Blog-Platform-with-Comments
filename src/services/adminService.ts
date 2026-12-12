@@ -1,13 +1,17 @@
 import {
+  addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
+  orderBy,
+  query,
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../lib/firebase';
-import { Comment, PlatformSettings, Profile } from '../types';
+import { Comment, PlatformSettings, Profile, UnsubscribeRecord } from '../types';
 
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   require_post_approval: true,
@@ -140,5 +144,34 @@ export const adminService = {
       rejected_at: now,
       updated_at: now,
     });
+  },
+
+  async addUnsubscribe(
+    email: string,
+    reason = '',
+    source = 'email_footer'
+  ): Promise<UnsubscribeRecord> {
+    ensureDbReady();
+    const cleanEmail = email.trim().toLowerCase();
+    const payload = {
+      email: cleanEmail,
+      reason: reason.trim(),
+      source,
+      created_at: new Date().toISOString(),
+    };
+    const ref = await addDoc(collection(db!, 'unsubscribes'), payload);
+    return { id: ref.id, ...payload };
+  },
+
+  async getUnsubscribes(): Promise<UnsubscribeRecord[]> {
+    if (!db || !isFirebaseConfigured()) return [];
+    const q = query(collection(db, 'unsubscribes'), orderBy('created_at', 'desc'));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() } as UnsubscribeRecord));
+  },
+
+  async deleteUnsubscribe(id: string): Promise<void> {
+    ensureDbReady();
+    await deleteDoc(doc(db!, 'unsubscribes', id));
   },
 };

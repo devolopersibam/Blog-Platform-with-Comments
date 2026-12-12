@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Email Unsubscribe Flow & Admin Tracking**:
+  - Added `/unsubscribe` (`src/pages/UnsubscribePage.tsx`), `UnsubscribeRecord` (`src/types/index.ts`), `unsubscribes` Firestore rules (`firestore.rules`), `adminService.addUnsubscribe()` / `getUnsubscribes()` / `deleteUnsubscribe()`, and the **Unsubscribes** tab in `AdminPanelPage.tsx`.
 - **Custom Firebase Password Reset Action Page & Current Password Verification**:
   - Added `/reset-password` and `/auth/action` (`src/pages/ResetPasswordPage.tsx`) plus `verifyResetCode()`, `confirmResetPassword()`, and `applyEmailActionCode()` in `authService.ts` to handle Firebase Auth Action URL links (`oobCode`).
   - Updated `authService.setOrUpdatePassword()` and `ProfilePage.tsx` to require and verify the current password via `reauthenticateWithCredential()` before changing an existing password.

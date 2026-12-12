@@ -116,5 +116,13 @@ service cloud.firestore {
     match /mail/{mailId} {
       allow read, write: if isAdmin();
     }
+
+    // Email unsubscribes: anyone can submit from email footer link; admin can read/delete
+    match /unsubscribes/{unsubId} {
+      allow create: if request.resource.data.email is string
+        && request.resource.data.email.size() > 3
+        && request.resource.data.email.size() <= 254;
+      allow read, delete: if isAdmin();
+    }
   }
 }
