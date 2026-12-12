@@ -72,6 +72,29 @@ export interface PlatformSettings {
   updated_at?: string;
 }
 
+export type ReportTargetType = 'post' | 'comment' | 'publisher';
+export type ReportStatus = 'open' | 'resolved' | 'dismissed';
+
+export interface Report {
+  id: string;
+  target_type: ReportTargetType;
+  target_id: string;
+  target_label: string;
+  post_id?: string;
+  post_slug?: string;
+  reporter_id: string;
+  reporter_email: string;
+  reporter_name: string;
+  reason: string;
+  details: string;
+  status: ReportStatus;
+  resolution_note?: string;
+  email_notification_status?: 'sent' | 'queued' | 'manual_mailto';
+  created_at: string;
+  resolved_at?: string;
+  resolved_by?: string;
+}
+
 export interface FilterOptions {
   searchQuery: string;
   category: string;

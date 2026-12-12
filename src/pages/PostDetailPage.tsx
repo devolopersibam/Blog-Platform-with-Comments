@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { BlogPost } from '../types';
+import { BlogPost, ReportTargetType } from '../types';
 import { postService } from '../services/postService';
 import { useAuth } from '../context/AuthContext';
 import { CommentSection } from '../components/comments/CommentSection';
 import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
+import { ReportModal } from '../components/common/ReportModal';
 import {
   ArrowLeft,
   Clock,
@@ -13,7 +14,7 @@ import {
   Edit,
   Trash2,
   Calendar,
-  User as UserIcon,
+  Flag,
   Check
 } from 'lucide-react';
 
@@ -28,6 +29,11 @@ export const PostDetailPage: React.FC = () => {
 
   const [copied, setCopied] = useState<boolean>(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState<boolean>(false);
+  const [reportTarget, setReportTarget] = useState<{
+    type: ReportTargetType;
+    id: string;
+    label: string;
+  } | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -137,6 +143,19 @@ export const PostDetailPage: React.FC = () => {
         onClose={() => setDeleteModalOpen(false)}
       />
 
+      {reportTarget && (
+        <ReportModal
+          isOpen={true}
+          targetType={reportTarget.type}
+          targetId={reportTarget.id}
+          targetLabel={reportTarget.label}
+          postId={post.id}
+          postSlug={post.slug}
+          onSuccess={(msg) => setToastMessage(msg)}
+          onClose={() => setReportTarget(null)}
+        />
+      )}
+
       {/* Back Link */}
       <div className="mb-8 flex items-center justify-between">
         <Link
@@ -215,14 +234,48 @@ export const PostDetailPage: React.FC = () => {
           </div>
         </div>
 
-        <button
-          onClick={handleShare}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200/80 rounded-full hover:bg-slate-50 transition shadow-2xs"
-          title="Share Article Link"
-        >
-          {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
-          <span>{copied ? 'Copied' : 'Share'}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          {user && !isAuthor && (
+            <button
+              onClick={() =>
+                setReportTarget({
+                  type: 'publisher',
+                  id: post.author_id,
+                  label: post.author?.display_name || 'Journal Author',
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200/80 rounded-full hover:text-rose-600 hover:border-rose-200 transition shadow-2xs"
+              title="Report Publisher"
+            >
+              <Flag className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Report Publisher</span>
+            </button>
+          )}
+          {user && !isAuthor && (
+            <button
+              onClick={() =>
+                setReportTarget({
+                  type: 'post',
+                  id: post.id,
+                  label: post.title,
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200/80 rounded-full hover:text-rose-600 hover:border-rose-200 transition shadow-2xs"
+              title="Report Article"
+            >
+              <Flag className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Report Article</span>
+            </button>
+          )}
+          <button
+            onClick={handleShare}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200/80 rounded-full hover:bg-slate-50 transition shadow-2xs"
+            title="Share Article Link"
+          >
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
+            <span>{copied ? 'Copied' : 'Share'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Hero Cover Image */}

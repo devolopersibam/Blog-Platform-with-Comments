@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Reporting & Email Notifications**:
+  - Added `ReportModal.tsx` and `reportService.ts` (`reports` & `mail` Firestore collections) so users can report articles, publishers, and comments (`PostDetailPage.tsx`, `CommentSection.tsx`).
+  - Added the **Reports** tab in `AdminPanelPage.tsx` to resolve/dismiss reports and notify the reporter via EmailJS (if `VITE_EMAILJS_*` configured), Firestore `mail` queue, or `mailto:` fallback.
 - **Admin Panel & Moderation**:
   - Added `/admin` (`src/pages/AdminPanelPage.tsx`) and `src/services/adminService.ts` with 4 tabs: Pending Article Approvals (`approvePost`/`rejectPost`), User Management (`blocked`, `comment_blocked`, `role`), Comment Moderation (`blockComment` for privacy policy breaches, `unblockComment`, `delete`), and Platform Settings (`settings/platform`).
   - Updated `CreateEditPostPage.tsx`, `CommentSection.tsx`, `DashboardPage.tsx`, `Navbar.tsx`, `authService.ts`, and `firestore.rules` to enforce admin approval before publishing, user blocking, and comment privacy blocks.
@@ -42,11 +45,12 @@
 - `src/services/`:
   - `authService.ts` — Firebase Auth + `profiles` Firestore doc operations.
   - `adminService.ts` — Platform settings, user blocking/roles, post approval, and comment privacy moderation.
+  - `reportService.ts` — Submit and resolve reports on posts, publishers, and comments with email notifications.
   - `postService.ts` — `posts` Firestore CRUD, author profile hydration, filtering, dashboard stats.
   - `commentService.ts` — `comments` Firestore fetch, create, and owner-only delete.
 - `src/hooks/usePosts.ts` — Post list/filter hook.
 - `src/components/`:
-  - `common/` — `Navbar.tsx`, `Footer.tsx`, `Modal.tsx`, `MediaPickerModal.tsx`, `Toast.tsx`, `ProtectedRoute.tsx`.
+  - `common/` — `Navbar.tsx`, `Footer.tsx`, `Modal.tsx`, `MediaPickerModal.tsx`, `ReportModal.tsx`, `Toast.tsx`, `ProtectedRoute.tsx`.
   - `blog/` — `PostCard.tsx`, `PostGrid.tsx`.
   - `comments/` — `CommentSection.tsx`.
 - `src/pages/` — `HomePage.tsx`, `BlogListPage.tsx`, `PostDetailPage.tsx`, `LoginPage.tsx`, `RegisterPage.tsx`, `DashboardPage.tsx`, `CreateEditPostPage.tsx`, `ProfilePage.tsx`, `AdminPanelPage.tsx`.

@@ -5,7 +5,8 @@ import { adminService } from '../../services/adminService';
 import { useAuth } from '../../context/AuthContext';
 import { Modal } from '../common/Modal';
 import { Toast } from '../common/Toast';
-import { MessageSquare, Trash2, Send, Lock, ShieldAlert } from 'lucide-react';
+import { ReportModal } from '../common/ReportModal';
+import { MessageSquare, Trash2, Send, Lock, ShieldAlert, Flag } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface CommentSectionProps {
@@ -20,8 +21,9 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [allowComments, setAllowComments] = useState<boolean>(true);
 
-  // Delete modal state
+  // Delete & report modal state
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [reportCommentTarget, setReportCommentTarget] = useState<Comment | null>(null);
 
   // Toast notification state
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -118,6 +120,18 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
         onConfirm={handleDelete}
         onClose={() => setDeleteTargetId(null)}
       />
+
+      {reportCommentTarget && (
+        <ReportModal
+          isOpen={true}
+          targetType="comment"
+          targetId={reportCommentTarget.id}
+          targetLabel={reportCommentTarget.content.slice(0, 80)}
+          postId={postId}
+          onSuccess={(msg) => setToastMessage(msg)}
+          onClose={() => setReportCommentTarget(null)}
+        />
+      )}
 
       <div className="flex items-center justify-between mb-8">
         <h3 className="text-xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
@@ -270,8 +284,17 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
                   </div>
                 </div>
 
-                {(canDelete || isAdmin) && (
+                {(canDelete || isAdmin || (user && !isOwner)) && (
                   <div className="flex items-center gap-1 shrink-0">
+                    {user && !isOwner && (
+                      <button
+                        onClick={() => setReportCommentTarget(comment)}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded-full hover:bg-rose-50 transition opacity-80 group-hover:opacity-100"
+                        title="Report comment"
+                      >
+                        <Flag className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     {isAdmin && (
                       <button
                         onClick={() => void handleToggleBlockComment(comment)}

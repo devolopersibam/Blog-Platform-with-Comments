@@ -83,5 +83,20 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+
+    // Reports: signed-in non-blocked users can create; admins can read/update/delete
+    match /reports/{reportId} {
+      allow create: if isSignedIn()
+        && !isUserBlocked()
+        && request.resource.data.reporter_id == request.auth.uid;
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.reporter_id == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    // Mail queue (for Firebase Trigger Email extension): admin only
+    match /mail/{mailId} {
+      allow read, write: if isAdmin();
+    }
   }
 }

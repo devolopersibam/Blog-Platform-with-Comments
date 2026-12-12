@@ -5,6 +5,8 @@ import {
   Ban,
   CheckCircle2,
   FileText,
+  Flag,
+  Mail,
   MessageSquareOff,
   Settings,
   ShieldCheck,
@@ -18,10 +20,11 @@ import { ADMIN_EMAIL } from '../services/authService';
 import { adminService, DEFAULT_PLATFORM_SETTINGS } from '../services/adminService';
 import { postService } from '../services/postService';
 import { commentService } from '../services/commentService';
-import { BlogPost, Comment, PlatformSettings, Profile } from '../types';
+import { buildReporterMailtoUrl, reportService } from '../services/reportService';
+import { BlogPost, Comment, PlatformSettings, Profile, Report } from '../types';
 import { Toast } from '../components/common/Toast';
 
-type AdminTab = 'approvals' | 'users' | 'comments' | 'settings';
+type AdminTab = 'approvals' | 'users' | 'comments' | 'reports' | 'settings';
 
 export const AdminPanelPage: React.FC = () => {
   const { isAdmin, user } = useAuth();
@@ -32,6 +35,7 @@ export const AdminPanelPage: React.FC = () => {
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [users, setUsers] = useState<Profile[]>([]);
   const [comments, setComments] = useState<(Comment & { post_title?: string })[]>([]);
+  const [reports, setReports] = useState<Report[]>([]);
   const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
   const [savingSettings, setSavingSettings] = useState<boolean>(false);
 
@@ -39,15 +43,17 @@ export const AdminPanelPage: React.FC = () => {
     if (!isAdmin) return;
     setLoading(true);
     try {
-      const [allPosts, allUsers, allComments, platformSettings] = await Promise.all([
+      const [allPosts, allUsers, allComments, allReports, platformSettings] = await Promise.all([
         postService.getAllPostsForAdmin(),
         adminService.getAllUsers(),
         adminService.getAllCommentsForAdmin(),
+        reportService.getAllReportsForAdmin(),
         adminService.getPlatformSettings(),
       ]);
       setPosts(allPosts);
       setUsers(allUsers);
       setComments(allComments);
+      setReports(allReports);
       setSettings(platformSettings);
     } catch (err) {
       setToastMessage(err instanceof Error ? err.message : 'Failed to load admin data');
@@ -81,6 +87,32 @@ export const AdminPanelPage: React.FC = () => {
   }
 
   const pendingPosts = posts.filter((p) => p.moderation_status === 'pending');
+  const openReports = reports.filter((r) => r.status === 'open');
+
+  const handleResolveReport = async (
+    report: Report,
+    status: 'resolved' | 'dismissed'
+  ) => {
+    if (!user) return;
+    const note =
+      window.prompt(
+        `Resolution note to include in email to ${report.reporter_email}:`,
+        status === 'resolved'
+          ? 'Thank you for reporting. We have reviewed and taken appropriate moderation action.'
+          : 'Reviewed by our moderation team; no policy violation found.'
+      ) ?? '';
+    try {
+      const emailStatus = await reportService.resolveReport(report, status, note, user.id);
+      setToastMessage(
+        emailStatus === 'sent'
+          ? `Report ${status} and email sent to ${report.reporter_email}`
+          : `Report ${status}. Notification queued for ${report.reporter_email}`
+      );
+      void loadAdminData();
+    } catch (err) {
+      setToastMessage(err instanceof Error ? err.message : 'Failed to resolve report');
+    }
+  };
 
   const handleApprovePost = async (postId: string) => {
     try {
@@ -264,6 +296,17 @@ export const AdminPanelPage: React.FC = () => {
           >
             <MessageSquareOff className="w-3.5 h-3.5" />
             <span>Comments ({comments.length})</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('reports')}
+            className={`px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
+              activeTab === 'reports'
+                ? 'bg-white text-slate-900 font-bold shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Flag className="w-3.5 h-3.5" />
+            <span>Reports ({openReports.length} open)</span>
           </button>
           <button
             onClick={() => setActiveTab('settings')}
@@ -587,7 +630,122 @@ export const AdminPanelPage: React.FC = () => {
             </div>
           )}
 
-          {/* TAB 4: Platform Settings */}
+          {/* TAB 4: Reports */}
+          {activeTab === 'reports' && (
+            <div className="apple-card p-6 space-y-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  User Reports ({openReports.length} open)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Reports on articles, publishers, and comments. Resolving sends/queues an email to the reporter.
+                </p>
+              </div>
+
+              {reports.length === 0 ? (
+                <p className="text-xs text-slate-400 py-8 text-center">No reports submitted yet.</p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {reports.map((report) => (
+                    <div
+                      key={report.id}
+                      className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="px-2 py-0.5 text-[10px] font-semibold uppercase bg-slate-100 text-slate-700 rounded-full">
+                            {report.target_type}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${
+                              report.status === 'open'
+                                ? 'bg-amber-100 text-amber-800'
+                                : report.status === 'resolved'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {report.status}
+                          </span>
+                          {report.email_notification_status && (
+                            <span className="px-2 py-0.5 text-[10px] font-medium bg-indigo-50 text-indigo-700 rounded-full">
+                              {report.email_notification_status === 'sent'
+                                ? 'Email Sent'
+                                : 'Mail Queued'}
+                            </span>
+                          )}
+                          <span className="font-bold text-slate-900 truncate">
+                            {report.target_label}
+                          </span>
+                        </div>
+
+                        <p className="text-xs font-medium text-rose-700">Reason: {report.reason}</p>
+                        {report.details && (
+                          <p className="text-xs text-slate-600">{report.details}</p>
+                        )}
+                        <p className="text-[11px] text-slate-400">
+                          Reported by {report.reporter_name} ({report.reporter_email})
+                          {report.post_slug && (
+                            <>
+                              {' '}
+                              •{' '}
+                              <Link
+                                to={`/post/${report.post_slug}`}
+                                className="underline hover:text-slate-700"
+                              >
+                                View Article
+                              </Link>
+                            </>
+                          )}
+                        </p>
+                        {report.resolution_note && (
+                          <p className="text-[11px] text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg inline-block">
+                            Resolution: {report.resolution_note}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {report.status === 'open' ? (
+                          <>
+                            <button
+                              onClick={() => void handleResolveReport(report, 'resolved')}
+                              className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-full transition"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Resolve & Notify</span>
+                            </button>
+                            <button
+                              onClick={() => void handleResolveReport(report, 'dismissed')}
+                              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full transition"
+                            >
+                              Dismiss
+                            </button>
+                          </>
+                        ) : (
+                          report.reporter_email && (
+                            <a
+                              href={buildReporterMailtoUrl(
+                                report,
+                                report.status,
+                                report.resolution_note || ''
+                              )}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-full transition"
+                            >
+                              <Mail className="w-3.5 h-3.5" />
+                              <span>Send via Mail App</span>
+                            </a>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 5: Platform Settings */}
           {activeTab === 'settings' && (
             <form onSubmit={handleSaveSettings} className="apple-card p-6 space-y-6 max-w-2xl">
               <div>
