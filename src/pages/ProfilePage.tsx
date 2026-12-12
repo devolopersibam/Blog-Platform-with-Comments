@@ -51,13 +51,24 @@ export const ProfilePage: React.FC = () => {
       )}
 
       <div className="apple-card p-8 bg-white/90">
-        <div className="pb-6 mb-8 border-b border-slate-200/60">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Account Profile
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Manage your author identity and public details
-          </p>
+        <div className="pb-6 mb-8 border-b border-slate-200/60 flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              Account Profile
+            </h1>
+            <p className="text-xs text-slate-500 mt-1">
+              Manage your author identity and public details
+            </p>
+          </div>
+          <span
+            className={`px-3 py-1 text-xs font-semibold rounded-full border ${
+              profile?.role === 'admin'
+                ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80'
+                : 'bg-slate-100 text-slate-700 border-slate-200/80'
+            }`}
+          >
+            {profile?.role === 'admin' ? 'Admin' : 'Author'}
+          </span>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">

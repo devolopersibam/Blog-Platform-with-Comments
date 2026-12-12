@@ -108,6 +108,24 @@ export const postService = {
     }
   },
 
+  // Get all posts across all authors (Admin only)
+  async getAllPostsForAdmin(): Promise<BlogPost[]> {
+    if (!db || !isFirebaseConfigured()) return [];
+    try {
+      const snapshot = await getDocs(collection(db, 'posts'));
+      const rawPosts = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as BlogPost);
+      const profilesMap = await fetchProfilesMap(rawPosts.map((p) => p.author_id));
+      const enriched = rawPosts.map((p) => ({
+        ...p,
+        author: p.author || profilesMap[p.author_id],
+      }));
+      return applyPostFilters(enriched, { status: 'all', sortBy: 'latest' });
+    } catch (error) {
+      console.error('Firestore getAllPostsForAdmin error:', error);
+      return [];
+    }
+  },
+
   // Get post by slug or id
   async getPostBySlug(slug: string): Promise<BlogPost | null> {
     if (!db || !isFirebaseConfigured()) return null;

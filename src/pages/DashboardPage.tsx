@@ -17,11 +17,12 @@ import {
 } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
-  const { user, profile } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [filter, setFilter] = useState<'all' | 'published' | 'draft'>('all');
+  const [scope, setScope] = useState<'mine' | 'all'>('mine');
 
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -43,25 +44,28 @@ export const DashboardPage: React.FC = () => {
     if (!user) return;
     setLoading(true);
     try {
-      const myPosts = await postService.getPosts({ authorId: user.id, status: 'all' });
-      setPosts(myPosts);
+      const loadedPosts =
+        isAdmin && scope === 'all'
+          ? await postService.getAllPostsForAdmin()
+          : await postService.getPosts({ authorId: user.id, status: 'all' });
+      setPosts(loadedPosts);
 
-      const publishedPosts = myPosts.filter(p => p.published).length;
-      const draftPosts = myPosts.filter(p => !p.published).length;
-      const totalComments = myPosts.reduce((acc, p) => acc + (p.comments_count || 0), 0);
+      const publishedPosts = loadedPosts.filter(p => p.published).length;
+      const draftPosts = loadedPosts.filter(p => !p.published).length;
+      const totalComments = loadedPosts.reduce((acc, p) => acc + (p.comments_count || 0), 0);
       setStats({
-        totalPosts: myPosts.length,
+        totalPosts: loadedPosts.length,
         publishedPosts,
         draftPosts,
         totalComments,
-        estimatedViews: myPosts.length * 142 + 28,
+        estimatedViews: loadedPosts.length * 142 + 28,
       });
     } catch (err) {
       console.error('Error loading dashboard data:', err);
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, isAdmin, scope]);
 
   useEffect(() => {
     fetchDashboardData();
@@ -123,6 +127,15 @@ export const DashboardPage: React.FC = () => {
             </h1>
             <p className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
               <span>{user?.email}</span>
+              <span
+                className={`px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded-full border ${
+                  isAdmin
+                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80'
+                    : 'bg-slate-100 text-slate-600 border-slate-200/80'
+                }`}
+              >
+                {isAdmin ? 'Admin' : 'Author'}
+              </span>
             </p>
           </div>
         </div>
@@ -206,11 +219,39 @@ export const DashboardPage: React.FC = () => {
       <div className="apple-card p-6 space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <h3 className="text-lg font-bold text-slate-900">My Articles</h3>
-            <p className="text-xs text-slate-500">Manage and edit your stories</p>
+            <h3 className="text-lg font-bold text-slate-900">
+              {isAdmin && scope === 'all' ? 'All Platform Articles' : 'My Articles'}
+            </h3>
+            <p className="text-xs text-slate-500">
+              {isAdmin && scope === 'all'
+                ? 'Admin moderation view across all authors'
+                : 'Manage and edit your stories'}
+            </p>
           </div>
 
-          {/* Filter Status Buttons */}
+          <div className="flex flex-wrap items-center gap-2">
+            {isAdmin && (
+              <div className="flex items-center gap-1 bg-indigo-50/80 p-1 rounded-full text-xs font-medium border border-indigo-200/60">
+                <button
+                  onClick={() => setScope('mine')}
+                  className={`px-3 py-1 rounded-full transition ${
+                    scope === 'mine' ? 'bg-white text-indigo-900 font-bold shadow-2xs' : 'text-indigo-700 hover:text-indigo-900'
+                  }`}
+                >
+                  My Articles
+                </button>
+                <button
+                  onClick={() => setScope('all')}
+                  className={`px-3 py-1 rounded-full transition ${
+                    scope === 'all' ? 'bg-white text-indigo-900 font-bold shadow-2xs' : 'text-indigo-700 hover:text-indigo-900'
+                  }`}
+                >
+                  All Articles (Admin)
+                </button>
+              </div>
+            )}
+
+            {/* Filter Status Buttons */}
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-full text-xs font-medium">
             <button
               onClick={() => setFilter('all')}
@@ -236,6 +277,7 @@ export const DashboardPage: React.FC = () => {
             >
               Drafts ({posts.filter(p => !p.published).length})
             </button>
+            </div>
           </div>
         </div>
 

@@ -12,7 +12,7 @@ interface CommentSectionProps {
 }
 
 export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
-  const { user, profile } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [newComment, setNewComment] = useState<string>('');
@@ -194,6 +194,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
         <div className="space-y-4">
           {comments.map(comment => {
             const isOwner = user?.id === comment.user_id;
+            const canDelete = isOwner || isAdmin;
             const formattedTime = new Date(comment.created_at).toLocaleDateString('en-US', {
               month: 'short',
               day: 'numeric',
@@ -229,11 +230,11 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
                   </div>
                 </div>
 
-                {isOwner && (
+                {canDelete && (
                   <button
                     onClick={() => setDeleteTargetId(comment.id)}
                     className="p-1.5 text-slate-400 hover:text-rose-600 rounded-full hover:bg-rose-50 transition opacity-80 group-hover:opacity-100"
-                    title="Delete your comment"
+                    title={isOwner ? 'Delete your comment' : 'Delete comment (Admin)'}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

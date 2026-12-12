@@ -7,11 +7,15 @@ export interface User {
   };
 }
 
+export type UserRole = 'admin' | 'author';
+
 export interface Profile {
   id: string;
+  email?: string;
   display_name: string;
   avatar_url?: string;
   bio?: string;
+  role?: UserRole;
   created_at: string;
   updated_at?: string;
 }

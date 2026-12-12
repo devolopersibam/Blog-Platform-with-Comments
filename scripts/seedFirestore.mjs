@@ -71,17 +71,21 @@ function buildSeedData(alexUid, sophiaUid) {
   const profiles = [
     {
       id: alexUid,
+      email: 'alex.rivera@example.com',
       display_name: 'Alex Rivera',
       avatar_url: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent('Alex Rivera')}`,
       bio: 'Design Systems Lead & Technical Writer. Exploring the intersection of human-computer interaction, clean typography, and modern web software.',
+      role: 'author',
       created_at: now,
       updated_at: now,
     },
     {
       id: sophiaUid,
+      email: 'sophia.chen@example.com',
       display_name: 'Sophia Chen',
       avatar_url: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent('Sophia Chen')}`,
       bio: 'Frontend Architect & UI Enthusiast.',
+      role: 'author',
       created_at: now,
       updated_at: now,
     },

@@ -9,7 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
-- **Unsplash Image Library & Avatar Rules**:
+- **Role-Based Access Control (RBAC)**:
+  - Added `UserRole` (`'admin' | 'author'`), `role`, and `email` to `Profile`; configured `sibambijali@gmail.com` as Admin in `authService.ts` and `firestore.rules`.
+  - Updated `DashboardPage.tsx`, `ProfilePage.tsx`, `PostDetailPage.tsx`, and `CommentSection.tsx` with role badges and admin moderation (view/edit/delete any post, delete any comment).
+- **Openverse/Unsplash Image Library & Avatar Rules**:
   - Replaced Openverse with **Unsplash** (`searchUnsplashImages()` in `src/lib/media.ts` using `VITE_UNSPLASH_ACCESS_KEY`) and integrated live Unsplash search + quick tags into `MediaPickerModal.tsx`.
   - Disabled local photo upload for profile pictures (`mode="avatar"`) in `MediaPickerModal.tsx`.
 - **Auto-Draft & Media Picker**:
@@ -51,7 +54,7 @@
 - **Protected** (`ProtectedRoute`): `/dashboard`, `/create-post`, `/edit-post/:id`, `/profile`
 
 ## Database Schema (Cloud Firestore)
-- `profiles/{userId}` — `id`, `display_name`, `avatar_url`, `bio`, `created_at`, `updated_at`.
+- `profiles/{userId}` — `id`, `email`, `display_name`, `avatar_url`, `bio`, `role` (`'admin' | 'author'`), `created_at`, `updated_at`.
 - `posts/{postId}` — `author_id`, `title`, `slug`, `excerpt`, `content`, `cover_image`, `category`, `published`, `read_time_minutes`, `created_at`, `updated_at`.
 - `comments/{commentId}` — `post_id`, `user_id`, `content`, `created_at`.
 

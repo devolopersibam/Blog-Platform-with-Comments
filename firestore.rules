@@ -2,30 +2,57 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Profiles: readable by everyone; users can create/update their own profile
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'sibambijali@gmail.com'
+        || (
+          exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+          && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role == 'admin'
+        )
+      );
+    }
+
+    // Profiles: readable by everyone; users can create/update their own profile (non-admins cannot escalate role)
     match /profiles/{userId} {
       allow read: if true;
-      allow create, update: if request.auth != null && request.auth.uid == userId;
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && (
+          !('role' in request.resource.data)
+          || request.resource.data.role == 'author'
+          || request.auth.token.email == 'sibambijali@gmail.com'
+        );
+      allow update: if isSignedIn() && (
+        isAdmin()
+        || (
+          request.auth.uid == userId
+          && (!('role' in request.resource.data) || request.resource.data.role == resource.data.role || request.auth.token.email == 'sibambijali@gmail.com')
+        )
+      );
       allow delete: if false;
     }
 
-    // Posts: published posts readable by everyone; drafts readable only by author
+    // Posts: published posts readable by everyone; drafts readable by author or admin
     match /posts/{postId} {
       allow read: if resource.data.published == true
-        || (request.auth != null && request.auth.uid == resource.data.author_id);
-      allow create: if request.auth != null
+        || (isSignedIn() && (request.auth.uid == resource.data.author_id || isAdmin()));
+      allow create: if isSignedIn()
         && request.resource.data.author_id == request.auth.uid;
-      allow update, delete: if request.auth != null
-        && resource.data.author_id == request.auth.uid;
+      allow update, delete: if isSignedIn()
+        && (resource.data.author_id == request.auth.uid || isAdmin());
     }
 
-    // Comments: readable by everyone; authenticated users can create; owners can delete
+    // Comments: readable by everyone; authenticated users can create; owners or admins can delete
     match /comments/{commentId} {
       allow read: if true;
-      allow create: if request.auth != null
+      allow create: if isSignedIn()
         && request.resource.data.user_id == request.auth.uid;
-      allow delete: if request.auth != null
-        && resource.data.user_id == request.auth.uid;
+      allow delete: if isSignedIn()
+        && (resource.data.user_id == request.auth.uid || isAdmin());
       allow update: if false;
     }
   }

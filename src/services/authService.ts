@@ -7,8 +7,15 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
-import { Profile, User } from '../types';
+import { Profile, User, UserRole } from '../types';
 import { getAvatarUrl } from '../lib/media';
+
+export const ADMIN_EMAIL = 'sibambijali@gmail.com';
+
+const resolveRole = (email: string, storedRole?: UserRole): UserRole => {
+  if (email.trim().toLowerCase() === ADMIN_EMAIL) return 'admin';
+  return storedRole === 'admin' ? 'admin' : 'author';
+};
 
 const mapFirebaseUser = (fbUser: FirebaseUser): User => ({
   id: fbUser.uid,
@@ -21,19 +28,45 @@ const mapFirebaseUser = (fbUser: FirebaseUser): User => ({
 
 const buildFallbackProfile = (user: User, displayName?: string): Profile => ({
   id: user.id,
+  email: user.email,
   display_name: displayName || user.user_metadata?.display_name || user.email.split('@')[0] || 'User',
   avatar_url: user.user_metadata?.avatar_url || getAvatarUrl(user.id),
   bio: 'Member of Blog Platform',
+  role: resolveRole(user.email),
   created_at: new Date().toISOString(),
 });
 
 const fetchFirestoreProfile = async (user: User): Promise<Profile> => {
   if (!db) return buildFallbackProfile(user);
-  const snap = await getDoc(doc(db, 'profiles', user.id));
+  const profileRef = doc(db, 'profiles', user.id);
+  const snap = await getDoc(profileRef);
+
   if (snap.exists()) {
-    return { id: snap.id, ...snap.data() } as Profile;
+    const data = snap.data() as Profile;
+    const resolvedRole = resolveRole(user.email, data.role);
+    const merged: Profile = {
+      ...data,
+      id: snap.id,
+      email: data.email || user.email,
+      role: resolvedRole,
+    };
+
+    // Ensure admin/role & email are persisted in Firestore
+    if (data.role !== resolvedRole || !data.email) {
+      await setDoc(
+        profileRef,
+        { role: resolvedRole, email: merged.email, updated_at: new Date().toISOString() },
+        { merge: true }
+      );
+    }
+
+    return merged;
   }
-  return buildFallbackProfile(user);
+
+  // Auto-create missing Firestore profile doc on first login
+  const created = buildFallbackProfile(user);
+  await setDoc(profileRef, created, { merge: true });
+  return created;
 };
 
 const ensureFirebaseReady = () => {
@@ -85,9 +118,11 @@ export const authService = {
     const user = mapFirebaseUser(cred.user);
     const profile: Profile = {
       id: user.id,
+      email: user.email,
       display_name: displayName,
       avatar_url: avatarUrl,
       bio: 'Newly registered blogger.',
+      role: resolveRole(user.email),
       created_at: new Date().toISOString(),
     };
 
@@ -105,9 +140,11 @@ export const authService = {
   // Update Profile
   async updateProfile(updates: Partial<Profile>, currentProfile: Profile): Promise<Profile> {
     ensureFirebaseReady();
+    const safeRole = resolveRole(currentProfile.email || '', currentProfile.role);
     const updatedProfile: Profile = {
       ...currentProfile,
       ...updates,
+      role: safeRole,
       updated_at: new Date().toISOString(),
     };
 

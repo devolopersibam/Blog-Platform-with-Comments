@@ -20,7 +20,7 @@ import {
 export const PostDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
 
   const [post, setPost] = useState<BlogPost | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -110,6 +110,7 @@ export const PostDetailPage: React.FC = () => {
   }
 
   const isAuthor = user?.id === post.author_id;
+  const canManage = isAuthor || isAdmin;
   const formattedDate = new Date(post.created_at).toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
@@ -146,8 +147,13 @@ export const PostDetailPage: React.FC = () => {
           <span>Back to Explore</span>
         </Link>
 
-        {isAuthor && (
+        {canManage && (
           <div className="flex items-center gap-2">
+            {isAdmin && !isAuthor && (
+              <span className="px-2.5 py-1 text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80 rounded-full">
+                Admin Access
+              </span>
+            )}
             <Link
               to={`/edit-post/${post.id}`}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200/80 rounded-full hover:bg-slate-50 transition"
