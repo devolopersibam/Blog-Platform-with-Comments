@@ -9,6 +9,7 @@ import {
   linkWithPopup,
   EmailAuthProvider,
   linkWithCredential,
+  reauthenticateWithCredential,
   updatePassword,
   sendPasswordResetEmail,
   User as FirebaseUser,
@@ -230,8 +231,8 @@ export const authService = {
     return auth.currentUser.providerData.some((p) => p.providerId === 'password');
   },
 
-  // Set (for Google-only users) or Update password
-  async setOrUpdatePassword(newPassword: string): Promise<void> {
+  // Set (for Google-only users) or Update password (requires current password)
+  async setOrUpdatePassword(newPassword: string, currentPassword?: string): Promise<void> {
     ensureFirebaseReady();
     const fbUser = auth?.currentUser;
     if (!fbUser || !fbUser.email) {
@@ -239,6 +240,18 @@ export const authService = {
     }
 
     if (this.hasPasswordProvider()) {
+      if (!currentPassword) {
+        throw new Error('Please enter your current password.');
+      }
+      try {
+        const credential = EmailAuthProvider.credential(fbUser.email, currentPassword);
+        await reauthenticateWithCredential(fbUser, credential);
+      } catch (err: any) {
+        if (err?.code === 'auth/wrong-password' || err?.code === 'auth/invalid-credential') {
+          throw new Error('Current password is incorrect.');
+        }
+        throw err;
+      }
       await updatePassword(fbUser, newPassword);
     } else {
       const credential = EmailAuthProvider.credential(fbUser.email, newPassword);
