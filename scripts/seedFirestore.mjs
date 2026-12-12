@@ -8,7 +8,7 @@ import {
   updateProfile,
   signOut,
 } from 'firebase/auth';
-import { getFirestore, doc, setDoc } from 'firebase/firestore';
+import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
 
 function loadEnvFile(filePath) {
   if (!fs.existsSync(filePath)) return;
@@ -178,6 +178,21 @@ function buildSeedData(alexUid, sophiaUid) {
       updated_at: '2026-09-15T08:30:00.000Z',
       content: `# Starting a Technical Writing Habit That Sticks\n\nThe best technical blogs read like friendly field notes from someone who just solved a real problem.\n\n## Three Simple Rules\n1. **Write for yourself six months ago.**\n2. **Keep posts focused on one clear idea.**\n3. **Publish before it feels perfect.**`,
     },
+    {
+      id: 'post-7',
+      author_id: alexUid,
+      title: 'Journal Platform Showcase: Every Editor & Markdown Feature in Action',
+      slug: 'journal-platform-showcase-all-features',
+      excerpt:
+        'A complete demonstration article showcasing cover images, categories, auto-drafting, reading time, rich Markdown formatting, and live reader comments.',
+      category: 'Tutorials',
+      cover_image: 'https://picsum.photos/seed/journal-showcase/1200/800',
+      published: true,
+      read_time_minutes: 5,
+      created_at: '2026-09-20T10:00:00.000Z',
+      updated_at: '2026-09-20T10:00:00.000Z',
+      content: `# Journal Platform Showcase\n\nWelcome to a full demonstration of every publishing option available in **Journal**—from *cover imagery* and *category tagging* to structured **Markdown** and real-time comments.\n\n## 1. Typography & Hierarchy\n\nUse headings (\`#\`, \`##\`, \`###\`) to organize long-form essays into scannable sections.\n\n### Key Formatting Options\n- **Bold emphasis** for key takeaways\n- *Italicized terms* for nuance and titles\n- Inline \`code snippets\` for technical references\n\n> "Clarity is the counterbalance of profound thoughts." — Luc de Clapiers\n\n## 2. Structured Workflows\n\n1. **Auto-Draft Saving**: Every keystroke is backed up locally and synced to Cloud Firestore.\n2. **Unsplash Cover Picker**: Search and attach high-resolution photography without exposing raw API URLs.\n3. **Interactive Comments**: Readers can join the discussion below any published post.\n\n\`\`\`ts\n// Example: clean service boundary\nexport const publishStory = (title: string) => ({\n  title,\n  published: true,\n});\n\`\`\`\n\nFeel free to leave a comment below to test the discussion thread!`,
+    },
   ];
 
   const comments = [
@@ -205,6 +220,14 @@ function buildSeedData(alexUid, sophiaUid) {
         'Eliminating request waterfalls made a huge difference in our dashboard load times too.',
       created_at: '2026-08-29T11:20:00.000Z',
     },
+    {
+      id: 'comment-4',
+      post_id: 'post-7',
+      user_id: sophiaUid,
+      content:
+        'Love how clean the Markdown headings, blockquotes, and code snippets look in this showcase post!',
+      created_at: '2026-09-20T12:15:00.000Z',
+    },
   ];
 
   return { profiles, posts, comments };
@@ -219,7 +242,11 @@ async function writeAuthorData(uid, data) {
     await setDoc(doc(db, 'posts', post.id), post, { merge: true });
   }
   for (const comment of data.comments.filter((c) => c.user_id === uid)) {
-    await setDoc(doc(db, 'comments', comment.id), comment, { merge: true });
+    const commentRef = doc(db, 'comments', comment.id);
+    const existing = await getDoc(commentRef);
+    if (!existing.exists()) {
+      await setDoc(commentRef, comment);
+    }
   }
 }
 
@@ -245,7 +272,7 @@ async function seed() {
     await writeAuthorData(sophia.uid, sophiaData);
     await signOut(auth);
 
-    console.log('Seeded Auth users + Firestore profiles (2), posts (6), and comments (3)!');
+    console.log('Seeded Auth users + Firestore profiles (2), posts (7), and comments (4)!');
     process.exit(0);
   } catch (err) {
     if (err?.code === 'auth/configuration-not-found') {

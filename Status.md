@@ -60,7 +60,7 @@
 - `npm run lint` — Run `oxlint`.
 - `npm run build` — Production build (`vite build`).
 - `npm run preview` — Preview production build.
-- `npm run seed` — Seed Firebase Auth users (`alex.rivera@example.com`, `sophia.chen@example.com`) and Firestore collections (`profiles`: 2, `posts`: 6, `comments`: 3).
+- `npm run seed` — Seed Firebase Auth users (`alex.rivera@example.com`, `sophia.chen@example.com`) and Firestore collections (`profiles`: 2, `posts`: 7, `comments`: 4).
 
 ## Current State & Gaps
 - No automated unit/e2e test suite is configured yet.
