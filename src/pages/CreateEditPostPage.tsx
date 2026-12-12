@@ -21,13 +21,13 @@ export const CreateEditPostPage: React.FC = () => {
   const [coverImage, setCoverImage] = useState<string>(OPEN_SOURCE_COVER_IMAGES[0]);
   const [excerpt, setExcerpt] = useState<string>('');
   const [content, setContent] = useState<string>('');
-  const [published, setPublished] = useState<boolean>(true);
+  const [published, setPublished] = useState<boolean>(false);
 
   const [activeTab, setActiveTab] = useState<'write' | 'preview'>('write');
   const [coverPickerOpen, setCoverPickerOpen] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [fetching, setFetching] = useState<boolean>(isEditMode);
-  const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'offline' | 'error'>('idle');
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const hasLoadedRef = useRef<boolean>(!isEditMode);
@@ -83,31 +83,31 @@ export const CreateEditPostPage: React.FC = () => {
   }, [id, isEditMode, localDraftKey]);
 
   // Auto-save drafts:
-  // - On new posts (!isEditMode), always auto-save to Firestore as a draft (published: false) until explicitly submitted.
-  // - On existing drafts (isEditMode && !published), auto-save updates to Firestore.
-  // - On already-published posts (isEditMode && published), back up edits to localStorage until Update is clicked.
+  // 1) Immediately back up to localStorage so no keystrokes are lost.
+  // 2) Debounced (1.5s) sync to Firestore as a draft (published: false) for new posts and drafts.
+  // 3) Re-sync automatically when coming back online.
   useEffect(() => {
     if (!hasLoadedRef.current || fetching || submitting || !user || !profile) return;
     if (!title.trim() && !content.trim() && !excerpt.trim()) return;
 
-    const timer = window.setTimeout(async () => {
-      if (localDraftKey && !isEditMode && !draftId) {
-        localStorage.setItem(
-          localDraftKey,
-          JSON.stringify({ title, slug, category, coverImage, excerpt, content, published })
-        );
+    const backupKey = isEditMode && id ? `${localDraftKey}_edit_${id}` : localDraftKey;
+    if (backupKey) {
+      localStorage.setItem(
+        backupKey,
+        JSON.stringify({ title, slug, category, coverImage, excerpt, content, published })
+      );
+    }
+
+    const syncDraft = async () => {
+      // For already-published posts, keep edits local until Update Article is clicked.
+      if (isEditMode && published) {
+        setAutoSaveStatus('saved');
+        setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        return;
       }
 
-      const shouldAutoSaveToFirestore = !isEditMode || !published;
-      if (!shouldAutoSaveToFirestore) {
-        if (localDraftKey) {
-          localStorage.setItem(
-            `${localDraftKey}_edit_${id}`,
-            JSON.stringify({ title, slug, category, coverImage, excerpt, content, published })
-          );
-          setAutoSaveStatus('saved');
-          setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-        }
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setAutoSaveStatus('offline');
         return;
       }
 
@@ -138,6 +138,7 @@ export const CreateEditPostPage: React.FC = () => {
           );
           setDraftId(created.id);
           setSlug(created.slug);
+          window.history.replaceState(null, '', `/edit-post/${created.id}`);
           if (localDraftKey) localStorage.removeItem(localDraftKey);
         }
         setAutoSaveStatus('saved');
@@ -145,9 +146,21 @@ export const CreateEditPostPage: React.FC = () => {
       } catch {
         setAutoSaveStatus('error');
       }
+    };
+
+    const timer = window.setTimeout(() => {
+      void syncDraft();
     }, 1500);
 
-    return () => window.clearTimeout(timer);
+    const handleOnline = () => {
+      void syncDraft();
+    };
+    window.addEventListener('online', handleOnline);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('online', handleOnline);
+    };
   }, [
     id,
     title,
@@ -195,11 +208,15 @@ export const CreateEditPostPage: React.FC = () => {
             cover_image: coverImage || sampleCovers[0],
             excerpt,
             content,
-            published,
+            published: true,
           }
         );
-        if (localDraftKey) localStorage.removeItem(localDraftKey);
-        setToastMessage(isEditMode ? 'Post updated successfully' : 'Post saved successfully');
+        if (localDraftKey) {
+          localStorage.removeItem(localDraftKey);
+          if (id) localStorage.removeItem(`${localDraftKey}_edit_${id}`);
+        }
+        setPublished(true);
+        setToastMessage(isEditMode && published ? 'Post updated successfully' : 'Post published successfully');
         setTimeout(() => navigate(`/post/${updated.slug}`), 1000);
       } else {
         const created = await postService.createPost(
@@ -210,11 +227,12 @@ export const CreateEditPostPage: React.FC = () => {
             cover_image: coverImage || sampleCovers[0],
             excerpt,
             content,
-            published,
+            published: true,
           },
           profile
         );
         if (localDraftKey) localStorage.removeItem(localDraftKey);
+        setPublished(true);
         setToastMessage('Post published successfully');
         setTimeout(() => navigate(`/post/${created.slug}`), 1000);
       }
@@ -281,9 +299,11 @@ export const CreateEditPostPage: React.FC = () => {
                 ? 'Saving draft...'
                 : autoSaveStatus === 'saved' && lastSavedAt
                   ? `Draft saved ${lastSavedAt}`
-                  : autoSaveStatus === 'error'
-                    ? 'Auto-save failed'
-                    : 'Auto-draft on'}
+                  : autoSaveStatus === 'offline'
+                    ? 'Offline — saved locally'
+                    : autoSaveStatus === 'error'
+                      ? 'Auto-save failed'
+                      : 'Auto-draft on'}
             </span>
           </div>
 
@@ -356,42 +376,20 @@ export const CreateEditPostPage: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
-                Visibility
+                Auto-Draft Status
               </label>
-              <div className="flex items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setPublished(true)}
-                  className={`flex-1 py-2 rounded-xl text-xs font-semibold transition border ${
-                    published
-                      ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  Publish Now
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPublished(false)}
-                  className={`flex-1 py-2 rounded-xl text-xs font-semibold transition border ${
-                    !published
-                      ? 'bg-amber-100 text-amber-900 border-amber-300 shadow-2xs'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  Save as Draft
-                </button>
-              </div>
-              <p className="mt-1.5 text-[11px] text-slate-500 flex items-center gap-1.5">
+              <div className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center gap-2 text-xs text-slate-600">
                 <span
-                  className={`w-1.5 h-1.5 rounded-full ${
+                  className={`w-2 h-2 rounded-full shrink-0 ${
                     autoSaveStatus === 'saving'
                       ? 'bg-amber-500 animate-pulse'
                       : autoSaveStatus === 'saved'
                         ? 'bg-emerald-500'
-                        : autoSaveStatus === 'error'
-                          ? 'bg-rose-500'
-                          : 'bg-slate-300'
+                        : autoSaveStatus === 'offline'
+                          ? 'bg-amber-500'
+                          : autoSaveStatus === 'error'
+                            ? 'bg-rose-500'
+                            : 'bg-slate-300'
                   }`}
                 />
                 <span>
@@ -399,11 +397,13 @@ export const CreateEditPostPage: React.FC = () => {
                     ? 'Auto-saving draft...'
                     : autoSaveStatus === 'saved' && lastSavedAt
                       ? `Draft auto-saved at ${lastSavedAt}`
-                      : autoSaveStatus === 'error'
-                        ? 'Auto-save failed (will retry on edit)'
-                        : 'Auto-draft save enabled'}
+                      : autoSaveStatus === 'offline'
+                        ? 'Offline — saved locally, will sync when online'
+                        : autoSaveStatus === 'error'
+                          ? 'Auto-save failed (will retry on edit)'
+                          : 'Drafts save automatically as you write'}
                 </span>
-              </p>
+              </div>
             </div>
           </div>
 
@@ -501,7 +501,7 @@ export const CreateEditPostPage: React.FC = () => {
               className="inline-flex items-center gap-2 px-6 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition shadow-sm disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
-              <span>{submitting ? 'Saving...' : isEditMode ? 'Update Article' : published ? 'Publish Story' : 'Save Draft'}</span>
+              <span>{submitting ? 'Publishing...' : isEditMode && published ? 'Update Article' : 'Publish Story'}</span>
             </button>
           </div>
         </form>
