@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **404 Page & Vercel SPA Routing**:
+  - Added `src/pages/NotFoundPage.tsx` and catch-all `<Route path="*" element={<NotFoundPage />} />` in `src/App.tsx`.
+  - Added `vercel.json` SPA rewrites for direct route links.
 - **Email Unsubscribe Flow & Admin Tracking**:
   - Added `/unsubscribe` (`src/pages/UnsubscribePage.tsx`), `UnsubscribeRecord` (`src/types/index.ts`), `unsubscribes` Firestore rules (`firestore.rules`), `adminService.addUnsubscribe()` / `getUnsubscribes()` / `deleteUnsubscribe()`, and the **Unsubscribes** tab in `AdminPanelPage.tsx`.
 - **Custom Firebase Password Reset Action Page & Current Password Verification**:

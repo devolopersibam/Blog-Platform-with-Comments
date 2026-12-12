@@ -12,6 +12,7 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { UnsubscribePage } from './pages/UnsubscribePage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { CreateEditPostPage } from './pages/CreateEditPostPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ProfilePage } from './pages/ProfilePage';
@@ -90,6 +91,7 @@ export function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </main>
           <Footer />
