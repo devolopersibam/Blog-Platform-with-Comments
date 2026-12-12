@@ -82,7 +82,10 @@ export const CreateEditPostPage: React.FC = () => {
     }
   }, [id, isEditMode, localDraftKey]);
 
-  // Auto-save drafts (to Firestore when in Draft mode, plus local backup for unsaved posts)
+  // Auto-save drafts:
+  // - On new posts (!isEditMode), always auto-save to Firestore as a draft (published: false) until explicitly submitted.
+  // - On existing drafts (isEditMode && !published), auto-save updates to Firestore.
+  // - On already-published posts (isEditMode && published), back up edits to localStorage until Update is clicked.
   useEffect(() => {
     if (!hasLoadedRef.current || fetching || submitting || !user || !profile) return;
     if (!title.trim() && !content.trim() && !excerpt.trim()) return;
@@ -95,46 +98,58 @@ export const CreateEditPostPage: React.FC = () => {
         );
       }
 
-      if (!published) {
-        setAutoSaveStatus('saving');
-        try {
-          if (draftId) {
-            const updated = await postService.updatePost(draftId, {
+      const shouldAutoSaveToFirestore = !isEditMode || !published;
+      if (!shouldAutoSaveToFirestore) {
+        if (localDraftKey) {
+          localStorage.setItem(
+            `${localDraftKey}_edit_${id}`,
+            JSON.stringify({ title, slug, category, coverImage, excerpt, content, published })
+          );
+          setAutoSaveStatus('saved');
+          setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        }
+        return;
+      }
+
+      setAutoSaveStatus('saving');
+      try {
+        if (draftId) {
+          const updated = await postService.updatePost(draftId, {
+            title: title.trim() || 'Untitled Draft',
+            category,
+            cover_image: coverImage || OPEN_SOURCE_COVER_IMAGES[0],
+            excerpt: excerpt.trim() || 'Draft in progress...',
+            content: content || ' ',
+            published: false,
+          });
+          setSlug(updated.slug);
+        } else {
+          const created = await postService.createPost(
+            {
+              author_id: user.id,
               title: title.trim() || 'Untitled Draft',
               category,
               cover_image: coverImage || OPEN_SOURCE_COVER_IMAGES[0],
               excerpt: excerpt.trim() || 'Draft in progress...',
               content: content || ' ',
               published: false,
-            });
-            setSlug(updated.slug);
-          } else {
-            const created = await postService.createPost(
-              {
-                author_id: user.id,
-                title: title.trim() || 'Untitled Draft',
-                category,
-                cover_image: coverImage || OPEN_SOURCE_COVER_IMAGES[0],
-                excerpt: excerpt.trim() || 'Draft in progress...',
-                content: content || ' ',
-                published: false,
-              },
-              profile
-            );
-            setDraftId(created.id);
-            setSlug(created.slug);
-            if (localDraftKey) localStorage.removeItem(localDraftKey);
-          }
-          setAutoSaveStatus('saved');
-          setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-        } catch {
-          setAutoSaveStatus('error');
+            },
+            profile
+          );
+          setDraftId(created.id);
+          setSlug(created.slug);
+          if (localDraftKey) localStorage.removeItem(localDraftKey);
         }
+        setAutoSaveStatus('saved');
+        setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      } catch {
+        setAutoSaveStatus('error');
       }
     }, 1500);
 
     return () => window.clearTimeout(timer);
   }, [
+    id,
     title,
     slug,
     category,
@@ -247,8 +262,32 @@ export const CreateEditPostPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Action Toggle Write/Preview */}
-        <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-full text-xs font-medium">
+        {/* Auto-Draft Status + Action Toggle Write/Preview */}
+        <div className="flex items-center gap-3">
+          <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100/80 border border-slate-200/70 text-[11px] font-medium text-slate-600">
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                autoSaveStatus === 'saving'
+                  ? 'bg-amber-500 animate-pulse'
+                  : autoSaveStatus === 'saved'
+                    ? 'bg-emerald-500'
+                    : autoSaveStatus === 'error'
+                      ? 'bg-rose-500'
+                      : 'bg-slate-400'
+              }`}
+            />
+            <span>
+              {autoSaveStatus === 'saving'
+                ? 'Saving draft...'
+                : autoSaveStatus === 'saved' && lastSavedAt
+                  ? `Draft saved ${lastSavedAt}`
+                  : autoSaveStatus === 'error'
+                    ? 'Auto-save failed'
+                    : 'Auto-draft on'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-full text-xs font-medium">
           <button
             type="button"
             onClick={() => setActiveTab('write')}
@@ -269,6 +308,7 @@ export const CreateEditPostPage: React.FC = () => {
             <Eye className="w-3.5 h-3.5" />
             <span>Preview</span>
           </button>
+          </div>
         </div>
       </div>
 
@@ -342,30 +382,28 @@ export const CreateEditPostPage: React.FC = () => {
                   Save as Draft
                 </button>
               </div>
-              {!published && (
-                <p className="mt-1.5 text-[11px] text-slate-500 flex items-center gap-1.5">
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      autoSaveStatus === 'saving'
-                        ? 'bg-amber-500 animate-pulse'
-                        : autoSaveStatus === 'saved'
-                          ? 'bg-emerald-500'
-                          : autoSaveStatus === 'error'
-                            ? 'bg-rose-500'
-                            : 'bg-slate-300'
-                    }`}
-                  />
-                  <span>
-                    {autoSaveStatus === 'saving'
-                      ? 'Auto-saving draft...'
-                      : autoSaveStatus === 'saved' && lastSavedAt
-                        ? `Draft auto-saved at ${lastSavedAt}`
+              <p className="mt-1.5 text-[11px] text-slate-500 flex items-center gap-1.5">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    autoSaveStatus === 'saving'
+                      ? 'bg-amber-500 animate-pulse'
+                      : autoSaveStatus === 'saved'
+                        ? 'bg-emerald-500'
                         : autoSaveStatus === 'error'
-                          ? 'Auto-save failed (will retry on edit)'
-                          : 'Draft auto-save enabled'}
-                  </span>
-                </p>
-              )}
+                          ? 'bg-rose-500'
+                          : 'bg-slate-300'
+                  }`}
+                />
+                <span>
+                  {autoSaveStatus === 'saving'
+                    ? 'Auto-saving draft...'
+                    : autoSaveStatus === 'saved' && lastSavedAt
+                      ? `Draft auto-saved at ${lastSavedAt}`
+                      : autoSaveStatus === 'error'
+                        ? 'Auto-save failed (will retry on edit)'
+                        : 'Auto-draft save enabled'}
+                </span>
+              </p>
             </div>
           </div>
 
