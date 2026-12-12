@@ -42,6 +42,8 @@ const buildFallbackProfile = (user: User, displayName?: string): Profile => ({
   avatar_url: user.user_metadata?.avatar_url || getAvatarUrl(user.id),
   bio: 'Member of Blog Platform',
   role: resolveRole(user.email),
+  blocked: false,
+  comment_blocked: false,
   created_at: new Date().toISOString(),
 });
 
@@ -138,6 +140,8 @@ export const authService = {
       avatar_url: avatarUrl,
       bio: 'Newly registered blogger.',
       role: resolveRole(user.email),
+      blocked: false,
+      comment_blocked: false,
       consent_accepted_at: new Date().toISOString(),
       consent_version: 'dpdp-2026-v1',
       created_at: new Date().toISOString(),
@@ -176,6 +180,8 @@ export const authService = {
       avatar_url: cred.user.photoURL || getAvatarUrl(user.id),
       bio: 'Member of Journal',
       role: resolveRole(user.email),
+      blocked: false,
+      comment_blocked: false,
       created_at: new Date().toISOString(),
     };
 
@@ -207,6 +213,8 @@ export const authService = {
       avatar_url: cleanAvatar,
       bio: bio.trim() || 'Member of Journal',
       role: resolveRole(user.email),
+      blocked: false,
+      comment_blocked: false,
       consent_accepted_at: new Date().toISOString(),
       consent_version: 'dpdp-2026-v1',
       created_at: new Date().toISOString(),

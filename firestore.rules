@@ -11,7 +11,7 @@ service cloud.firestore {
         request.auth.token.email == 'sibambijali@gmail.com'
         || (
           exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
-          && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role == 'admin'
+          && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.get('role', 'author') == 'admin'
         )
       );
     }
@@ -19,13 +19,13 @@ service cloud.firestore {
     function isUserBlocked() {
       return isSignedIn()
         && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
-        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.blocked == true;
+        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.get('blocked', false) == true;
     }
 
     function isCommentBlocked() {
       return isSignedIn()
         && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
-        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.comment_blocked == true;
+        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.get('comment_blocked', false) == true;
     }
 
     // Profiles: readable by everyone; users can create/update their own profile; admins can moderate any profile
@@ -42,9 +42,9 @@ service cloud.firestore {
         isAdmin()
         || (
           request.auth.uid == userId
-          && (!('role' in request.resource.data) || request.resource.data.role == resource.data.role || request.auth.token.email == 'sibambijali@gmail.com')
-          && (!('blocked' in request.resource.data) || request.resource.data.blocked == resource.data.blocked)
-          && (!('comment_blocked' in request.resource.data) || request.resource.data.comment_blocked == resource.data.comment_blocked)
+          && (!('role' in request.resource.data) || request.resource.data.role == resource.data.get('role', 'author') || request.auth.token.email == 'sibambijali@gmail.com')
+          && (!('blocked' in request.resource.data) || request.resource.data.blocked == resource.data.get('blocked', false))
+          && (!('comment_blocked' in request.resource.data) || request.resource.data.comment_blocked == resource.data.get('comment_blocked', false))
         )
       );
       allow delete: if false;
@@ -53,7 +53,7 @@ service cloud.firestore {
     // Posts: published posts readable by everyone; drafts/pending/rejected readable by author or admin
     // Non-admins cannot publish directly when submitting; admin approval sets published = true
     match /posts/{postId} {
-      allow read: if resource.data.published == true
+      allow read: if resource.data.get('published', false) == true
         || (isSignedIn() && (request.auth.uid == resource.data.author_id || isAdmin()));
       allow create: if isSignedIn()
         && !isUserBlocked()
