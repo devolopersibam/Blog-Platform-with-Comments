@@ -31,9 +31,11 @@ export const CreateEditPostPage: React.FC = () => {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [fetching, setFetching] = useState<boolean>(isEditMode);
   const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'offline' | 'error'>('idle');
+  const [autoSaveError, setAutoSaveError] = useState<string | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const hasLoadedRef = useRef<boolean>(!isEditMode);
+  const lastSyncedContentRef = useRef<string>('');
 
   // Sample default cover images (open-source, free for commercial use)
   const sampleCovers = OPEN_SOURCE_COVER_IMAGES;
@@ -54,6 +56,13 @@ export const CreateEditPostPage: React.FC = () => {
             setExcerpt(post.excerpt);
             setContent(post.content);
             setPublished(post.published);
+            lastSyncedContentRef.current = JSON.stringify({
+              title: post.title,
+              category: post.category,
+              coverImage: post.cover_image,
+              excerpt: post.excerpt,
+              content: post.content,
+            });
           } else {
             setToastMessage('Post not found');
           }
@@ -93,6 +102,15 @@ export const CreateEditPostPage: React.FC = () => {
     if (!hasLoadedRef.current || fetching || submitting || !user || !profile) return;
     if (!title.trim() && !content.trim() && !excerpt.trim()) return;
 
+    const currentSnapshot = JSON.stringify({
+      title,
+      category,
+      coverImage,
+      excerpt,
+      content,
+    });
+    if (currentSnapshot === lastSyncedContentRef.current) return;
+
     const backupKey = isEditMode && id ? `${localDraftKey}_edit_${id}` : localDraftKey;
     if (backupKey) {
       localStorage.setItem(
@@ -104,6 +122,8 @@ export const CreateEditPostPage: React.FC = () => {
     const syncDraft = async () => {
       // For already-published posts, keep edits local until Update Article is clicked.
       if (isEditMode && published) {
+        lastSyncedContentRef.current = currentSnapshot;
+        setAutoSaveError(null);
         setAutoSaveStatus('saved');
         setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
         return;
@@ -115,6 +135,7 @@ export const CreateEditPostPage: React.FC = () => {
       }
 
       setAutoSaveStatus('saving');
+      setAutoSaveError(null);
       try {
         if (draftId) {
           const updated = await postService.updatePost(draftId, {
@@ -124,6 +145,7 @@ export const CreateEditPostPage: React.FC = () => {
             excerpt: excerpt.trim() || 'Draft in progress...',
             content: content || ' ',
             published: false,
+            moderation_status: 'draft',
           });
           setSlug(updated.slug);
         } else {
@@ -136,6 +158,7 @@ export const CreateEditPostPage: React.FC = () => {
               excerpt: excerpt.trim() || 'Draft in progress...',
               content: content || ' ',
               published: false,
+              moderation_status: 'draft',
             },
             profile
           );
@@ -144,9 +167,12 @@ export const CreateEditPostPage: React.FC = () => {
           window.history.replaceState(null, '', `/edit-post/${created.id}`);
           if (localDraftKey) localStorage.removeItem(localDraftKey);
         }
+        lastSyncedContentRef.current = currentSnapshot;
         setAutoSaveStatus('saved');
         setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-      } catch {
+      } catch (err) {
+        console.error('Auto-draft sync error:', err);
+        setAutoSaveError(err instanceof Error ? err.message : 'Cloud sync failed');
         setAutoSaveStatus('error');
       }
     };
@@ -458,7 +484,7 @@ export const CreateEditPostPage: React.FC = () => {
                       : autoSaveStatus === 'offline'
                         ? 'Offline — saved locally, will sync when online'
                         : autoSaveStatus === 'error'
-                          ? 'Auto-save failed (will retry on edit)'
+                          ? `Saved locally (${autoSaveError || 'cloud sync failed'})`
                           : 'Drafts save automatically as you write'}
                 </span>
               </div>

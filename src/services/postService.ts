@@ -258,8 +258,23 @@ export const postService = {
 
     await updateDoc(doc(db!, 'posts', id), payload);
     const updated = await this.getPostById(id);
-    if (!updated) throw new Error('Post not found after update');
-    return updated;
+    if (updated) return updated;
+    return {
+      id,
+      author_id: auth?.currentUser?.uid || '',
+      title: String(updates.title || ''),
+      slug: String(payload.slug || ''),
+      excerpt: String(updates.excerpt || ''),
+      content: String(updates.content || ''),
+      cover_image: String(updates.cover_image || ''),
+      category: (updates.category || 'General') as BlogPost['category'],
+      published: Boolean(updates.published),
+      moderation_status: updates.moderation_status,
+      rejection_reason: updates.rejection_reason,
+      read_time_minutes: Number(payload.read_time_minutes || 1),
+      created_at: now,
+      updated_at: now,
+    };
   },
 
   // Delete post
