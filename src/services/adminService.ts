@@ -125,17 +125,20 @@ export const adminService = {
       published: true,
       moderation_status: 'approved',
       rejection_reason: '',
+      rejected_at: '',
       updated_at: new Date().toISOString(),
     });
   },
 
   async rejectPost(postId: string, reason = 'Did not meet editorial guidelines'): Promise<void> {
     ensureDbReady();
+    const now = new Date().toISOString();
     await updateDoc(doc(db!, 'posts', postId), {
       published: false,
       moderation_status: 'rejected',
-      rejection_reason: reason,
-      updated_at: new Date().toISOString(),
+      rejection_reason: reason.trim() || 'Did not meet editorial guidelines',
+      rejected_at: now,
+      updated_at: now,
     });
   },
 };

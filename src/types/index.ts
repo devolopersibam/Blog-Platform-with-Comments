@@ -48,6 +48,7 @@ export interface BlogPost {
   published: boolean;
   moderation_status?: ModerationStatus;
   rejection_reason?: string;
+  rejected_at?: string;
   read_time_minutes: number;
   created_at: string;
   updated_at: string;

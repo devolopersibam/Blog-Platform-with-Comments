@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { BlogPost, ReportTargetType } from '../types';
 import { postService } from '../services/postService';
+import { adminService } from '../services/adminService';
+import { getReapplyCooldown } from '../lib/moderation';
 import { useAuth } from '../context/AuthContext';
 import { CommentSection } from '../components/comments/CommentSection';
 import { Toast } from '../components/common/Toast';
@@ -15,7 +17,10 @@ import {
   Trash2,
   Calendar,
   Flag,
-  Check
+  Check,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle
 } from 'lucide-react';
 
 export const PostDetailPage: React.FC = () => {
@@ -35,6 +40,9 @@ export const PostDetailPage: React.FC = () => {
     label: string;
   } | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [moderating, setModerating] = useState<boolean>(false);
+  const [rejectFormOpen, setRejectFormOpen] = useState<boolean>(false);
+  const [rejectReason, setRejectReason] = useState<string>('');
 
   useEffect(() => {
     let isMounted = true;
@@ -91,6 +99,55 @@ export const PostDetailPage: React.FC = () => {
     }
   };
 
+  const handleApprovePreview = async () => {
+    if (!post) return;
+    setModerating(true);
+    try {
+      await adminService.approvePost(post.id);
+      setPost({
+        ...post,
+        published: true,
+        moderation_status: 'approved',
+        rejection_reason: '',
+        rejected_at: '',
+      });
+      setRejectFormOpen(false);
+      setToastMessage('Article approved and published');
+    } catch (err: any) {
+      setToastMessage(err.message || 'Failed to approve article');
+    } finally {
+      setModerating(false);
+    }
+  };
+
+  const handleRejectPreview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!post) return;
+    const reason = rejectReason.trim();
+    if (!reason) {
+      setToastMessage('Please enter a rejection reason for the author');
+      return;
+    }
+    setModerating(true);
+    try {
+      await adminService.rejectPost(post.id, reason);
+      setPost({
+        ...post,
+        published: false,
+        moderation_status: 'rejected',
+        rejection_reason: reason,
+        rejected_at: new Date().toISOString(),
+      });
+      setRejectFormOpen(false);
+      setRejectReason('');
+      setToastMessage('Article rejected with reason');
+    } catch (err: any) {
+      setToastMessage(err.message || 'Failed to reject article');
+    } finally {
+      setModerating(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 space-y-6 animate-pulse">
@@ -126,6 +183,7 @@ export const PostDetailPage: React.FC = () => {
 
   const isAuthor = user?.id === post.author_id;
   const canManage = isAuthor || isAdmin;
+  const cooldown = getReapplyCooldown(post.rejected_at);
   const formattedDate = new Date(post.created_at).toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
@@ -199,6 +257,121 @@ export const PostDetailPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Admin Preview Moderation Bar */}
+      {isAdmin && !post.published && (
+        <div className="mb-6 p-4 rounded-2xl border border-amber-200 bg-amber-50/80 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded-full bg-amber-100 text-amber-800">
+                  {post.moderation_status === 'pending'
+                    ? 'Pending Approval'
+                    : post.moderation_status === 'rejected'
+                      ? 'Rejected'
+                      : 'Draft Preview'}
+                </span>
+                <span className="text-xs font-semibold text-slate-900">Admin Preview</span>
+              </div>
+              <p className="text-xs text-slate-600 mt-1">
+                Review this article and approve to publish live or reject with a reason.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={moderating}
+                onClick={() => void handleApprovePreview()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-full transition disabled:opacity-50"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Accept & Publish</span>
+              </button>
+              <button
+                type="button"
+                disabled={moderating}
+                onClick={() => setRejectFormOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 rounded-full transition disabled:opacity-50"
+              >
+                <XCircle className="w-3.5 h-3.5" />
+                <span>Reject</span>
+              </button>
+            </div>
+          </div>
+
+          {rejectFormOpen && (
+            <form onSubmit={handleRejectPreview} className="pt-3 border-t border-amber-200/80 space-y-2.5">
+              <label className="block text-xs font-semibold text-slate-800">
+                Rejection Reason (visible to the writer)
+              </label>
+              <textarea
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                rows={2}
+                required
+                placeholder="Explain what needs to be fixed before reapplying..."
+                className="w-full text-xs sm:text-sm p-3 bg-white border border-rose-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+              />
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRejectFormOpen(false);
+                    setRejectReason('');
+                  }}
+                  className="px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-amber-100/60 rounded-full transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={moderating}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-full transition disabled:opacity-50"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                  <span>{moderating ? 'Rejecting...' : 'Confirm Reject'}</span>
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+
+      {/* Author / Admin Rejection Reason Notice */}
+      {post.moderation_status === 'rejected' && (isAuthor || isAdmin) && (
+        <div className="mb-6 p-4 rounded-2xl border border-rose-200 bg-rose-50/80 space-y-2">
+          <div className="flex items-center gap-2 text-rose-800">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span className="text-xs font-bold uppercase tracking-wide">Article Rejected</span>
+          </div>
+          <p className="text-sm text-rose-900">
+            <span className="font-semibold">Reason:</span>{' '}
+            {post.rejection_reason || 'Does not meet editorial guidelines.'}
+          </p>
+          {isAuthor && !isAdmin && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-rose-700">
+              {cooldown.isLocked ? (
+                <span>
+                  You can reapply to publish in <strong>{cooldown.remainingLabel}</strong>
+                  {cooldown.unlockAt
+                    ? ` (after ${cooldown.unlockAt.toLocaleString()})`
+                    : ''}
+                  . You can still edit your draft in the meantime.
+                </span>
+              ) : (
+                <span>24-hour cooldown complete. You can update and reapply to publish now.</span>
+              )}
+              <Link
+                to={`/edit-post/${post.id}`}
+                className="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold text-white bg-rose-700 hover:bg-rose-800 rounded-full transition"
+              >
+                <Edit className="w-3 h-3" />
+                <span>{cooldown.isLocked ? 'Edit Draft' : 'Edit & Reapply'}</span>
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Category & Metadata */}
       <div className="flex items-center gap-3 text-xs text-slate-500 mb-4">

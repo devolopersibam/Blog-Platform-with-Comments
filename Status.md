@@ -9,6 +9,13 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Admin Preview Moderation & 24h Rejection Reapply**:
+  - Added an Admin Preview bar on `PostDetailPage.tsx` with **Accept & Publish** and **Reject** (with inline rejection reason input) for unpublished/pending posts.
+  - Added `rejected_at` to `BlogPost` (`src/types/index.ts`) and `src/lib/moderation.ts` (`getReapplyCooldown`), storing `rejected_at` in `adminService.rejectPost()`.
+  - Updated `DashboardPage.tsx`, `PostDetailPage.tsx`, and `CreateEditPostPage.tsx` so writers see the rejection reason and can reapply to publish after the 24-hour cooldown (while preserving auto-draft edits during the cooldown).
+- **Admin Preview & Auto-Draft Permission Fixes**:
+  - Updated `firestore.rules` to use safe `.data.get(...)` defaults for `role`, `blocked`, `comment_blocked`, and `published` (and initialized `blocked`/`comment_blocked` defaults in `authService.ts`).
+  - Updated `AdminPanelPage.tsx` preview/user-post links to use `/post/${post.id}` and added an admin slug-query fallback in `postService.getPostBySlug()`.
 - **Writer Profile & Comment Deep-Links**:
   - Added `/author/:authorId` (`src/pages/AuthorProfilePage.tsx`) and `authService.getProfileById()`.
   - Updated `PostCard.tsx` so clicking the writer profile opens `/author/:authorId`, clicking the comment badge opens `/post/:slug#comments` (scrolling to all comments + comment box), and clicking anywhere else on the card opens the full article.

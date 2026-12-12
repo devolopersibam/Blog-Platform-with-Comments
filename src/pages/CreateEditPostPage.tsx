@@ -4,11 +4,12 @@ import { useAuth } from '../context/AuthContext';
 import { OPEN_SOURCE_COVER_IMAGES } from '../lib/media';
 import { postService, generateSlug } from '../services/postService';
 import { adminService } from '../services/adminService';
-import { Category } from '../types';
+import { Category, ModerationStatus } from '../types';
+import { getReapplyCooldown } from '../lib/moderation';
 import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
 import { MediaPickerModal } from '../components/common/MediaPickerModal';
-import { ArrowLeft, Save, Eye, PenSquare, Image as ImageIcon, Trash2 } from 'lucide-react';
+import { ArrowLeft, Save, Eye, PenSquare, Image as ImageIcon, Trash2, AlertTriangle, Clock } from 'lucide-react';
 
 export const CreateEditPostPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -24,6 +25,9 @@ export const CreateEditPostPage: React.FC = () => {
   const [excerpt, setExcerpt] = useState<string>('');
   const [content, setContent] = useState<string>('');
   const [published, setPublished] = useState<boolean>(false);
+  const [moderationStatus, setModerationStatus] = useState<ModerationStatus>('draft');
+  const [rejectionReason, setRejectionReason] = useState<string>('');
+  const [rejectedAt, setRejectedAt] = useState<string>('');
 
   const [activeTab, setActiveTab] = useState<'write' | 'preview'>('write');
   const [coverPickerOpen, setCoverPickerOpen] = useState<boolean>(false);
@@ -56,6 +60,9 @@ export const CreateEditPostPage: React.FC = () => {
             setExcerpt(post.excerpt);
             setContent(post.content);
             setPublished(post.published);
+            setModerationStatus(post.moderation_status || (post.published ? 'approved' : 'draft'));
+            setRejectionReason(post.rejection_reason || '');
+            setRejectedAt(post.rejected_at || '');
             lastSyncedContentRef.current = JSON.stringify({
               title: post.title,
               category: post.category,
@@ -145,7 +152,7 @@ export const CreateEditPostPage: React.FC = () => {
             excerpt: excerpt.trim() || 'Draft in progress...',
             content: content || ' ',
             published: false,
-            moderation_status: 'draft',
+            moderation_status: moderationStatus === 'rejected' ? 'rejected' : 'draft',
           });
           setSlug(updated.slug);
         } else {
@@ -199,6 +206,7 @@ export const CreateEditPostPage: React.FC = () => {
     excerpt,
     content,
     published,
+    moderationStatus,
     draftId,
     isEditMode,
     fetching,
@@ -230,6 +238,12 @@ export const CreateEditPostPage: React.FC = () => {
       return;
     }
 
+    const reapplyCooldown = getReapplyCooldown(rejectedAt);
+    if (moderationStatus === 'rejected' && !isAdmin && reapplyCooldown.isLocked) {
+      setToastMessage(`You can reapply to publish in ${reapplyCooldown.remainingLabel}.`);
+      return;
+    }
+
     setSubmitting(true);
     try {
       const settings = await adminService.getPlatformSettings();
@@ -250,6 +264,7 @@ export const CreateEditPostPage: React.FC = () => {
             published: nextPublished,
             moderation_status: nextModerationStatus,
             rejection_reason: '',
+            rejected_at: '',
           }
         );
         if (localDraftKey) {
@@ -415,6 +430,30 @@ export const CreateEditPostPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {moderationStatus === 'rejected' && (
+        <div className="mb-6 p-4 rounded-2xl border border-rose-200 bg-rose-50/80 space-y-1.5">
+          <div className="flex items-center gap-2 text-rose-800">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span className="text-xs font-bold uppercase tracking-wide">Article Rejected by Admin</span>
+          </div>
+          <p className="text-sm text-rose-900">
+            <span className="font-semibold">Reason:</span>{' '}
+            {rejectionReason || 'Does not meet editorial guidelines.'}
+          </p>
+          {!isAdmin && (
+            <p className="text-xs text-rose-700">
+              {getReapplyCooldown(rejectedAt).isLocked
+                ? `You can reapply to publish in ${getReapplyCooldown(rejectedAt).remainingLabel}${
+                    getReapplyCooldown(rejectedAt).unlockAt
+                      ? ` (after ${getReapplyCooldown(rejectedAt).unlockAt!.toLocaleString()})`
+                      : ''
+                  }. Edits made now are auto-saved as your draft.`
+                : 'Your 24-hour cooldown is complete. Update your article and click "Reapply to Publish".'}
+            </p>
+          )}
+        </div>
+      )}
 
       {activeTab === 'write' ? (
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -583,11 +622,28 @@ export const CreateEditPostPage: React.FC = () => {
             </Link>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || (moderationStatus === 'rejected' && !isAdmin && getReapplyCooldown(rejectedAt).isLocked)}
               className="inline-flex items-center gap-2 px-6 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition shadow-sm disabled:opacity-50"
             >
-              <Save className="w-4 h-4" />
-              <span>{submitting ? 'Publishing...' : isEditMode && published ? 'Update Article' : 'Publish Story'}</span>
+              {moderationStatus === 'rejected' && !isAdmin && getReapplyCooldown(rejectedAt).isLocked ? (
+                <>
+                  <Clock className="w-4 h-4" />
+                  <span>Reapply in {getReapplyCooldown(rejectedAt).remainingLabel}</span>
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4" />
+                  <span>
+                    {submitting
+                      ? 'Publishing...'
+                      : moderationStatus === 'rejected' && !isAdmin
+                        ? 'Reapply to Publish'
+                        : isEditMode && published
+                          ? 'Update Article'
+                          : 'Publish Story'}
+                  </span>
+                </>
+              )}
             </button>
           </div>
         </form>

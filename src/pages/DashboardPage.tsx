@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { postService } from '../services/postService';
 import { BlogPost, DashboardStats } from '../types';
+import { getReapplyCooldown } from '../lib/moderation';
 import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
 import {
@@ -341,18 +342,36 @@ export const DashboardPage: React.FC = () => {
                       </div>
 
                       <Link
-                        to={`/post/${post.slug}`}
+                        to={`/post/${post.published ? post.slug : post.id}`}
                         className="text-sm font-bold text-slate-900 hover:text-slate-600 transition line-clamp-1"
                       >
                         {post.title}
                       </Link>
+                      {post.moderation_status === 'rejected' && (
+                        <div className="mt-1.5 text-xs text-rose-700 bg-rose-50/80 border border-rose-200/80 rounded-xl px-3 py-1.5 space-y-0.5">
+                          <p className="line-clamp-2">
+                            <span className="font-semibold">Rejection reason:</span>{' '}
+                            {post.rejection_reason || 'Does not meet editorial guidelines.'}
+                          </p>
+                          {(() => {
+                            const cooldown = getReapplyCooldown(post.rejected_at);
+                            return (
+                              <p className="text-[11px] text-rose-600">
+                                {cooldown.isLocked
+                                  ? `Reapply available in ${cooldown.remainingLabel}`
+                                  : '24h cooldown complete — ready to edit & reapply'}
+                              </p>
+                            );
+                          })()}
+                        </div>
+                      )}
                     </div>
                   </div>
 
                   {/* Quick Action Controls */}
                   <div className="flex items-center gap-2 self-end sm:self-center">
                     <Link
-                      to={`/post/${post.slug}`}
+                      to={`/post/${post.published ? post.slug : post.id}`}
                       className="p-2 text-slate-400 hover:text-slate-900 rounded-full hover:bg-slate-100 transition"
                       title="View Article"
                     >
