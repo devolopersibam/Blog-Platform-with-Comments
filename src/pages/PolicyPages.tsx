@@ -70,8 +70,8 @@ export const PrivacyPolicyPage: React.FC = () => (
       <p>
         For account deletion, consent withdrawal, or data grievances, contact our Grievance Officer
         at{' '}
-        <a href="mailto:sibambijali@gmail.com" className="font-semibold text-slate-900 underline">
-          sibambijali@gmail.com
+        <a href="mailto:sibam.bijali.business@gmail.com" className="font-semibold text-slate-900 underline">
+          sibam.bijali.business@gmail.com
         </a>
         . If unresolved, you may escalate a complaint to the{' '}
         <strong>Data Protection Board of India (DPBI)</strong>.
@@ -211,8 +211,8 @@ export const CopyrightPolicyPage: React.FC = () => (
       <h2 className="text-base font-bold text-slate-900">3. Designated Contact</h2>
       <p>
         Send copyright and DMCA notices to{' '}
-        <a href="mailto:sibambijali@gmail.com" className="font-semibold text-slate-900 underline">
-          sibambijali@gmail.com
+        <a href="mailto:sibam.bijali.business@gmail.com" className="font-semibold text-slate-900 underline">
+          sibam.bijali.business@gmail.com
         </a>
         . Verified infringing content will be removed promptly.
       </p>
@@ -256,8 +256,8 @@ export const ModerationPolicyPage: React.FC = () => (
       <p>
         For escalated complaints, appeals against account blocks, or legal/regulatory requests,
         contact the Grievance Officer at{' '}
-        <a href="mailto:sibambijali@gmail.com" className="font-semibold text-slate-900 underline">
-          sibambijali@gmail.com
+        <a href="mailto:sibam.bijali.business@gmail.com" className="font-semibold text-slate-900 underline">
+          sibam.bijali.business@gmail.com
         </a>
         . Complaints are acknowledged within 24–48 hours.
       </p>
