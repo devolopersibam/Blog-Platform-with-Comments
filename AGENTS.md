@@ -18,8 +18,8 @@
 - **Linting**: Respect `.oxlintrc.json` (`react/rules-of-hooks: error`, `react/only-export-components: warn`).
 
 ## 4. Media, Icons & SVG Libraries (Free Commercial Use)
-- **Pictures / Cover Images**: Use open-source, free-for-commercial-use providers via `src/lib/media.ts` (**Lorem Picsum** `https://picsum.photos/seed/...`). Never hardcode proprietary/restricted stock photo URLs.
-- **Avatars**: Use **DiceBear** (`https://api.dicebear.com/7.x/avataaars/svg?seed=...`, MIT) via `getAvatarUrl()` in `src/lib/media.ts`.
+- **Pictures / Cover Images**: Use **Openverse** (`https://api.openverse.org/v1/images/` with `license_type=commercial`) and **Lorem Picsum** (`https://picsum.photos/seed/...`) via `src/lib/media.ts`. Never hardcode proprietary/restricted stock photo URLs.
+- **Avatars**: Use **Openverse** search or **DiceBear** (`https://api.dicebear.com/7.x/avataaars/svg?seed=...`, MIT) via `getAvatarUrl()` in `src/lib/media.ts`. Users cannot upload local photos for profile pictures.
 - **Icons**: Use `lucide-react` (ISC license) for all UI icons.
 - **SVGs**: Place reusable open-source inline SVG graphics/illustrations in `src/components/common/SvgLibrary.tsx`.
 

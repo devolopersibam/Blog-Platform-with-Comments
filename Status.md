@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Openverse Image Library & Avatar Rules**:
+  - Added `searchOpenverseImages()` in `src/lib/media.ts` (Openverse API v1, `license_type=commercial`) and integrated live Openverse search + quick tags into `MediaPickerModal.tsx`.
+  - Disabled local photo upload for profile pictures (`mode="avatar"`) in `MediaPickerModal.tsx`.
 - **Auto-Draft & Media Picker**:
   - Added `src/components/common/MediaPickerModal.tsx` (open-source gallery, keyword generator, local file upload, custom URL) used by both `ProfilePage.tsx` (avatar) and `CreateEditPostPage.tsx` (cover image).
   - Added debounced auto-save for drafts in `CreateEditPostPage.tsx` (auto-saves to Firestore when in Draft mode + local recovery backup).
@@ -27,7 +30,7 @@
 - `src/App.tsx` — Root router & layout (`Navbar`, `<main>`, `Footer`, `AuthProvider`).
 - `src/types/index.ts` — Core types: `User`, `Profile`, `Category`, `BlogPost`, `Comment`, `FilterOptions`, `DashboardStats`, `AuthState`.
 - `src/lib/firebase.ts` — `isFirebaseConfigured()`, `app`, `auth`, `db`.
-- `src/lib/media.ts` — Open-source commercial-free image/avatar helpers (`OPEN_SOURCE_COVER_IMAGES`, `getCoverImageUrl()`, `getAvatarUrl()`).
+- `src/lib/media.ts` — Open-source commercial-free image/avatar helpers (`searchOpenverseImages()`, `OPEN_SOURCE_COVER_IMAGES`, `getCoverImageUrl()`, `getAvatarUrl()`).
 - `src/components/common/SvgLibrary.tsx` — Reusable open-source inline SVG brand mark & empty-state illustrations.
 - `src/context/AuthContext.tsx` — Auth state, login/register/logout, profile updates.
 - `src/services/`:
