@@ -10,7 +10,7 @@ import {
   where,
   limit,
 } from 'firebase/firestore';
-import { db, isFirebaseConfigured } from '../lib/firebase';
+import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 import { BlogPost, FilterOptions, DashboardStats, Profile } from '../types';
 
 export const calculateReadTime = (content: string): number => {
@@ -112,27 +112,52 @@ export const postService = {
   async getPostBySlug(slug: string): Promise<BlogPost | null> {
     if (!db || !isFirebaseConfigured()) return null;
 
-    const q = query(collection(db, 'posts'), where('slug', '==', slug), limit(1));
-    const snapshot = await getDocs(q);
-    if (!snapshot.empty) {
-      const docSnap = snapshot.docs[0];
-      const post = { id: docSnap.id, ...docSnap.data() } as BlogPost;
-      const profiles = await fetchProfilesMap([post.author_id]);
-      return { ...post, author: post.author || profiles[post.author_id] };
+    try {
+      const q = query(
+        collection(db, 'posts'),
+        where('slug', '==', slug),
+        where('published', '==', true),
+        limit(1)
+      );
+      const snapshot = await getDocs(q);
+      if (!snapshot.empty) {
+        const docSnap = snapshot.docs[0];
+        const post = { id: docSnap.id, ...docSnap.data() } as BlogPost;
+        const profiles = await fetchProfilesMap([post.author_id]);
+        return { ...post, author: post.author || profiles[post.author_id] };
+      }
+    } catch {
+      // Fallback to published posts list if composite index is not yet created
+      const publishedPosts = await this.getPosts({ status: 'published' });
+      const match = publishedPosts.find((p) => p.slug === slug || p.id === slug);
+      if (match) return match;
     }
 
-    return this.getPostById(slug);
+    const byId = await this.getPostById(slug);
+    if (byId) return byId;
+
+    // Allow signed-in authors to view their own drafts by slug
+    if (auth?.currentUser?.uid) {
+      const authorPosts = await this.getPosts({ authorId: auth.currentUser.uid, status: 'all' });
+      return authorPosts.find((p) => p.slug === slug || p.id === slug) || null;
+    }
+
+    return null;
   },
 
   // Get post by ID
   async getPostById(id: string): Promise<BlogPost | null> {
     if (!db || !isFirebaseConfigured()) return null;
 
-    const docSnap = await getDoc(doc(db, 'posts', id));
-    if (!docSnap.exists()) return null;
-    const post = { id: docSnap.id, ...docSnap.data() } as BlogPost;
-    const profiles = await fetchProfilesMap([post.author_id]);
-    return { ...post, author: post.author || profiles[post.author_id] };
+    try {
+      const docSnap = await getDoc(doc(db, 'posts', id));
+      if (!docSnap.exists()) return null;
+      const post = { id: docSnap.id, ...docSnap.data() } as BlogPost;
+      const profiles = await fetchProfilesMap([post.author_id]);
+      return { ...post, author: post.author || profiles[post.author_id] };
+    } catch {
+      return null;
+    }
   },
 
   // Create post
