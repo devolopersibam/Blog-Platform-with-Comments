@@ -20,9 +20,9 @@ export const searchUnsplashImages = async (
   const trimmed = query.trim();
   if (!trimmed) return [];
 
-  const accessKey = import.meta.env.VITE_UNSPLASH_ACCESS_KEY || '';
+  const accessKey = import.meta.env.UNSPLASH_ACCESS_KEY || '';
   if (!accessKey || accessKey.includes('your-unsplash-access-key')) {
-    throw new Error('Unsplash Access Key (VITE_UNSPLASH_ACCESS_KEY) is not configured in .env.local');
+    throw new Error('Unsplash Access Key (UNSPLASH_ACCESS_KEY) is not configured in .env.local');
   }
 
   const endpoint = `https://api.unsplash.com/search/photos?query=${encodeURIComponent(

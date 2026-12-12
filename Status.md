@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Removed `VITE_` Env Prefix**:
+  - Configured `envPrefix: ['FIREBASE_', 'UNSPLASH_', 'EMAILJS_']` in `vite.config.ts` and typed `ImportMetaEnv` in `src/vite-env.d.ts`.
+  - Removed `VITE_` from `src/lib/firebase.ts`, `src/lib/media.ts`, `src/services/reportService.ts`, `scripts/seedFirestore.mjs`, `.env.example`, `.env.local`, and `AGENTS.md`.
 - **Second Unslop & Security Hardening Pass**:
   - Updated `PostDetailPage.tsx` and `CreateEditPostPage.tsx` moderation badges from `uppercase tracking-wide` to sentence-case `font-semibold`/`font-medium` and validated `coverImage` with `isSafeImageUrl()` on submit.
   - Hardened `firestore.rules` for `unsubscribes` (strict key allowlist, email regex, and field size bounds) and `reports` (`status == 'open'` and `reason` size check on create).
@@ -44,7 +47,7 @@
   - Added `src/components/common/PolicyLayout.tsx` and `src/pages/PolicyPages.tsx` (`/privacy-policy`, `/terms-of-service`, `/community-guidelines`, `/copyright-policy`, `/moderation-policy`), wired in `App.tsx`, `Footer.tsx`, and `RegisterPage.tsx`.
 - **Reporting & Email Notifications**:
   - Added `ReportModal.tsx` and `reportService.ts` (`reports` & `mail` Firestore collections) so users can report articles, publishers, and comments (`PostDetailPage.tsx`, `CommentSection.tsx`).
-  - Added the **Reports** tab in `AdminPanelPage.tsx` to resolve/dismiss reports and notify the reporter via EmailJS (if `VITE_EMAILJS_*` configured), Firestore `mail` queue, or `mailto:` fallback.
+  - Added the **Reports** tab in `AdminPanelPage.tsx` to resolve/dismiss reports and notify the reporter via EmailJS (if `EMAILJS_*` configured), Firestore `mail` queue, or `mailto:` fallback.
 - **Admin Panel & Moderation**:
   - Added `/admin` (`src/pages/AdminPanelPage.tsx`) and `src/services/adminService.ts` with 4 tabs: Pending Article Approvals (`approvePost`/`rejectPost`), User Management (`blocked`, `comment_blocked`, `role`), Comment Moderation (`blockComment` for privacy policy breaches, `unblockComment`, `delete`), and Platform Settings (`settings/platform`).
   - Updated `CreateEditPostPage.tsx`, `CommentSection.tsx`, `DashboardPage.tsx`, `Navbar.tsx`, `authService.ts`, and `firestore.rules` to enforce admin approval before publishing, user blocking, and comment privacy blocks.
@@ -52,7 +55,7 @@
   - Added `UserRole` (`'admin' | 'author'`), `role`, and `email` to `Profile`; configured `sibambijali@gmail.com` as Admin in `authService.ts` and `firestore.rules`.
   - Updated `DashboardPage.tsx`, `ProfilePage.tsx`, `PostDetailPage.tsx`, and `CommentSection.tsx` with role badges and admin moderation (view/edit/delete any post, delete any comment).
 - **Openverse/Unsplash Image Library & Avatar Rules**:
-  - Replaced Openverse with **Unsplash** (`searchUnsplashImages()` in `src/lib/media.ts` using `VITE_UNSPLASH_ACCESS_KEY`) and integrated live Unsplash search + quick tags into `MediaPickerModal.tsx`.
+  - Replaced Openverse with **Unsplash** (`searchUnsplashImages()` in `src/lib/media.ts` using `UNSPLASH_ACCESS_KEY`) and integrated live Unsplash search + quick tags into `MediaPickerModal.tsx`.
   - Disabled local photo upload for profile pictures (`mode="avatar"`) in `MediaPickerModal.tsx`.
 - **Auto-Draft & Media Picker**:
   - Added `src/components/common/MediaPickerModal.tsx` (open-source gallery, keyword generator, local file upload, custom URL) used by both `ProfilePage.tsx` (avatar) and `CreateEditPostPage.tsx` (cover image).

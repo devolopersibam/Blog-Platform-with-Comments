@@ -15,9 +15,9 @@ const ensureDbReady = () => {
 };
 
 const isEmailJsConfigured = (): boolean => {
-  const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID || '';
-  const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID || '';
-  const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY || '';
+  const serviceId = import.meta.env.EMAILJS_SERVICE_ID || '';
+  const templateId = import.meta.env.EMAILJS_TEMPLATE_ID || '';
+  const publicKey = import.meta.env.EMAILJS_PUBLIC_KEY || '';
   return (
     Boolean(serviceId && !serviceId.includes('your-emailjs')) &&
     Boolean(templateId && !templateId.includes('your-emailjs')) &&
@@ -58,9 +58,9 @@ const trySendEmailViaEmailJs = async (
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      service_id: import.meta.env.VITE_EMAILJS_SERVICE_ID,
-      template_id: import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
-      user_id: import.meta.env.VITE_EMAILJS_PUBLIC_KEY,
+      service_id: import.meta.env.EMAILJS_SERVICE_ID,
+      template_id: import.meta.env.EMAILJS_TEMPLATE_ID,
+      user_id: import.meta.env.EMAILJS_PUBLIC_KEY,
       template_params: {
         to_email: report.reporter_email,
         to_name: report.reporter_name,
