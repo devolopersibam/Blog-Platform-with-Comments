@@ -73,6 +73,40 @@ export const PostDetailPage: React.FC = () => {
   }, [slug]);
 
   useEffect(() => {
+    if (!post) return;
+    const prevTitle = document.title;
+    document.title = `${post.title} — Journal`;
+
+    const setMeta = (attr: 'property' | 'name', key: string, content: string) => {
+      let tag = document.querySelector(`meta[${attr}="${key}"]`);
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute(attr, key);
+        document.head.appendChild(tag);
+      }
+      tag.setAttribute('content', content);
+    };
+
+    const previewImage =
+      post.cover_image && !post.cover_image.startsWith('data:')
+        ? post.cover_image
+        : `${window.location.origin}/og-cover.png`;
+
+    setMeta('property', 'og:type', 'article');
+    setMeta('property', 'og:title', `${post.title} — Journal`);
+    setMeta('property', 'og:description', post.excerpt || '');
+    setMeta('property', 'og:image', previewImage);
+    setMeta('property', 'og:url', window.location.href);
+    setMeta('name', 'twitter:title', `${post.title} — Journal`);
+    setMeta('name', 'twitter:description', post.excerpt || '');
+    setMeta('name', 'twitter:image', previewImage);
+
+    return () => {
+      document.title = prevTitle;
+    };
+  }, [post]);
+
+  useEffect(() => {
     if (!loading && post && window.location.hash === '#comments') {
       const el = document.getElementById('comments');
       if (el) {

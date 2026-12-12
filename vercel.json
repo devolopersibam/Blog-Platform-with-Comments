@@ -1,6 +1,17 @@
 {
   "rewrites": [
     {
+      "source": "/post/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|crawler|spider|facebookexternalhit|WhatsApp|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|Applebot|Pinterest|Embedly|SkypeUriPreview).*"
+        }
+      ],
+      "destination": "/api/post-preview?slug=:slug"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

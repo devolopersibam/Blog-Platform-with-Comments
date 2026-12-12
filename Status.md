@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Dynamic Blog & Root Domain Link Previews (Open Graph / Twitter Cards)**:
+  - Added static Open Graph & Twitter Card meta tags + `public/og-cover.png` (1200x630) in `index.html` for the root domain (`https://bj0urnal.vercel.app/`).
+  - Added `api/post-preview.ts` Vercel serverless handler + crawler-aware rewrite in `vercel.json` so sharing `/post/:slug` serves that blog's `cover_image`, `title`, and `excerpt` to link-preview bots.
+  - Added dynamic `document.title` and `og:*` / `twitter:*` meta updates in `PostDetailPage.tsx`.
 - **Removed `VITE_` Env Prefix**:
   - Configured `envPrefix: ['FIREBASE_', 'UNSPLASH_', 'EMAILJS_']` in `vite.config.ts` and typed `ImportMetaEnv` in `src/vite-env.d.ts`.
   - Removed `VITE_` from `src/lib/firebase.ts`, `src/lib/media.ts`, `src/services/reportService.ts`, `scripts/seedFirestore.mjs`, `.env.example`, `.env.local`, and `AGENTS.md`.
