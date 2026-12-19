@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { OPEN_SOURCE_COVER_IMAGES, isSafeImageUrl, normalizeTrustedImageUrl } from '../lib/media';
+import { OPEN_SOURCE_COVER_IMAGES, normalizeTrustedImageUrl } from '../lib/media';
 import { postService, generateSlug } from '../services/postService';
 import { adminService } from '../services/adminService';
 import { BLOG_CATEGORIES, Category, ModerationStatus } from '../types';
@@ -9,7 +9,7 @@ import { getReapplyCooldown } from '../lib/moderation';
 import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
 import { MediaPickerModal } from '../components/common/MediaPickerModal';
-import { LexicalEditor } from '../components/blog/LexicalEditor';
+import { LexicalEditor, LexicalContentRenderer } from '../components/blog/LexicalEditor';
 import { ArrowLeft, Save, Eye, PenSquare, Image as ImageIcon, Trash2, AlertTriangle, Clock } from 'lucide-react';
 
 export const CreateEditPostPage: React.FC = () => {
@@ -25,6 +25,7 @@ export const CreateEditPostPage: React.FC = () => {
   const [coverImage, setCoverImage] = useState<string>(OPEN_SOURCE_COVER_IMAGES[0]);
   const [excerpt, setExcerpt] = useState<string>('');
   const [content, setContent] = useState<string>('');
+  const [editorStateJson, setEditorStateJson] = useState<string>('');
   const [published, setPublished] = useState<boolean>(false);
   const [moderationStatus, setModerationStatus] = useState<ModerationStatus>('draft');
   const [rejectionReason, setRejectionReason] = useState<string>('');
@@ -60,6 +61,7 @@ export const CreateEditPostPage: React.FC = () => {
             setCoverImage(post.cover_image);
             setExcerpt(post.excerpt);
             setContent(post.content);
+            setEditorStateJson(post.editor_state || '');
             setPublished(post.published);
             setModerationStatus(post.moderation_status || (post.published ? 'approved' : 'draft'));
             setRejectionReason(post.rejection_reason || '');
@@ -152,6 +154,7 @@ export const CreateEditPostPage: React.FC = () => {
             cover_image: coverImage || OPEN_SOURCE_COVER_IMAGES[0],
             excerpt: excerpt.trim() || 'Draft in progress...',
             content: content || ' ',
+            editor_state: editorStateJson || '',
             published: false,
             moderation_status: moderationStatus === 'rejected' ? 'rejected' : 'draft',
           });
@@ -165,6 +168,7 @@ export const CreateEditPostPage: React.FC = () => {
               cover_image: coverImage || OPEN_SOURCE_COVER_IMAGES[0],
               excerpt: excerpt.trim() || 'Draft in progress...',
               content: content || ' ',
+              editor_state: editorStateJson || '',
               published: false,
               moderation_status: 'draft',
             },
@@ -206,6 +210,7 @@ export const CreateEditPostPage: React.FC = () => {
     coverImage,
     excerpt,
     content,
+    editorStateJson,
     published,
     moderationStatus,
     draftId,
@@ -272,6 +277,7 @@ export const CreateEditPostPage: React.FC = () => {
             cover_image: normalizedCover || sampleCovers[0],
             excerpt,
             content,
+            editor_state: editorStateJson || '',
             published: nextPublished,
             moderation_status: nextModerationStatus,
             rejection_reason: '',
@@ -300,6 +306,7 @@ export const CreateEditPostPage: React.FC = () => {
             cover_image: normalizedCover || sampleCovers[0],
             excerpt,
             content,
+            editor_state: editorStateJson || '',
             published: nextPublished,
             moderation_status: nextModerationStatus,
           },
@@ -603,7 +610,9 @@ export const CreateEditPostPage: React.FC = () => {
             </label>
             <LexicalEditor
               value={content}
+              editorStateJson={editorStateJson}
               onChange={setContent}
+              onEditorStateChange={setEditorStateJson}
               placeholder="Write your story here... Type # for headings, > for quotes, or use the toolbar above."
             />
           </div>
@@ -677,26 +686,7 @@ export const CreateEditPostPage: React.FC = () => {
 
           <div className="prose text-slate-800 space-y-4">
             {content ? (
-              content.split('\n\n').map((p, idx) => {
-                const imgMatch = p.trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
-                if (imgMatch && isSafeImageUrl(imgMatch[2])) {
-                  return (
-                    <figure key={idx} className="my-4 rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-50">
-                      <img
-                        src={imgMatch[2]}
-                        alt={imgMatch[1] || 'Article image'}
-                        className="w-full max-h-[420px] object-contain mx-auto"
-                      />
-                      {imgMatch[1] && (
-                        <figcaption className="px-4 py-2 text-xs text-slate-500 border-t border-slate-200/60 bg-white">
-                          {imgMatch[1]}
-                        </figcaption>
-                      )}
-                    </figure>
-                  );
-                }
-                return <p key={idx}>{p}</p>;
-              })
+              <LexicalContentRenderer content={content} editorStateJson={editorStateJson} />
             ) : (
               <p className="text-slate-400 italic">No content written yet...</p>
             )}

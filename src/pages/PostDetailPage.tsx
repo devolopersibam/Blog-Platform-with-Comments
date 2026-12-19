@@ -4,9 +4,9 @@ import { BlogPost, ReportTargetType } from '../types';
 import { postService } from '../services/postService';
 import { adminService } from '../services/adminService';
 import { getReapplyCooldown } from '../lib/moderation';
-import { isSafeImageUrl } from '../lib/media';
 import { useAuth } from '../context/AuthContext';
 import { CommentSection } from '../components/comments/CommentSection';
+import { LexicalContentRenderer } from '../components/blog/LexicalEditor';
 import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
 import { ReportModal } from '../components/common/ReportModal';
@@ -508,48 +508,7 @@ export const PostDetailPage: React.FC = () => {
 
       {/* Article Content */}
       <div className="prose prose-slate max-w-none text-slate-800 leading-relaxed font-normal space-y-6 text-base sm:text-lg">
-        {post.content.split('\n\n').map((paragraph, idx) => {
-          if (paragraph.startsWith('# ')) {
-            return (
-              <h2 key={idx} className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 pt-4">
-                {paragraph.replace('# ', '')}
-              </h2>
-            );
-          }
-          if (paragraph.startsWith('## ')) {
-            return (
-              <h3 key={idx} className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 pt-3">
-                {paragraph.replace('## ', '')}
-              </h3>
-            );
-          }
-          if (paragraph.startsWith('> ')) {
-            return (
-              <blockquote key={idx} className="p-4 border-l-4 border-slate-900 bg-slate-50 rounded-r-2xl italic text-slate-700 my-4 text-base">
-                {paragraph.replace('> ', '')}
-              </blockquote>
-            );
-          }
-          const imgMatch = paragraph.trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
-          if (imgMatch && isSafeImageUrl(imgMatch[2])) {
-            return (
-              <figure key={idx} className="my-6 rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-50">
-                <img
-                  src={imgMatch[2]}
-                  alt={imgMatch[1] || 'Article image'}
-                  className="w-full max-h-[540px] object-contain mx-auto"
-                  loading="lazy"
-                />
-                {imgMatch[1] && (
-                  <figcaption className="px-4 py-2 text-xs text-slate-500 border-t border-slate-200/60 bg-white">
-                    {imgMatch[1]}
-                  </figcaption>
-                )}
-              </figure>
-            );
-          }
-          return <p key={idx}>{paragraph}</p>;
-        })}
+        <LexicalContentRenderer content={post.content} editorStateJson={post.editor_state} />
       </div>
 
       {/* Interactive Comment Section */}

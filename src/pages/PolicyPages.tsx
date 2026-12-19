@@ -41,10 +41,12 @@ export const PrivacyPolicyPage: React.FC = () => (
     <section className="space-y-2">
       <h2 className="text-base font-bold text-slate-900">3. Third-Party Services</h2>
       <p>
-        Journal relies on trusted infrastructure and media providers: <strong>Google Firebase</strong>{' '}
-        (Authentication and Cloud Firestore), <strong>Unsplash</strong> (cover and avatar image search),{' '}
-        <strong>DiceBear</strong> (generated SVG avatars), and <strong>Lorem Picsum</strong> (editorial
-        fallback imagery). Each provider processes requests under its own privacy terms.
+        Journal relies on trusted infrastructure, typography, and media providers:{' '}
+        <strong>Google Firebase</strong> (Authentication and Cloud Firestore),{' '}
+        <strong>Google Fonts</strong> (serving open-source web fonts in the article editor and
+        reader view), <strong>Unsplash</strong> (cover and avatar image search),{' '}
+        <strong>DiceBear</strong> (generated SVG avatars), and <strong>Lorem Picsum</strong>{' '}
+        (editorial fallback imagery). Each provider processes requests under its own privacy terms.
       </p>
     </section>
 
@@ -189,7 +191,9 @@ export const CopyrightPolicyPage: React.FC = () => (
       <p>
         Journal respects the intellectual property rights of creators, photographers, and writers.
         Authors must only publish text and media they created or have permission/license to use
-        (such as Unsplash or open-license assets).
+        (such as Unsplash or open-license assets). Article editor typography is powered by{' '}
+        <strong>Google Fonts</strong> under open-source licenses (SIL Open Font License and Apache
+        License 2.0).
       </p>
     </section>
 

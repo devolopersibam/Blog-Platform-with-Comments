@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Full Rich-Text Editor Toolbar, Google Fonts & Policy Disclosure**:
+  - Loaded **Google Fonts** (`Inter`, `Roboto`, `Open Sans`, `Lora`, `Merriweather`, `Playfair Display`, `JetBrains Mono`) in `index.html`.
+  - Expanded `LexicalEditor.tsx` with Word-style font & formatting tools (Google Font selector, font size dropdown + `A^`/`Av` steppers, `Aa` text case converter, clear formatting, subscript, superscript, text color & highlight color pickers, text alignment) plus read-only `LexicalContentRenderer` using `BlogPost.editor_state`.
+  - Disclosed **Google Fonts** in `PolicyPages.tsx` (`PrivacyPolicyPage` & `CopyrightPolicyPage`).
 - **Trusted Drive Allowlist for Cover & Profile Picture Links**:
   - Added `normalizeTrustedImageUrl()` and `isTrustedDriveHost()` in `src/lib/media.ts` restricting pasted image URLs to trusted providers (**Google, Microsoft, Apple, Jio, Zoho**, plus built-in Unsplash/Picsum/DiceBear), and auto-converting Google Drive share links.
   - Enforced the allowlist in `MediaPickerModal.tsx` (for both Profile Picture and Cover Image URL fields) and `CreateEditPostPage.tsx` on submit.

@@ -14,9 +14,7 @@ import { ListNode, ListItemNode, INSERT_UNORDERED_LIST_COMMAND, INSERT_ORDERED_L
 import { CodeNode, CodeHighlightNode, $createCodeNode } from '@lexical/code';
 import { LinkNode, AutoLinkNode, TOGGLE_LINK_COMMAND, $createLinkNode, $isLinkNode } from '@lexical/link';
 import { $convertFromMarkdownString, $convertToMarkdownString, TRANSFORMERS } from '@lexical/markdown';
-import { ImageNode, $createImageNode, IMAGE_TRANSFORMER } from './LexicalImageNode';
-import { parseGoogleDriveImageUrl } from '../../lib/media';
-import { $setBlocksType } from '@lexical/selection';
+import { $getSelectionStyleValueForProperty, $patchStyleText, $setBlocksType } from '@lexical/selection';
 import { $findMatchingParent, $getNearestNodeOfType, mergeRegister } from '@lexical/utils';
 import {
   $createParagraphNode,
@@ -25,25 +23,32 @@ import {
   $getSelection,
   $isRangeSelection,
   $isRootOrShadowRoot,
+  $isTextNode,
   CAN_REDO_COMMAND,
   CAN_UNDO_COMMAND,
   COMMAND_PRIORITY_CRITICAL,
   EditorState,
+  FORMAT_ELEMENT_COMMAND,
   FORMAT_TEXT_COMMAND,
   REDO_COMMAND,
   SELECTION_CHANGE_COMMAND,
   UNDO_COMMAND,
 } from 'lexical';
 import {
+  AlignCenter,
+  AlignJustify,
   AlignLeft,
+  AlignRight,
   Bold,
   Code,
+  Eraser,
   ExternalLink,
   FileCode,
   Globe,
   Heading1,
   Heading2,
   Heading3,
+  Highlighter,
   Image as ImageIcon,
   Italic,
   Link2,
@@ -54,17 +59,56 @@ import {
   Quote,
   Redo2,
   Strikethrough,
+  Subscript,
+  Superscript,
   Trash2,
   Underline,
   Undo2,
   X,
 } from 'lucide-react';
+import { ImageNode, $createImageNode, IMAGE_TRANSFORMER } from './LexicalImageNode';
+import { parseGoogleDriveImageUrl } from '../../lib/media';
 
 const EDITOR_TRANSFORMERS = [IMAGE_TRANSFORMER, ...TRANSFORMERS];
 
+const GOOGLE_FONT_OPTIONS: Array<{ label: string; value: string }> = [
+  { label: 'Default (System)', value: '' },
+  { label: 'Inter', value: "'Inter', sans-serif" },
+  { label: 'Roboto', value: "'Roboto', sans-serif" },
+  { label: 'Open Sans', value: "'Open Sans', sans-serif" },
+  { label: 'Lora', value: "'Lora', serif" },
+  { label: 'Merriweather', value: "'Merriweather', serif" },
+  { label: 'Playfair Display', value: "'Playfair Display', serif" },
+  { label: 'JetBrains Mono', value: "'JetBrains Mono', monospace" },
+];
+
+const FONT_SIZE_OPTIONS = ['12px', '14px', '16px', '18px', '20px', '24px', '28px', '32px'];
+
+const TEXT_COLORS = [
+  { label: 'Default', value: '' },
+  { label: 'Slate', value: '#1e293b' },
+  { label: 'Muted', value: '#64748b' },
+  { label: 'Red', value: '#dc2626' },
+  { label: 'Blue', value: '#2563eb' },
+  { label: 'Emerald', value: '#059669' },
+  { label: 'Amber', value: '#d97706' },
+  { label: 'Purple', value: '#7c3aed' },
+];
+
+const HIGHLIGHT_COLORS = [
+  { label: 'None', value: '' },
+  { label: 'Yellow', value: '#fef08a' },
+  { label: 'Green', value: '#bbf7d0' },
+  { label: 'Sky', value: '#bae6fd' },
+  { label: 'Pink', value: '#fbcfe8' },
+  { label: 'Orange', value: '#fed7aa' },
+];
+
 interface LexicalEditorProps {
   value: string;
+  editorStateJson?: string;
   onChange: (markdown: string) => void;
+  onEditorStateChange?: (json: string) => void;
   placeholder?: string;
 }
 
@@ -97,21 +141,46 @@ const editorTheme = {
     italic: 'italic',
     underline: 'underline',
     strikethrough: 'line-through',
+    subscript: 'align-sub text-[0.75em]',
+    superscript: 'align-super text-[0.75em]',
     code: 'font-mono text-[0.875em] bg-slate-100 text-slate-800 px-1.5 py-0.5 rounded-md',
   },
 };
+
+const LEXICAL_NODES = [
+  HeadingNode,
+  QuoteNode,
+  ListNode,
+  ListItemNode,
+  CodeNode,
+  CodeHighlightNode,
+  LinkNode,
+  AutoLinkNode,
+  ImageNode,
+];
 
 const ToolbarPlugin: React.FC = () => {
   const [editor] = useLexicalComposerContext();
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const [blockType, setBlockType] = useState<string>('paragraph');
+  const [fontFamily, setFontFamily] = useState<string>('');
+  const [fontSize, setFontSize] = useState<string>('16px');
+  const [fontColor, setFontColor] = useState<string>('');
+  const [bgColor, setBgColor] = useState<string>('');
   const [isBold, setIsBold] = useState(false);
   const [isItalic, setIsItalic] = useState(false);
   const [isUnderline, setIsUnderline] = useState(false);
   const [isStrikethrough, setIsStrikethrough] = useState(false);
+  const [isSubscript, setIsSubscript] = useState(false);
+  const [isSuperscript, setIsSuperscript] = useState(false);
   const [isCode, setIsCode] = useState(false);
   const [isLink, setIsLink] = useState(false);
+
+  const [caseMenuOpen, setCaseMenuOpen] = useState(false);
+  const [textColorOpen, setTextColorOpen] = useState(false);
+  const [highlightOpen, setHighlightOpen] = useState(false);
+
   const [linkPopupOpen, setLinkPopupOpen] = useState(false);
   const [linkText, setLinkText] = useState('');
   const [linkUrl, setLinkUrl] = useState('');
@@ -157,7 +226,14 @@ const ToolbarPlugin: React.FC = () => {
     setIsItalic(selection.hasFormat('italic'));
     setIsUnderline(selection.hasFormat('underline'));
     setIsStrikethrough(selection.hasFormat('strikethrough'));
+    setIsSubscript(selection.hasFormat('subscript'));
+    setIsSuperscript(selection.hasFormat('superscript'));
     setIsCode(selection.hasFormat('code'));
+
+    setFontFamily($getSelectionStyleValueForProperty(selection, 'font-family', ''));
+    setFontSize($getSelectionStyleValueForProperty(selection, 'font-size', '16px'));
+    setFontColor($getSelectionStyleValueForProperty(selection, 'color', ''));
+    setBgColor($getSelectionStyleValueForProperty(selection, 'background-color', ''));
 
     const anchorNode = selection.anchor.getNode();
     let element =
@@ -218,6 +294,66 @@ const ToolbarPlugin: React.FC = () => {
       )
     );
   }, [editor, updateToolbar]);
+
+  const applyStyle = (styles: Record<string, string>) => {
+    editor.update(() => {
+      const selection = $getSelection();
+      if ($isRangeSelection(selection)) {
+        $patchStyleText(selection, styles);
+      }
+    });
+  };
+
+  const stepFontSize = (delta: number) => {
+    const currentPx = parseInt(fontSize, 10) || 16;
+    const nextPx = Math.min(48, Math.max(10, currentPx + delta));
+    const next = `${nextPx}px`;
+    setFontSize(next);
+    applyStyle({ 'font-size': next });
+  };
+
+  const applyTextCase = (mode: 'upper' | 'lower' | 'title' | 'sentence') => {
+    editor.update(() => {
+      const selection = $getSelection();
+      if (!$isRangeSelection(selection)) return;
+      const nodes = selection.getNodes();
+      for (const node of nodes) {
+        if ($isTextNode(node)) {
+          const text = node.getTextContent();
+          let transformed = text;
+          if (mode === 'upper') transformed = text.toUpperCase();
+          else if (mode === 'lower') transformed = text.toLowerCase();
+          else if (mode === 'title') {
+            transformed = text.toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase());
+          } else {
+            transformed = text.toLowerCase().replace(/(^\s*\w|[.!?]\s+\w)/g, (ch) => ch.toUpperCase());
+          }
+          if (transformed !== text) {
+            node.setTextContent(transformed);
+          }
+        }
+      }
+    });
+    setCaseMenuOpen(false);
+  };
+
+  const clearFormatting = () => {
+    editor.update(() => {
+      const selection = $getSelection();
+      if (!$isRangeSelection(selection)) return;
+      $patchStyleText(selection, {
+        'font-family': '',
+        'font-size': '',
+        color: '',
+        'background-color': '',
+      });
+      for (const node of selection.getNodes()) {
+        if ($isTextNode(node) && node.getFormat() !== 0) {
+          node.setFormat(0);
+        }
+      }
+    });
+  };
 
   const setParagraph = () => {
     editor.update(() => {
@@ -460,7 +596,7 @@ const ToolbarPlugin: React.FC = () => {
   };
 
   const btnClass = (active = false, disabled = false) =>
-    `p-2 rounded-lg transition-colors ${
+    `p-1.5 rounded-lg transition-colors ${
       disabled
         ? 'text-slate-300 cursor-not-allowed'
         : active
@@ -470,443 +606,712 @@ const ToolbarPlugin: React.FC = () => {
 
   return (
     <div className="relative">
-      <div className="flex flex-wrap items-center gap-1 px-3 py-2 border-b border-slate-200/80 bg-slate-50/70 rounded-t-2xl">
-      <button
-        type="button"
-        disabled={!canUndo}
-        onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)}
-        className={btnClass(false, !canUndo)}
-        title="Undo"
-      >
-        <Undo2 className="w-4 h-4" />
-      </button>
-      <button
-        type="button"
-        disabled={!canRedo}
-        onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)}
-        className={btnClass(false, !canRedo)}
-        title="Redo"
-      >
-        <Redo2 className="w-4 h-4" />
-      </button>
+      <div className="px-3 py-2 border-b border-slate-200/80 bg-slate-50/70 rounded-t-2xl space-y-1.5">
+        {/* Row 1: History, Google Font Family, Size, Case, Clear Formatting */}
+        <div className="flex flex-wrap items-center gap-1">
+          <button
+            type="button"
+            disabled={!canUndo}
+            onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)}
+            className={btnClass(false, !canUndo)}
+            title="Undo"
+          >
+            <Undo2 className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            disabled={!canRedo}
+            onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)}
+            className={btnClass(false, !canRedo)}
+            title="Redo"
+          >
+            <Redo2 className="w-4 h-4" />
+          </button>
 
-      <div className="w-px h-5 bg-slate-200 mx-1" />
+          <div className="w-px h-5 bg-slate-200 mx-1" />
 
-      <button
-        type="button"
-        onClick={setParagraph}
-        className={btnClass(blockType === 'paragraph')}
-        title="Paragraph"
-      >
-        <Pilcrow className="w-4 h-4" />
-      </button>
-      <button
-        type="button"
-        onClick={() => setHeading('h1')}
-        className={btnClass(blockType === 'h1')}
-        title="Heading 1"
-      >
-        <Heading1 className="w-4 h-4" />
-      </button>
-      <button
-        type="button"
-        onClick={() => setHeading('h2')}
-        className={btnClass(blockType === 'h2')}
-        title="Heading 2"
-      >
-        <Heading2 className="w-4 h-4" />
-      </button>
-      <button
-        type="button"
-        onClick={() => setHeading('h3')}
-        className={btnClass(blockType === 'h3')}
-        title="Heading 3"
-      >
-        <Heading3 className="w-4 h-4" />
-      </button>
+          {/* Google Font Selector */}
+          <select
+            value={fontFamily}
+            onChange={(e) => {
+              setFontFamily(e.target.value);
+              applyStyle({ 'font-family': e.target.value });
+            }}
+            title="Font Family (Google Fonts)"
+            className="h-8 px-2.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+          >
+            {GOOGLE_FONT_OPTIONS.map((font) => (
+              <option key={font.label} value={font.value}>
+                {font.label}
+              </option>
+            ))}
+          </select>
 
-      <div className="w-px h-5 bg-slate-200 mx-1" />
+          {/* Font Size Selector */}
+          <select
+            value={FONT_SIZE_OPTIONS.includes(fontSize) ? fontSize : '16px'}
+            onChange={(e) => {
+              setFontSize(e.target.value);
+              applyStyle({ 'font-size': e.target.value });
+            }}
+            title="Font Size"
+            className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900/10 tabular-nums"
+          >
+            {FONT_SIZE_OPTIONS.map((sz) => (
+              <option key={sz} value={sz}>
+                {sz.replace('px', '')}
+              </option>
+            ))}
+          </select>
 
-      <button
-        type="button"
-        onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'bold')}
-        className={btnClass(isBold)}
-        title="Bold"
-      >
-        <Bold className="w-4 h-4" />
-      </button>
-      <button
-        type="button"
-        onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'italic')}
-        className={btnClass(isItalic)}
-        title="Italic"
-      >
-        <Italic className="w-4 h-4" />
-      </button>
-      <button
-        type="button"
-        onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'underline')}
-        className={btnClass(isUnderline)}
-        title="Underline"
-      >
-        <Underline className="w-4 h-4" />
-      </button>
-      <button
-        type="button"
-        onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'strikethrough')}
-        className={btnClass(isStrikethrough)}
-        title="Strikethrough"
-      >
-        <Strikethrough className="w-4 h-4" />
-      </button>
-      <button
-        type="button"
-        onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'code')}
-        className={btnClass(isCode)}
-        title="Inline Code"
-      >
-        <Code className="w-4 h-4" />
-      </button>
+          <button
+            type="button"
+            onClick={() => stepFontSize(2)}
+            className={`${btnClass()} text-xs font-semibold px-2`}
+            title="Increase Font Size"
+          >
+            A^
+          </button>
+          <button
+            type="button"
+            onClick={() => stepFontSize(-2)}
+            className={`${btnClass()} text-xs font-semibold px-2`}
+            title="Decrease Font Size"
+          >
+            Av
+          </button>
 
-      <div className="w-px h-5 bg-slate-200 mx-1" />
-
-      <button
-        type="button"
-        onClick={toggleBulletList}
-        className={btnClass(blockType === 'bullet')}
-        title="Bullet List"
-      >
-        <List className="w-4 h-4" />
-      </button>
-      <button
-        type="button"
-        onClick={toggleNumberedList}
-        className={btnClass(blockType === 'number')}
-        title="Numbered List"
-      >
-        <ListOrdered className="w-4 h-4" />
-      </button>
-      <button
-        type="button"
-        onClick={toggleQuote}
-        className={btnClass(blockType === 'quote')}
-        title="Quote"
-      >
-        <Quote className="w-4 h-4" />
-      </button>
-      <button
-        type="button"
-        onClick={toggleCodeBlock}
-        className={btnClass(blockType === 'code')}
-        title="Code Block"
-      >
-        <FileCode className="w-4 h-4" />
-      </button>
-      <button
-        type="button"
-        onClick={openLinkPopup}
-        className={btnClass(isLink || linkPopupOpen)}
-        title="Insert or Edit Link"
-      >
-        <Link2 className="w-4 h-4" />
-      </button>
-      <button
-        type="button"
-        onClick={openImagePopup}
-        className={btnClass(imagePopupOpen)}
-        title="Insert Google Drive Image"
-      >
-        <ImageIcon className="w-4 h-4" />
-      </button>
-    </div>
-
-    {linkPopupOpen && (
-      <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/25 backdrop-blur-[2px]"
-        onClick={() => setLinkPopupOpen(false)}
-      >
-        <div
-          className="w-full max-w-md bg-white rounded-2xl border border-slate-200/90 shadow-xl p-5 space-y-3.5"
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              setLinkPopupOpen(false);
-            } else if (e.key === 'Enter') {
-              e.preventDefault();
-              handleApplyLink();
-            }
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">
-              {editingExistingLink ? 'Edit Link' : 'Insert Link'}
-            </h3>
+          {/* Change Case */}
+          <div className="relative">
             <button
               type="button"
-              onClick={() => setLinkPopupOpen(false)}
-              className="p-1.5 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors"
-              aria-label="Close"
+              onClick={() => {
+                setCaseMenuOpen((p) => !p);
+                setTextColorOpen(false);
+                setHighlightOpen(false);
+              }}
+              className={`${btnClass(caseMenuOpen)} text-xs font-semibold px-2`}
+              title="Change Text Case"
             >
-              <X className="w-4 h-4" />
+              Aa
             </button>
-          </div>
-
-          <div className="space-y-2.5">
-            <div className="relative">
-              <AlignLeft className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="text"
-                value={linkText}
-                onChange={(e) => setLinkText(e.target.value)}
-                placeholder="Text"
-                autoFocus
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
-              />
-            </div>
-
-            <div className="relative">
-              <Link2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="url"
-                value={linkUrl}
-                onChange={(e) => {
-                  setLinkUrl(e.target.value);
-                  if (linkError) setLinkError(null);
-                }}
-                placeholder="Paste a link (https://...)"
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
-              />
-            </div>
-
-            {parsedLinkPreview && (
-              <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/90">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center shrink-0 overflow-hidden">
-                    {parsedLinkPreview.isMailto ? (
-                      <Mail className="w-4 h-4 text-slate-600" />
-                    ) : parsedLinkPreview.faviconUrl ? (
-                      <img
-                        src={parsedLinkPreview.faviconUrl}
-                        alt=""
-                        className="w-4 h-4 object-contain"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                        }}
-                      />
-                    ) : (
-                      <Globe className="w-4 h-4 text-slate-500" />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-slate-900 truncate">
-                      {parsedLinkPreview.displayTitle}
-                    </p>
-                    <p className="text-[11px] text-slate-500 truncate">
-                      {parsedLinkPreview.domain} • {parsedLinkPreview.href}
-                    </p>
-                  </div>
-                </div>
-                <a
-                  href={parsedLinkPreview.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-1.5 text-slate-400 hover:text-slate-800 rounded-lg hover:bg-slate-200/60 transition-colors shrink-0"
-                  title="Open link in new tab"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
-            )}
-
-            {linkError && (
-              <p className="text-xs text-rose-600 font-medium">{linkError}</p>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between pt-1">
-            <div>
-              {editingExistingLink && (
+            {caseMenuOpen && (
+              <div className="absolute left-0 top-full mt-1 z-30 w-36 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-xs">
                 <button
                   type="button"
-                  onClick={handleRemoveLink}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-full transition-colors"
+                  onClick={() => applyTextCase('sentence')}
+                  className="w-full text-left px-3 py-1.5 hover:bg-slate-100 text-slate-700"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Remove Link</span>
+                  Sentence case
                 </button>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => applyTextCase('lower')}
+                  className="w-full text-left px-3 py-1.5 hover:bg-slate-100 text-slate-700"
+                >
+                  lowercase
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyTextCase('upper')}
+                  className="w-full text-left px-3 py-1.5 hover:bg-slate-100 text-slate-700"
+                >
+                  UPPERCASE
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyTextCase('title')}
+                  className="w-full text-left px-3 py-1.5 hover:bg-slate-100 text-slate-700"
+                >
+                  Title Case
+                </button>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={clearFormatting}
+            className={btnClass()}
+            title="Clear All Formatting"
+          >
+            <Eraser className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Row 2: Headings, Inline Formatting, Colors, Alignment, Lists, Links & Media */}
+        <div className="flex flex-wrap items-center gap-1">
+          <button
+            type="button"
+            onClick={setParagraph}
+            className={btnClass(blockType === 'paragraph')}
+            title="Paragraph"
+          >
+            <Pilcrow className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setHeading('h1')}
+            className={btnClass(blockType === 'h1')}
+            title="Heading 1"
+          >
+            <Heading1 className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setHeading('h2')}
+            className={btnClass(blockType === 'h2')}
+            title="Heading 2"
+          >
+            <Heading2 className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setHeading('h3')}
+            className={btnClass(blockType === 'h3')}
+            title="Heading 3"
+          >
+            <Heading3 className="w-4 h-4" />
+          </button>
+
+          <div className="w-px h-5 bg-slate-200 mx-1" />
+
+          <button
+            type="button"
+            onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'bold')}
+            className={btnClass(isBold)}
+            title="Bold"
+          >
+            <Bold className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'italic')}
+            className={btnClass(isItalic)}
+            title="Italic"
+          >
+            <Italic className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'underline')}
+            className={btnClass(isUnderline)}
+            title="Underline"
+          >
+            <Underline className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'strikethrough')}
+            className={btnClass(isStrikethrough)}
+            title="Strikethrough"
+          >
+            <Strikethrough className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'subscript')}
+            className={btnClass(isSubscript)}
+            title="Subscript"
+          >
+            <Subscript className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'superscript')}
+            className={btnClass(isSuperscript)}
+            title="Superscript"
+          >
+            <Superscript className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'code')}
+            className={btnClass(isCode)}
+            title="Inline Code"
+          >
+            <Code className="w-4 h-4" />
+          </button>
+
+          {/* Highlight Color */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setHighlightOpen((p) => !p);
+                setTextColorOpen(false);
+                setCaseMenuOpen(false);
+              }}
+              className={btnClass(highlightOpen || Boolean(bgColor))}
+              title="Text Highlight Color"
+            >
+              <Highlighter className="w-4 h-4" />
+            </button>
+            {highlightOpen && (
+              <div className="absolute left-0 top-full mt-1 z-30 bg-white border border-slate-200 rounded-xl shadow-lg p-2 flex items-center gap-1.5">
+                {HIGHLIGHT_COLORS.map((c) => (
+                  <button
+                    key={c.label}
+                    type="button"
+                    onClick={() => {
+                      setBgColor(c.value);
+                      applyStyle({ 'background-color': c.value });
+                      setHighlightOpen(false);
+                    }}
+                    title={`Highlight: ${c.label}`}
+                    className={`w-5 h-5 rounded-full border ${
+                      bgColor === c.value ? 'ring-2 ring-slate-900 ring-offset-1' : 'border-slate-300'
+                    }`}
+                    style={{ backgroundColor: c.value || '#ffffff' }}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Text Color */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setTextColorOpen((p) => !p);
+                setHighlightOpen(false);
+                setCaseMenuOpen(false);
+              }}
+              className={`${btnClass(textColorOpen || Boolean(fontColor))} text-xs font-bold px-2 flex flex-col items-center leading-none`}
+              title="Font Color"
+            >
+              <span>A</span>
+              <span
+                className="w-3.5 h-0.5 rounded-full mt-0.5"
+                style={{ backgroundColor: fontColor || '#0f172a' }}
+              />
+            </button>
+            {textColorOpen && (
+              <div className="absolute left-0 top-full mt-1 z-30 bg-white border border-slate-200 rounded-xl shadow-lg p-2 flex items-center gap-1.5">
+                {TEXT_COLORS.map((c) => (
+                  <button
+                    key={c.label}
+                    type="button"
+                    onClick={() => {
+                      setFontColor(c.value);
+                      applyStyle({ color: c.value });
+                      setTextColorOpen(false);
+                    }}
+                    title={`Color: ${c.label}`}
+                    className={`w-5 h-5 rounded-full border ${
+                      fontColor === c.value ? 'ring-2 ring-slate-900 ring-offset-1' : 'border-slate-300'
+                    }`}
+                    style={{ backgroundColor: c.value || '#0f172a' }}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="w-px h-5 bg-slate-200 mx-1" />
+
+          {/* Alignment */}
+          <button
+            type="button"
+            onClick={() => editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, 'left')}
+            className={btnClass()}
+            title="Align Left"
+          >
+            <AlignLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, 'center')}
+            className={btnClass()}
+            title="Align Center"
+          >
+            <AlignCenter className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, 'right')}
+            className={btnClass()}
+            title="Align Right"
+          >
+            <AlignRight className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, 'justify')}
+            className={btnClass()}
+            title="Justify"
+          >
+            <AlignJustify className="w-4 h-4" />
+          </button>
+
+          <div className="w-px h-5 bg-slate-200 mx-1" />
+
+          <button
+            type="button"
+            onClick={toggleBulletList}
+            className={btnClass(blockType === 'bullet')}
+            title="Bullet List"
+          >
+            <List className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={toggleNumberedList}
+            className={btnClass(blockType === 'number')}
+            title="Numbered List"
+          >
+            <ListOrdered className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={toggleQuote}
+            className={btnClass(blockType === 'quote')}
+            title="Quote"
+          >
+            <Quote className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={toggleCodeBlock}
+            className={btnClass(blockType === 'code')}
+            title="Code Block"
+          >
+            <FileCode className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={openLinkPopup}
+            className={btnClass(isLink || linkPopupOpen)}
+            title="Insert or Edit Link"
+          >
+            <Link2 className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={openImagePopup}
+            className={btnClass(imagePopupOpen)}
+            title="Insert Google Drive Image"
+          >
+            <ImageIcon className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Insert / Edit Link UI Popup */}
+      {linkPopupOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/25 backdrop-blur-[2px]"
+          onClick={() => setLinkPopupOpen(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-2xl border border-slate-200/90 shadow-xl p-5 space-y-3.5"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                setLinkPopupOpen(false);
+              } else if (e.key === 'Enter') {
+                e.preventDefault();
+                handleApplyLink();
+              }
+            }}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-slate-900">
+                {editingExistingLink ? 'Edit Link' : 'Insert Link'}
+              </h3>
               <button
                 type="button"
                 onClick={() => setLinkPopupOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="relative">
+                <AlignLeft className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="text"
+                  value={linkText}
+                  onChange={(e) => setLinkText(e.target.value)}
+                  placeholder="Text"
+                  autoFocus
+                  className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                />
+              </div>
+
+              <div className="relative">
+                <Link2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="url"
+                  value={linkUrl}
+                  onChange={(e) => {
+                    setLinkUrl(e.target.value);
+                    if (linkError) setLinkError(null);
+                  }}
+                  placeholder="Paste a link (https://...)"
+                  className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                />
+              </div>
+
+              {parsedLinkPreview && (
+                <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/90">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center shrink-0 overflow-hidden">
+                      {parsedLinkPreview.isMailto ? (
+                        <Mail className="w-4 h-4 text-slate-600" />
+                      ) : parsedLinkPreview.faviconUrl ? (
+                        <img
+                          src={parsedLinkPreview.faviconUrl}
+                          alt=""
+                          className="w-4 h-4 object-contain"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <Globe className="w-4 h-4 text-slate-500" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-slate-900 truncate">
+                        {parsedLinkPreview.displayTitle}
+                      </p>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        {parsedLinkPreview.domain} • {parsedLinkPreview.href}
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href={parsedLinkPreview.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-1.5 text-slate-400 hover:text-slate-800 rounded-lg hover:bg-slate-200/60 transition-colors shrink-0"
+                    title="Open link in new tab"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              )}
+
+              {linkError && (
+                <p className="text-xs text-rose-600 font-medium">{linkError}</p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between pt-1">
+              <div>
+                {editingExistingLink && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveLink}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-full transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Remove Link</span>
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setLinkPopupOpen(false)}
+                  className="px-4 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!linkUrl.trim()}
+                  onClick={handleApplyLink}
+                  className="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-colors disabled:opacity-40"
+                >
+                  Apply
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Insert Google Drive Image UI Popup */}
+      {imagePopupOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/25 backdrop-blur-[2px]"
+          onClick={() => setImagePopupOpen(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-2xl border border-slate-200/90 shadow-xl p-5 space-y-3.5"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                setImagePopupOpen(false);
+              } else if (e.key === 'Enter') {
+                e.preventDefault();
+                handleInsertDriveImage();
+              }
+            }}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-slate-700" />
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Insert Google Drive Image
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setImagePopupOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-500">
+              Paste a Google Drive share link. For security, only{' '}
+              <span className="font-medium text-slate-700">drive.google.com</span> links are accepted
+              and converted to a direct preview.
+            </p>
+
+            <div className="space-y-2.5">
+              <div className="relative">
+                <Link2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="url"
+                  value={driveLinkInput}
+                  onChange={(e) => handleDriveLinkChange(e.target.value)}
+                  placeholder="https://drive.google.com/file/d/.../view"
+                  autoFocus
+                  className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                />
+              </div>
+
+              <div className="relative">
+                <AlignLeft className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="text"
+                  value={imageAltInput}
+                  onChange={(e) => setImageAltInput(e.target.value)}
+                  placeholder="Caption / Alt text (optional)"
+                  className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                />
+              </div>
+
+              {drivePreviewUrl && drivePreviewStatus !== 'error' && (
+                <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 space-y-1.5">
+                  {drivePreviewStatus === 'loading' && (
+                    <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-500">
+                      <span className="w-4 h-4 rounded-full border-2 border-slate-300 border-t-slate-800 animate-spin" />
+                      <span>Processing Google Drive link &amp; loading preview...</span>
+                    </div>
+                  )}
+                  <img
+                    src={drivePreviewUrl}
+                    alt={imageAltInput || 'Google Drive preview'}
+                    onLoad={() => setDrivePreviewStatus('loaded')}
+                    onError={handleDriveImageError}
+                    className={`w-full max-h-44 object-contain rounded-lg ${
+                      drivePreviewStatus === 'loaded' ? 'block' : 'hidden'
+                    }`}
+                  />
+                  {drivePreviewStatus === 'loaded' && (
+                    <p className="text-[11px] text-emerald-700 font-medium px-1">
+                      Preview ready — click Insert Image to add it to your article
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {imageError && (
+                <p className="text-xs text-rose-600 font-medium">{imageError}</p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setImagePopupOpen(false)}
                 className="px-4 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                disabled={!linkUrl.trim()}
-                onClick={handleApplyLink}
+                disabled={drivePreviewStatus !== 'loaded'}
+                onClick={handleInsertDriveImage}
                 className="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-colors disabled:opacity-40"
               >
-                Apply
+                Insert Image
               </button>
             </div>
           </div>
         </div>
-      </div>
-    )}
-
-    {imagePopupOpen && (
-      <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/25 backdrop-blur-[2px]"
-        onClick={() => setImagePopupOpen(false)}
-      >
-        <div
-          className="w-full max-w-md bg-white rounded-2xl border border-slate-200/90 shadow-xl p-5 space-y-3.5"
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              setImagePopupOpen(false);
-            } else if (e.key === 'Enter') {
-              e.preventDefault();
-              handleInsertDriveImage();
-            }
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <ImageIcon className="w-4 h-4 text-slate-700" />
-              <h3 className="text-sm font-semibold text-slate-900">
-                Insert Google Drive Image
-              </h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => setImagePopupOpen(false)}
-              className="p-1.5 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors"
-              aria-label="Close"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <p className="text-xs text-slate-500">
-            Paste a Google Drive share link. For security, only <span className="font-medium text-slate-700">drive.google.com</span> links are accepted and converted to a direct preview.
-          </p>
-
-          <div className="space-y-2.5">
-            <div className="relative">
-              <Link2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="url"
-                value={driveLinkInput}
-                onChange={(e) => handleDriveLinkChange(e.target.value)}
-                placeholder="https://drive.google.com/file/d/.../view"
-                autoFocus
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
-              />
-            </div>
-
-            <div className="relative">
-              <AlignLeft className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="text"
-                value={imageAltInput}
-                onChange={(e) => setImageAltInput(e.target.value)}
-                placeholder="Caption / Alt text (optional)"
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
-              />
-            </div>
-
-            {drivePreviewUrl && drivePreviewStatus !== 'error' && (
-              <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 space-y-1.5">
-                {drivePreviewStatus === 'loading' && (
-                  <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-500">
-                    <span className="w-4 h-4 rounded-full border-2 border-slate-300 border-t-slate-800 animate-spin" />
-                    <span>Processing Google Drive link &amp; loading preview...</span>
-                  </div>
-                )}
-                <img
-                  src={drivePreviewUrl}
-                  alt={imageAltInput || 'Google Drive preview'}
-                  onLoad={() => setDrivePreviewStatus('loaded')}
-                  onError={handleDriveImageError}
-                  className={`w-full max-h-44 object-contain rounded-lg ${
-                    drivePreviewStatus === 'loaded' ? 'block' : 'hidden'
-                  }`}
-                />
-                {drivePreviewStatus === 'loaded' && (
-                  <p className="text-[11px] text-emerald-700 font-medium px-1">
-                    Preview ready — click Insert Image to add it to your article
-                  </p>
-                )}
-              </div>
-            )}
-
-            {imageError && (
-              <p className="text-xs text-rose-600 font-medium">{imageError}</p>
-            )}
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => setImagePopupOpen(false)}
-              className="px-4 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={drivePreviewStatus !== 'loaded'}
-              onClick={handleInsertDriveImage}
-              className="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-colors disabled:opacity-40"
-            >
-              Insert Image
-            </button>
-          </div>
-        </div>
-      </div>
-    )}
+      )}
     </div>
   );
 };
 
-interface MarkdownSyncPluginProps {
+interface StateSyncPluginProps {
   value: string;
-  lastEmittedRef: React.MutableRefObject<string | null>;
+  editorStateJson?: string;
+  lastEmittedMarkdownRef: React.MutableRefObject<string | null>;
+  lastEmittedJsonRef: React.MutableRefObject<string | null>;
 }
 
-const MarkdownSyncPlugin: React.FC<MarkdownSyncPluginProps> = ({ value, lastEmittedRef }) => {
+const StateSyncPlugin: React.FC<StateSyncPluginProps> = ({
+  value,
+  editorStateJson,
+  lastEmittedMarkdownRef,
+  lastEmittedJsonRef,
+}) => {
   const [editor] = useLexicalComposerContext();
   const initializedRef = useRef(false);
 
   useEffect(() => {
-    // Skip re-importing if this exact value just came from OnChangePlugin
-    if (initializedRef.current && lastEmittedRef.current === value) {
+    if (
+      initializedRef.current &&
+      lastEmittedMarkdownRef.current === value &&
+      (!editorStateJson || lastEmittedJsonRef.current === editorStateJson)
+    ) {
       return;
     }
     initializedRef.current = true;
-    lastEmittedRef.current = value;
+    lastEmittedMarkdownRef.current = value;
+    if (editorStateJson) {
+      lastEmittedJsonRef.current = editorStateJson;
+      try {
+        const parsed = editor.parseEditorState(editorStateJson);
+        editor.setEditorState(parsed);
+        return;
+      } catch {
+        // Fallback to Markdown if JSON fails to parse
+      }
+    }
 
     editor.update(() => {
       $convertFromMarkdownString(value || '', EDITOR_TRANSFORMERS);
     });
-  }, [editor, value, lastEmittedRef]);
+  }, [editor, value, editorStateJson, lastEmittedMarkdownRef, lastEmittedJsonRef]);
 
   return null;
 };
 
 export const LexicalEditor: React.FC<LexicalEditorProps> = ({
   value,
+  editorStateJson,
   onChange,
+  onEditorStateChange,
   placeholder = 'Write your story here... Use # for headings, > for quotes, or the toolbar above.',
 }) => {
-  const lastEmittedRef = useRef<string | null>(null);
+  const lastEmittedMarkdownRef = useRef<string | null>(null);
+  const lastEmittedJsonRef = useRef<string | null>(null);
 
   const initialConfig = {
     namespace: 'JournalLexicalEditor',
@@ -914,25 +1319,20 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
     onError: (error: Error) => {
       console.error('Lexical editor error:', error);
     },
-    nodes: [
-      HeadingNode,
-      QuoteNode,
-      ListNode,
-      ListItemNode,
-      CodeNode,
-      CodeHighlightNode,
-      LinkNode,
-      AutoLinkNode,
-      ImageNode,
-    ],
+    nodes: LEXICAL_NODES,
   };
 
   const handleEditorChange = (editorState: EditorState) => {
     editorState.read(() => {
       const markdown = $convertToMarkdownString(EDITOR_TRANSFORMERS);
-      lastEmittedRef.current = markdown;
+      lastEmittedMarkdownRef.current = markdown;
       onChange(markdown);
     });
+    if (onEditorStateChange) {
+      const json = JSON.stringify(editorState.toJSON());
+      lastEmittedJsonRef.current = json;
+      onEditorStateChange(json);
+    }
   };
 
   return (
@@ -956,9 +1356,65 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
           <LinkPlugin validateUrl={isSafeLinkUrl} />
           <MarkdownShortcutPlugin transformers={EDITOR_TRANSFORMERS} />
           <OnChangePlugin onChange={handleEditorChange} ignoreSelectionChange />
-          <MarkdownSyncPlugin value={value} lastEmittedRef={lastEmittedRef} />
+          <StateSyncPlugin
+            value={value}
+            editorStateJson={editorStateJson}
+            lastEmittedMarkdownRef={lastEmittedMarkdownRef}
+            lastEmittedJsonRef={lastEmittedJsonRef}
+          />
         </div>
       </LexicalComposer>
     </div>
+  );
+};
+
+interface LexicalContentRendererProps {
+  content: string;
+  editorStateJson?: string;
+}
+
+const ReadOnlySyncPlugin: React.FC<LexicalContentRendererProps> = ({ content, editorStateJson }) => {
+  const [editor] = useLexicalComposerContext();
+  useEffect(() => {
+    if (editorStateJson) {
+      try {
+        const parsed = editor.parseEditorState(editorStateJson);
+        editor.setEditorState(parsed);
+        return;
+      } catch {
+        // Fall back to Markdown
+      }
+    }
+    editor.update(() => {
+      $convertFromMarkdownString(content || '', EDITOR_TRANSFORMERS);
+    });
+  }, [editor, content, editorStateJson]);
+  return null;
+};
+
+export const LexicalContentRenderer: React.FC<LexicalContentRendererProps> = ({
+  content,
+  editorStateJson,
+}) => {
+  const initialConfig = {
+    namespace: 'JournalLexicalReader',
+    editable: false,
+    theme: editorTheme,
+    onError: (error: Error) => {
+      console.error('Lexical reader error:', error);
+    },
+    nodes: LEXICAL_NODES,
+  };
+
+  return (
+    <LexicalComposer initialConfig={initialConfig}>
+      <RichTextPlugin
+        contentEditable={<ContentEditable className="focus:outline-none text-base sm:text-lg leading-relaxed text-slate-800" />}
+        placeholder={null}
+        ErrorBoundary={LexicalErrorBoundary}
+      />
+      <LinkPlugin validateUrl={isSafeLinkUrl} />
+      <ReadOnlySyncPlugin content={content} editorStateJson={editorStateJson} />
+    </LexicalComposer>
   );
 };
