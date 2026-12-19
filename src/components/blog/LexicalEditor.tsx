@@ -1591,21 +1591,6 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
     return () => clearTempHighlights();
   }, [clearTempHighlights]);
 
-  useEffect(() => {
-    if (!findReplaceOpen) return;
-    const handlePointerDown = (e: PointerEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target?.closest('[data-find-replace-toggle="true"]')) return;
-      if (findReplaceBoxRef.current && !findReplaceBoxRef.current.contains(target)) {
-        closeFindReplace();
-      }
-    };
-    document.addEventListener('pointerdown', handlePointerDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-    };
-  }, [findReplaceOpen, closeFindReplace]);
-
   const matchCount = (() => {
     const q = findQuery;
     if (!q) return 0;
