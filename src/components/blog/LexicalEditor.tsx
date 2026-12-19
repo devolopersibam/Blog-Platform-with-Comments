@@ -38,7 +38,9 @@ import {
   AlignLeft,
   Bold,
   Code,
+  ExternalLink,
   FileCode,
+  Globe,
   Heading1,
   Heading2,
   Heading3,
@@ -47,6 +49,7 @@ import {
   Link2,
   List,
   ListOrdered,
+  Mail,
   Pilcrow,
   Quote,
   Redo2,
@@ -121,6 +124,27 @@ const ToolbarPlugin: React.FC = () => {
   const [imageError, setImageError] = useState<string | null>(null);
 
   const parsedDrivePreview = parseGoogleDriveImageUrl(driveLinkInput);
+
+  const parsedLinkPreview = (() => {
+    const trimmed = linkUrl.trim();
+    if (!trimmed || !isSafeLinkUrl(trimmed)) return null;
+    try {
+      const parsed = new URL(trimmed);
+      const isMailto = parsed.protocol === 'mailto:';
+      const domain = isMailto ? parsed.pathname : parsed.hostname;
+      return {
+        href: parsed.href,
+        isMailto,
+        domain,
+        displayTitle: linkText.trim() || (isMailto ? parsed.pathname : `${parsed.hostname}${parsed.pathname === '/' ? '' : parsed.pathname}`),
+        faviconUrl: !isMailto && parsed.hostname
+          ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(parsed.hostname)}&sz=64`
+          : null,
+      };
+    } catch {
+      return null;
+    }
+  })();
 
   const updateToolbar = useCallback(() => {
     const selection = $getSelection();
@@ -599,6 +623,46 @@ const ToolbarPlugin: React.FC = () => {
                 className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
               />
             </div>
+
+            {parsedLinkPreview && (
+              <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/90">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center shrink-0 overflow-hidden">
+                    {parsedLinkPreview.isMailto ? (
+                      <Mail className="w-4 h-4 text-slate-600" />
+                    ) : parsedLinkPreview.faviconUrl ? (
+                      <img
+                        src={parsedLinkPreview.faviconUrl}
+                        alt=""
+                        className="w-4 h-4 object-contain"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <Globe className="w-4 h-4 text-slate-500" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-slate-900 truncate">
+                      {parsedLinkPreview.displayTitle}
+                    </p>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {parsedLinkPreview.domain} • {parsedLinkPreview.href}
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href={parsedLinkPreview.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-1.5 text-slate-400 hover:text-slate-800 rounded-lg hover:bg-slate-200/60 transition-colors shrink-0"
+                  title="Open link in new tab"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            )}
 
             {linkError && (
               <p className="text-xs text-rose-600 font-medium">{linkError}</p>
