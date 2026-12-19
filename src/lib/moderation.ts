@@ -55,3 +55,13 @@ export const normalizeLinkedInUrl = (rawUrl: string): string => {
   }
   return parsed.toString();
 };
+
+export const getSafeLinkedInUrl = (rawUrl?: string): string | null => {
+  if (!rawUrl) return null;
+  try {
+    const normalized = normalizeLinkedInUrl(rawUrl);
+    return normalized || null;
+  } catch {
+    return null;
+  }
+};

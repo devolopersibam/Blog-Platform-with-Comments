@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Security Audit & Hardening (`vibe-security-audit` & `pentagi-security-audit`)**:
+  - Added `getSafeLinkedInUrl()` in `src/lib/moderation.ts` and guarded `linkedin_url` rendering in `PostDetailPage.tsx` and `AuthorProfilePage.tsx` against `javascript:` / non-LinkedIn URL injection, backed by `linkedin_url` regex validation in `firestore.rules`.
+  - Added HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) in `vercel.json`.
 - **Site-Wide Custom UI Hover Tooltips (`[data-tooltip]`)**:
   - Replaced all remaining native browser `title="..."` hover captions across `AdminPanelPage.tsx`, `CreateEditPostPage.tsx`, `DashboardPage.tsx`, `ProfilePage.tsx`, `LexicalEditor.tsx`, `LexicalImageNode.tsx`, `PostCard.tsx`, and `CommentSection.tsx` with `[data-tooltip]` UI tooltips + `aria-label`, and gated `:hover` tooltips to `@media (hover: hover) and (pointer: fine)` in `src/index.css`.
 - **Updated Contact & Help Email**:

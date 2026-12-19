@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { BlogPost, ReportTargetType } from '../types';
 import { postService } from '../services/postService';
 import { adminService } from '../services/adminService';
-import { getReapplyCooldown } from '../lib/moderation';
+import { getReapplyCooldown, getSafeLinkedInUrl } from '../lib/moderation';
 import { useAuth } from '../context/AuthContext';
 import { CommentSection } from '../components/comments/CommentSection';
 import { LexicalContentRenderer, stripMarkdownToPlainText } from '../components/blog/LexicalEditor';
@@ -515,18 +515,22 @@ export const PostDetailPage: React.FC = () => {
               >
                 {post.author?.display_name || 'Journal Author'}
               </Link>
-              {post.author?.linkedin_url && (
-                <a
-                  href={post.author.linkedin_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-full transition-colors"
-                >
-                  <Briefcase className="w-3 h-3" />
-                  <span>LinkedIn</span>
-                  <ArrowUpRight className="w-3 h-3" />
-                </a>
-              )}
+              {(() => {
+                const safeLinkedin = getSafeLinkedInUrl(post.author?.linkedin_url);
+                if (!safeLinkedin) return null;
+                return (
+                  <a
+                    href={safeLinkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-full transition-colors"
+                  >
+                    <Briefcase className="w-3 h-3" />
+                    <span>LinkedIn</span>
+                    <ArrowUpRight className="w-3 h-3" />
+                  </a>
+                );
+              })()}
             </div>
             <p className="text-xs text-slate-500 line-clamp-1 max-w-[220px] sm:max-w-sm">
               {post.author?.bio || 'Technical Writer & Contributor'}

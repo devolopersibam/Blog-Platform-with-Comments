@@ -39,6 +39,11 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && request.auth.uid == userId
         && (
+          !('linkedin_url' in request.resource.data)
+          || request.resource.data.linkedin_url == ''
+          || (request.resource.data.linkedin_url is string && request.resource.data.linkedin_url.matches('^https://([a-zA-Z0-9-]+\\.)?linkedin\\.com/.+$'))
+        )
+        && (
           !('role' in request.resource.data)
           || request.resource.data.role == 'author'
           || request.auth.token.email == 'sibambijali@gmail.com'
@@ -50,6 +55,11 @@ service cloud.firestore {
           && (!('role' in request.resource.data) || request.resource.data.role == resource.data.get('role', 'author') || request.auth.token.email == 'sibambijali@gmail.com')
           && (!('blocked' in request.resource.data) || request.resource.data.blocked == resource.data.get('blocked', false))
           && (!('comment_blocked' in request.resource.data) || request.resource.data.comment_blocked == resource.data.get('comment_blocked', false))
+          && (
+            !('linkedin_url' in request.resource.data)
+            || request.resource.data.linkedin_url == ''
+            || (request.resource.data.linkedin_url is string && request.resource.data.linkedin_url.matches('^https://([a-zA-Z0-9-]+\\.)?linkedin\\.com/.+$'))
+          )
         )
       );
       allow delete: if isAdmin();

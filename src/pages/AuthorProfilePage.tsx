@@ -9,6 +9,7 @@ import { ReportModal } from '../components/common/ReportModal';
 import { Toast } from '../components/common/Toast';
 import { AvatarImg } from '../components/common/AvatarImg';
 import { useAuth } from '../context/AuthContext';
+import { getSafeLinkedInUrl } from '../lib/moderation';
 
 export const AuthorProfilePage: React.FC = () => {
   const { authorId } = useParams<{ authorId: string }>();
@@ -138,18 +139,22 @@ export const AuthorProfilePage: React.FC = () => {
                 <BookOpen className="w-3.5 h-3.5" />
                 {posts.length} {posts.length === 1 ? 'Published Article' : 'Published Articles'}
               </span>
-              {author.linkedin_url && (
-                <a
-                  href={author.linkedin_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-full transition-colors"
-                >
-                  <Briefcase className="w-3.5 h-3.5" />
-                  <span>LinkedIn Profile</span>
-                  <ArrowUpRight className="w-3 h-3" />
-                </a>
-              )}
+              {(() => {
+                const safeLinkedin = getSafeLinkedInUrl(author.linkedin_url);
+                if (!safeLinkedin) return null;
+                return (
+                  <a
+                    href={safeLinkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-full transition-colors"
+                  >
+                    <Briefcase className="w-3.5 h-3.5" />
+                    <span>LinkedIn Profile</span>
+                    <ArrowUpRight className="w-3 h-3" />
+                  </a>
+                );
+              })()}
             </div>
           </div>
         </div>
