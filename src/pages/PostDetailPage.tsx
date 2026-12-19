@@ -21,7 +21,9 @@ import {
   Check,
   CheckCircle2,
   XCircle,
-  AlertTriangle
+  AlertTriangle,
+  Briefcase,
+  ArrowUpRight
 } from 'lucide-react';
 
 export const PostDetailPage: React.FC = () => {
@@ -433,24 +435,43 @@ export const PostDetailPage: React.FC = () => {
 
       {/* Author Card */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-6 sm:pb-8 mb-6 border-b border-slate-200/60">
-        <Link to={`/author/${post.author_id}`} className="flex items-center gap-3 group min-w-0">
-          <img
-            src={
-              post.author?.avatar_url ||
-              `https://api.dicebear.com/7.x/avataaars/svg?seed=${post.author_id}`
-            }
-            alt={post.author?.display_name || 'Author'}
-            className="w-11 h-11 rounded-full object-cover border border-slate-200 shadow-2xs shrink-0"
-          />
+        <div className="flex items-center gap-3 min-w-0">
+          <Link to={`/author/${post.author_id}`} className="shrink-0">
+            <img
+              src={
+                post.author?.avatar_url ||
+                `https://api.dicebear.com/7.x/avataaars/svg?seed=${post.author_id}`
+              }
+              alt={post.author?.display_name || 'Author'}
+              className="w-11 h-11 rounded-full object-cover border border-slate-200 shadow-2xs"
+            />
+          </Link>
           <div className="min-w-0">
-            <h4 className="text-sm font-semibold text-slate-900 truncate">
-              {post.author?.display_name || 'Journal Author'}
-            </h4>
-            <p className="text-xs text-slate-500 line-clamp-1 max-w-[200px] sm:max-w-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to={`/author/${post.author_id}`}
+                className="text-sm font-semibold text-slate-900 hover:text-slate-700 transition-colors truncate"
+              >
+                {post.author?.display_name || 'Journal Author'}
+              </Link>
+              {post.author?.linkedin_url && (
+                <a
+                  href={post.author.linkedin_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-full transition-colors"
+                >
+                  <Briefcase className="w-3 h-3" />
+                  <span>LinkedIn</span>
+                  <ArrowUpRight className="w-3 h-3" />
+                </a>
+              )}
+            </div>
+            <p className="text-xs text-slate-500 line-clamp-1 max-w-[220px] sm:max-w-sm">
               {post.author?.bio || 'Technical Writer & Contributor'}
             </p>
           </div>
-        </Link>
+        </div>
 
         <div className="flex items-center gap-2 shrink-0">
           {user && !isAuthor && (
@@ -527,7 +548,7 @@ export const PostDetailPage: React.FC = () => {
       </div>
 
       {/* Interactive Comment Section */}
-      <CommentSection postId={post.id} />
+      <CommentSection postId={post.id} postAuthorId={post.author_id} />
     </article>
   );
 };

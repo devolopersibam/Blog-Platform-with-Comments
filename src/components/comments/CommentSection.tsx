@@ -6,14 +6,15 @@ import { useAuth } from '../../context/AuthContext';
 import { Modal } from '../common/Modal';
 import { Toast } from '../common/Toast';
 import { ReportModal } from '../common/ReportModal';
-import { MessageSquare, Trash2, Send, Lock, ShieldAlert, Flag } from 'lucide-react';
+import { MessageSquare, Trash2, Send, Lock, ShieldAlert, Flag, Pin, PinOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface CommentSectionProps {
   postId: string;
+  postAuthorId?: string;
 }
 
-export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
+export const CommentSection: React.FC<CommentSectionProps> = ({ postId, postAuthorId }) => {
   const { user, profile, isAdmin } = useAuth();
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -98,6 +99,34 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
       }
     } catch (err: any) {
       setToastMessage(err.message || 'Failed to update comment');
+    }
+  };
+
+  const handleTogglePinComment = async (comment: Comment) => {
+    const nextPinned = !comment.pinned;
+    try {
+      await commentService.setCommentPinned(postId, comment.id, nextPinned);
+      setComments((prev) => {
+        const updated = prev.map((c) => {
+          if (c.id === comment.id) {
+            return { ...c, pinned: nextPinned, pinned_at: nextPinned ? new Date().toISOString() : '' };
+          }
+          if (nextPinned && c.pinned) {
+            return { ...c, pinned: false, pinned_at: '' };
+          }
+          return c;
+        });
+        updated.sort((a, b) => {
+          if (Boolean(a.pinned) !== Boolean(b.pinned)) {
+            return a.pinned ? -1 : 1;
+          }
+          return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+        });
+        return updated;
+      });
+      setToastMessage(nextPinned ? 'Comment pinned to top' : 'Comment unpinned');
+    } catch (err: any) {
+      setToastMessage(err.message || 'Failed to update pin status');
     }
   };
 
@@ -240,6 +269,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
           {comments.map(comment => {
             const isOwner = user?.id === comment.user_id;
             const canDelete = isOwner || isAdmin;
+            const canPin = Boolean(user && !comment.blocked && (user.id === postAuthorId || isAdmin));
             const formattedTime = new Date(comment.created_at).toLocaleDateString('en-US', {
               month: 'short',
               day: 'numeric',
@@ -250,7 +280,11 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
             return (
               <div
                 key={comment.id}
-                className="p-5 rounded-2xl bg-white border border-slate-200/60 shadow-2xs flex items-start justify-between gap-4 group"
+                className={`p-5 rounded-2xl border shadow-2xs flex items-start justify-between gap-4 group transition-colors ${
+                  comment.pinned
+                    ? 'bg-slate-50/90 border-slate-300/90'
+                    : 'bg-white border-slate-200/60'
+                }`}
               >
                 <div className="flex items-start gap-3">
                   <img
@@ -262,10 +296,16 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
                     className="w-8 h-8 rounded-full object-cover border border-slate-200 mt-0.5"
                   />
                   <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-xs font-bold text-slate-900">
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <span className="text-xs font-semibold text-slate-900">
                         {comment.user?.display_name || 'Community Member'}
                       </span>
+                      {comment.pinned && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-slate-900 text-white">
+                          <Pin className="w-2.5 h-2.5" />
+                          <span>Pinned by Author</span>
+                        </span>
+                      )}
                       <span className="text-[10px] text-slate-400">•</span>
                       <span className="text-[11px] text-slate-400">{formattedTime}</span>
                     </div>
@@ -284,8 +324,24 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
                   </div>
                 </div>
 
-                {(canDelete || isAdmin || (user && !isOwner)) && (
+                {(canPin || canDelete || isAdmin || (user && !isOwner)) && (
                   <div className="flex items-center gap-1 shrink-0">
+                    {canPin && (
+                      <button
+                        type="button"
+                        onClick={() => void handleTogglePinComment(comment)}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-full transition-colors ${
+                          comment.pinned
+                            ? 'bg-slate-900 text-white hover:bg-black'
+                            : 'text-slate-600 bg-slate-100 hover:bg-slate-200'
+                        }`}
+                        data-tooltip={comment.pinned ? 'Unpin comment' : 'Pin comment to top'}
+                        aria-label={comment.pinned ? 'Unpin comment' : 'Pin comment to top'}
+                      >
+                        {comment.pinned ? <PinOff className="w-3 h-3" /> : <Pin className="w-3 h-3" />}
+                        <span className="hidden sm:inline">{comment.pinned ? 'Unpin' : 'Pin'}</span>
+                      </button>
+                    )}
                     {user && !isOwner && (
                       <button
                         onClick={() => setReportCommentTarget(comment)}

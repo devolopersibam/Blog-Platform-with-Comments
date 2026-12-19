@@ -4,6 +4,7 @@ import {
   getDoc,
   getDocs,
   addDoc,
+  updateDoc,
   deleteDoc,
   query,
   where,
@@ -42,7 +43,12 @@ export const commentService = {
       const q = query(collection(db, 'comments'), where('post_id', '==', postId));
       const snapshot = await getDocs(q);
       const comments = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as Comment);
-      comments.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+      comments.sort((a, b) => {
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) {
+          return a.pinned ? -1 : 1;
+        }
+        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+      });
 
       const profilesMap = await fetchCommentProfiles(comments.map((c) => c.user_id));
       return comments.map((c) => ({
@@ -74,6 +80,33 @@ export const commentService = {
       id: docRef.id,
       user: userProfile,
     };
+  },
+
+  // Pin or unpin a comment on a post (post author or admin)
+  async setCommentPinned(postId: string, commentId: string, pinned: boolean): Promise<void> {
+    ensureDbReady();
+    const now = new Date().toISOString();
+    if (pinned) {
+      const q = query(collection(db!, 'comments'), where('post_id', '==', postId));
+      const snap = await getDocs(q);
+      const unpinOps = snap.docs
+        .filter((d) => d.id !== commentId && d.data().pinned === true)
+        .map((d) =>
+          updateDoc(doc(db!, 'comments', d.id), {
+            pinned: false,
+            pinned_at: '',
+            updated_at: now,
+          })
+        );
+      if (unpinOps.length > 0) {
+        await Promise.all(unpinOps);
+      }
+    }
+    await updateDoc(doc(db!, 'comments', commentId), {
+      pinned,
+      pinned_at: pinned ? now : '',
+      updated_at: now,
+    });
   },
 
   // Delete a comment

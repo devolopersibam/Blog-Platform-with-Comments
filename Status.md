@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Author Comment Pinning & Writer LinkedIn Profile Badge**:
+  - Added `pinned` / `pinned_at` on `Comment` (`src/types/index.ts`), `commentService.setCommentPinned()` (unpins prior pinned comment on the same post and sorts pinned comments first), `firestore.rules` author-only `comments` update rule (`pinned`, `pinned_at`, `updated_at`), and **Pin / Unpin** + **Pinned by Author** badge in `CommentSection.tsx`.
+  - Added `linkedin_url` on `Profile`, `normalizeLinkedInUrl()` in `src/lib/moderation.ts`, LinkedIn Profile URL input in `ProfilePage.tsx`, and pro **LinkedIn** profile badges in `AuthorProfilePage.tsx` and `PostDetailPage.tsx`.
 - **Contact Us & Support Page (`/contact`)**:
   - Created `src/pages/ContactPage.tsx` with direct contact email (`sibambijali@gmail.com` with Copy & Send Email actions), interactive email composer form, LinkedIn profile link (`https://www.linkedin.com/in/sibambijali/`), project credits (**Created by Sibam Developer** `https://github.com/devolopersibam`, **Managed by Editing Studio**), and bottom **Support Us** Razorpay section (`https://razorpay.me/@editingstudio`).
   - Wired `/contact` route in `App.tsx` and added **Contact Us** links in `Footer.tsx`.

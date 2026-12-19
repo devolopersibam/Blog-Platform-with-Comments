@@ -15,6 +15,7 @@ export interface Profile {
   display_name: string;
   avatar_url?: string;
   bio?: string;
+  linkedin_url?: string;
   role?: UserRole;
   blocked?: boolean;
   blocked_reason?: string;
@@ -74,6 +75,8 @@ export interface Comment {
   content: string;
   blocked?: boolean;
   blocked_reason?: string;
+  pinned?: boolean;
+  pinned_at?: string;
   created_at: string;
   updated_at?: string;
 }

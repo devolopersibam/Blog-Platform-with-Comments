@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Calendar, Flag } from 'lucide-react';
+import { ArrowLeft, BookOpen, Calendar, Flag, Briefcase, ArrowUpRight } from 'lucide-react';
 import { BlogPost, Profile } from '../types';
 import { authService } from '../services/authService';
 import { postService } from '../services/postService';
@@ -137,6 +137,18 @@ export const AuthorProfilePage: React.FC = () => {
                 <BookOpen className="w-3.5 h-3.5" />
                 {posts.length} {posts.length === 1 ? 'Published Article' : 'Published Articles'}
               </span>
+              {author.linkedin_url && (
+                <a
+                  href={author.linkedin_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-full transition-colors"
+                >
+                  <Briefcase className="w-3.5 h-3.5" />
+                  <span>LinkedIn Profile</span>
+                  <ArrowUpRight className="w-3 h-3" />
+                </a>
+              )}
             </div>
           </div>
         </div>

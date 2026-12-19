@@ -91,7 +91,13 @@ service cloud.firestore {
         && !isCommentBlocked()
         && request.resource.data.user_id == request.auth.uid
         && request.resource.data.get('blocked', false) == false;
-      allow update: if isAdmin();
+      allow update: if isAdmin()
+        || (
+          isSignedIn()
+          && !isUserBlocked()
+          && get(/databases/$(database)/documents/posts/$(resource.data.post_id)).data.author_id == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned', 'pinned_at', 'updated_at'])
+        );
       allow delete: if isSignedIn()
         && (resource.data.user_id == request.auth.uid || isAdmin());
     }

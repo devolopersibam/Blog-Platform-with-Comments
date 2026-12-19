@@ -5,7 +5,8 @@ import { Toast } from '../components/common/Toast';
 import { MediaPickerModal } from '../components/common/MediaPickerModal';
 import { ForgotPasswordModal } from '../components/common/ForgotPasswordModal';
 import { getAvatarUrl } from '../lib/media';
-import { Save, User, Camera, Mail, Image as ImageIcon, KeyRound, Lock } from 'lucide-react';
+import { normalizeLinkedInUrl } from '../lib/moderation';
+import { Save, User, Camera, Mail, Image as ImageIcon, KeyRound, Lock, Briefcase } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {
   const { user, profile, updateProfile } = useAuth();
@@ -13,6 +14,7 @@ export const ProfilePage: React.FC = () => {
   const [displayName, setDisplayName] = useState<string>('');
   const [avatarUrl, setAvatarUrl] = useState<string>('');
   const [bio, setBio] = useState<string>('');
+  const [linkedinUrl, setLinkedinUrl] = useState<string>('');
   const [saving, setSaving] = useState<boolean>(false);
   const [pickerOpen, setPickerOpen] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -29,6 +31,7 @@ export const ProfilePage: React.FC = () => {
       setDisplayName(profile.display_name || '');
       setAvatarUrl(profile.avatar_url || '');
       setBio(profile.bio || '');
+      setLinkedinUrl(profile.linkedin_url || '');
     }
   }, [profile]);
 
@@ -36,11 +39,14 @@ export const ProfilePage: React.FC = () => {
     e.preventDefault();
     setSaving(true);
     try {
+      const normalizedLinkedin = normalizeLinkedInUrl(linkedinUrl);
       await updateProfile({
         display_name: displayName,
         avatar_url: avatarUrl,
         bio,
+        linkedin_url: normalizedLinkedin,
       });
+      setLinkedinUrl(normalizedLinkedin);
       setToastMessage('Profile settings updated successfully');
     } catch (err: any) {
       setToastMessage(err.message || 'Failed to update profile');
@@ -187,6 +193,25 @@ export const ProfilePage: React.FC = () => {
               rows={3}
               className="w-full p-3 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 transition"
             />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">
+              LinkedIn Profile URL (Optional)
+            </label>
+            <div className="relative">
+              <Briefcase className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                type="url"
+                value={linkedinUrl}
+                onChange={e => setLinkedinUrl(e.target.value)}
+                placeholder="https://www.linkedin.com/in/your-handle"
+                className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition"
+              />
+            </div>
+            <p className="text-[11px] text-slate-400 mt-1">
+              Displayed as a professional LinkedIn badge in your author bio and articles.
+            </p>
           </div>
 
           <div>

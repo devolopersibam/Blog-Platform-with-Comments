@@ -35,3 +35,23 @@ export const getReapplyCooldown = (rejectedAt?: string): ReapplyCooldownState =>
     remainingLabel,
   };
 };
+
+export const normalizeLinkedInUrl = (rawUrl: string): string => {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  let parsed: URL;
+  try {
+    parsed = new URL(withProtocol);
+  } catch {
+    throw new Error('Please enter a valid LinkedIn profile URL (e.g. https://www.linkedin.com/in/username).');
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (parsed.protocol !== 'https:' || (host !== 'linkedin.com' && !host.endsWith('.linkedin.com'))) {
+    throw new Error('Only official linkedin.com profile links are allowed.');
+  }
+  if (!parsed.pathname || parsed.pathname === '/') {
+    throw new Error('Please include your full LinkedIn profile path (e.g. /in/username).');
+  }
+  return parsed.toString();
+};
