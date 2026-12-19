@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { OPEN_SOURCE_COVER_IMAGES, isSafeImageUrl } from '../lib/media';
+import { OPEN_SOURCE_COVER_IMAGES, isSafeImageUrl, normalizeTrustedImageUrl } from '../lib/media';
 import { postService, generateSlug } from '../services/postService';
 import { adminService } from '../services/adminService';
 import { BLOG_CATEGORIES, Category, ModerationStatus } from '../types';
@@ -239,9 +239,14 @@ export const CreateEditPostPage: React.FC = () => {
       return;
     }
 
-    if (coverImage.trim() && !isSafeImageUrl(coverImage)) {
-      setToastMessage('Please use a valid http:// or https:// cover image URL');
-      return;
+    let normalizedCover = coverImage.trim();
+    if (normalizedCover) {
+      const trusted = normalizeTrustedImageUrl(normalizedCover);
+      if (!trusted) {
+        setToastMessage('Cover image link must be from a trusted drive (Google, Microsoft, Apple, Jio, Zoho) or Unsplash/Picsum.');
+        return;
+      }
+      normalizedCover = trusted;
     }
 
     const reapplyCooldown = getReapplyCooldown(rejectedAt);
@@ -264,7 +269,7 @@ export const CreateEditPostPage: React.FC = () => {
           {
             title,
             category,
-            cover_image: coverImage || sampleCovers[0],
+            cover_image: normalizedCover || sampleCovers[0],
             excerpt,
             content,
             published: nextPublished,
@@ -292,7 +297,7 @@ export const CreateEditPostPage: React.FC = () => {
             author_id: user.id,
             title,
             category,
-            cover_image: coverImage || sampleCovers[0],
+            cover_image: normalizedCover || sampleCovers[0],
             excerpt,
             content,
             published: nextPublished,

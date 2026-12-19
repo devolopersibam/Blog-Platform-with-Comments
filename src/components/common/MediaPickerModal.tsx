@@ -6,7 +6,7 @@ import {
   OPEN_SOURCE_COVER_PRESETS,
   UnsplashImage,
   getAvatarUrl,
-  isSafeImageUrl,
+  normalizeTrustedImageUrl,
   searchUnsplashImages,
 } from '../../lib/media';
 
@@ -91,12 +91,13 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
     e.preventDefault();
     const trimmed = customUrl.trim();
     if (!trimmed) return;
-    if (!isSafeImageUrl(trimmed)) {
-      setError('Please enter a valid http:// or https:// image URL');
+    const normalized = normalizeTrustedImageUrl(trimmed);
+    if (!normalized) {
+      setError('Only trusted drive links (Google, Microsoft, Apple, Jio, Zoho) are allowed.');
       return;
     }
     setError(null);
-    onSelect(trimmed);
+    onSelect(normalized);
     onClose();
   };
 
@@ -406,15 +407,23 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
 
         {/* Paste Custom URL */}
         <form onSubmit={handleApplyUrl} className="pt-4 border-t border-slate-100 space-y-2">
-          <label className="block text-xs font-semibold uppercase text-slate-500">
-            Or Paste Image URL
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label className="block text-xs font-medium text-slate-600">
+              Or Paste Trusted Drive Image URL
+            </label>
+            <span className="text-[11px] text-slate-400">
+              Google, Microsoft, Apple, Jio, Zoho
+            </span>
+          </div>
           <div className="flex gap-2">
             <input
               type="url"
               value={customUrl}
-              onChange={(e) => setCustomUrl(e.target.value)}
-              placeholder="https://images.unsplash.com/..."
+              onChange={(e) => {
+                setCustomUrl(e.target.value);
+                if (error) setError(null);
+              }}
+              placeholder="https://drive.google.com/... or OneDrive / iCloud / Jio / Zoho"
               className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
             />
             <button

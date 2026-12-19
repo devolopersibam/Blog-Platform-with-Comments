@@ -151,6 +151,75 @@ export const parseGoogleDriveImageUrl = (
   };
 };
 
+const TRUSTED_DRIVE_HOST_PATTERNS: RegExp[] = [
+  // Google
+  /^drive\.google\.com$/,
+  /(^|\.)googleusercontent\.com$/,
+  /^photos\.google\.com$/,
+  /^photos\.app\.goo\.gl$/,
+  /^storage\.googleapis\.com$/,
+  // Microsoft
+  /^onedrive\.live\.com$/,
+  /^1drv\.ms$/,
+  /(^|\.)1drv\.com$/,
+  /(^|\.)sharepoint\.com$/,
+  // Apple
+  /(^|\.)icloud\.com$/,
+  /(^|\.)icloud-content\.com$/,
+  // Jio
+  /(^|\.)jiocloud\.com$/,
+  // Zoho
+  /(^|\.)zoho\.com$/,
+  /(^|\.)zoho\.in$/,
+  /(^|\.)zohopublic\.com$/,
+  /(^|\.)zohopublic\.in$/,
+  // Built-in platform media
+  /^images\.unsplash\.com$/,
+  /^picsum\.photos$/,
+  /^api\.dicebear\.com$/,
+];
+
+export const isTrustedDriveHost = (hostname: string): boolean => {
+  const host = hostname.toLowerCase();
+  return TRUSTED_DRIVE_HOST_PATTERNS.some((pattern) => pattern.test(host));
+};
+
+/**
+ * Validates that an image URL belongs to a trusted drive/media provider
+ * (Google, Microsoft, Apple, Jio, Zoho, or built-in Unsplash/Picsum/DiceBear),
+ * and converts Google Drive share links to direct preview URLs.
+ */
+export const normalizeTrustedImageUrl = (rawUrl: string): string | null => {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+    return trimmed;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return null;
+  }
+
+  if (!isTrustedDriveHost(parsed.hostname)) {
+    return null;
+  }
+
+  if (parsed.hostname.toLowerCase() === 'drive.google.com') {
+    const converted = parseGoogleDriveImageUrl(trimmed);
+    return converted ? converted.directUrl : null;
+  }
+
+  return parsed.href;
+};
+
 export const isSafeImageUrl = (url: string): boolean => {
   const trimmed = url.trim();
   if (!trimmed) return false;

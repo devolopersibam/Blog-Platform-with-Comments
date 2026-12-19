@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Trusted Drive Allowlist for Cover & Profile Picture Links**:
+  - Added `normalizeTrustedImageUrl()` and `isTrustedDriveHost()` in `src/lib/media.ts` restricting pasted image URLs to trusted providers (**Google, Microsoft, Apple, Jio, Zoho**, plus built-in Unsplash/Picsum/DiceBear), and auto-converting Google Drive share links.
+  - Enforced the allowlist in `MediaPickerModal.tsx` (for both Profile Picture and Cover Image URL fields) and `CreateEditPostPage.tsx` on submit.
 - **Lexical Google Drive Image Tool & Link UI Popup**:
   - Added `parseGoogleDriveImageUrl()` in `src/lib/media.ts` (strictly restricts to `drive.google.com` / `lh3.googleusercontent.com` and converts share links to direct `https://lh3.googleusercontent.com/d/<ID>` preview URLs).
   - Added `src/components/blog/LexicalImageNode.tsx` (`ImageNode` + `IMAGE_TRANSFORMER`) and the **Insert Google Drive Image** + **Insert/Edit Link** UI popups in `LexicalEditor.tsx`.
