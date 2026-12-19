@@ -34,33 +34,33 @@ export const HomePage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-16 pb-16">
+    <div className="space-y-12 sm:space-y-16 pb-12 sm:pb-16">
       {/* Editorial Hero Section */}
-      <section className="pt-12 pb-8 text-center max-w-4xl mx-auto px-4">
+      <section className="pt-8 sm:pt-12 pb-6 sm:pb-8 text-center max-w-4xl mx-auto px-4">
         <Reveal immediate delayMs={0}>
-          <h1 className="text-4xl sm:text-6xl font-semibold tracking-tight text-slate-900 leading-[1.1] mb-6">
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-slate-900 leading-[1.12] mb-5 sm:mb-6">
             Thoughtful perspectives on design, technology & software
           </h1>
         </Reveal>
 
         <Reveal immediate delayMs={60}>
-          <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed mb-8">
+          <p className="text-sm sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed mb-7 sm:mb-8">
             A calm publication for essays on human-computer interaction, typography, system architecture, and modern full-stack engineering.
           </p>
         </Reveal>
 
         <Reveal immediate delayMs={120}>
-          <div className="flex flex-wrap items-center justify-center gap-3.5">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-3.5 max-w-sm sm:max-w-none mx-auto">
             <Link
               to="/blog"
-              className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-white bg-slate-900 hover:bg-black rounded-full transition-[background-color,box-shadow,transform] duration-150 shadow-sm active:scale-[0.98]"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-medium text-white bg-slate-900 hover:bg-black rounded-full transition-[background-color,box-shadow,transform] duration-150 shadow-sm active:scale-[0.98]"
             >
               <Compass className="w-4 h-4" />
               <span>Explore Articles</span>
             </Link>
             <Link
               to="/register"
-              className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200/80 rounded-full transition-[background-color,border-color,transform] duration-150 shadow-2xs active:scale-[0.98]"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200/80 rounded-full transition-[background-color,border-color,transform] duration-150 shadow-2xs active:scale-[0.98]"
             >
               <span>Start Writing</span>
               <ArrowRight className="w-4 h-4" />
@@ -160,9 +160,9 @@ export const HomePage: React.FC = () => {
       {/* Topics Banner */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal>
-          <div className="rounded-2xl shadow-sm border border-slate-800 p-8 sm:p-12 bg-slate-900 text-white relative overflow-hidden">
+          <div className="rounded-2xl shadow-sm border border-slate-800 p-6 sm:p-12 bg-slate-900 text-white relative overflow-hidden">
             <div className="relative z-10 max-w-xl">
-              <h3 className="text-2xl font-semibold tracking-tight mb-3">
+              <h3 className="text-xl sm:text-2xl font-semibold tracking-tight mb-3">
                 Curated Reading Collections
               </h3>
               <p className="text-xs text-slate-300 leading-relaxed mb-6">
@@ -173,7 +173,7 @@ export const HomePage: React.FC = () => {
                   <Link
                     key={cat}
                     to={`/blog?category=${cat}`}
-                    className="px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-[background-color,transform] duration-150 active:scale-[0.98]"
+                    className="px-3.5 py-2 rounded-full text-xs font-medium bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-[background-color,transform] duration-150 active:scale-[0.98]"
                   >
                     {cat}
                   </Link>

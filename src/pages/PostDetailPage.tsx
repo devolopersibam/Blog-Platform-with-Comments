@@ -432,27 +432,27 @@ export const PostDetailPage: React.FC = () => {
       </h1>
 
       {/* Author Card */}
-      <div className="flex items-center justify-between pb-8 mb-6 border-b border-slate-200/60">
-        <Link to={`/author/${post.author_id}`} className="flex items-center gap-3 group">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-6 sm:pb-8 mb-6 border-b border-slate-200/60">
+        <Link to={`/author/${post.author_id}`} className="flex items-center gap-3 group min-w-0">
           <img
             src={
               post.author?.avatar_url ||
               `https://api.dicebear.com/7.x/avataaars/svg?seed=${post.author_id}`
             }
             alt={post.author?.display_name || 'Author'}
-            className="w-11 h-11 rounded-full object-cover border border-slate-200 shadow-2xs"
+            className="w-11 h-11 rounded-full object-cover border border-slate-200 shadow-2xs shrink-0"
           />
-          <div>
-            <h4 className="text-sm font-bold text-slate-900">
+          <div className="min-w-0">
+            <h4 className="text-sm font-semibold text-slate-900 truncate">
               {post.author?.display_name || 'Journal Author'}
             </h4>
-            <p className="text-xs text-slate-500 line-clamp-1 max-w-sm">
+            <p className="text-xs text-slate-500 line-clamp-1 max-w-[200px] sm:max-w-sm">
               {post.author?.bio || 'Technical Writer & Contributor'}
             </p>
           </div>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {user && !isAuthor && (
             <button
               onClick={() =>
@@ -462,8 +462,9 @@ export const PostDetailPage: React.FC = () => {
                   label: post.author?.display_name || 'Journal Author',
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200/80 rounded-full hover:text-rose-600 hover:border-rose-200 transition shadow-2xs"
-              title="Report Publisher"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-200/80 rounded-full hover:text-rose-600 hover:border-rose-200 transition-[color,border-color,transform] duration-150 active:scale-[0.98] shadow-2xs"
+              data-tooltip="Report Publisher"
+              aria-label="Report Publisher"
             >
               <Flag className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Report Publisher</span>
@@ -478,8 +479,9 @@ export const PostDetailPage: React.FC = () => {
                   label: post.title,
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200/80 rounded-full hover:text-rose-600 hover:border-rose-200 transition shadow-2xs"
-              title="Report Article"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-200/80 rounded-full hover:text-rose-600 hover:border-rose-200 transition-[color,border-color,transform] duration-150 active:scale-[0.98] shadow-2xs"
+              data-tooltip="Report Article"
+              aria-label="Report Article"
             >
               <Flag className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Report Article</span>
@@ -487,8 +489,9 @@ export const PostDetailPage: React.FC = () => {
           )}
           <button
             onClick={handleShare}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200/80 rounded-full hover:bg-slate-50 transition shadow-2xs"
-            title="Share Article Link"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200/80 rounded-full hover:bg-slate-50 transition-[background-color,transform] duration-150 active:scale-[0.98] shadow-2xs"
+            data-tooltip="Share Article Link"
+            aria-label="Share Article Link"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
             <span>{copied ? 'Copied' : 'Share'}</span>

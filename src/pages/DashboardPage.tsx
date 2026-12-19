@@ -126,10 +126,10 @@ export const DashboardPage: React.FC = () => {
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
               Author Studio
             </h1>
-            <p className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+            <p className="text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
               <span>{profile?.display_name || 'Creator'}</span>
-              <span>•</span>
-              <span>{user?.email}</span>
+              <span className="hidden sm:inline">•</span>
+              <span className="truncate max-w-[200px] sm:max-w-none">{user?.email}</span>
               <span
                 className={`px-2 py-0.5 text-[11px] font-medium rounded-full border ${
                   isAdmin
@@ -145,7 +145,7 @@ export const DashboardPage: React.FC = () => {
 
         <Link
           to="/create-post"
-          className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition shadow-sm hover:shadow-md"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-[background-color,box-shadow,transform] duration-150 shadow-sm active:scale-[0.98]"
         >
           <Plus className="w-4 h-4" />
           <span>Write New Article</span>
@@ -176,53 +176,53 @@ export const DashboardPage: React.FC = () => {
       )}
 
       {/* Stats Widgets Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        <div className="apple-card p-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+        <div className="apple-card p-4 sm:p-6">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-medium">Total Articles</span>
             <FileText className="w-4 h-4 text-slate-400" />
           </div>
-          <p className="text-3xl font-semibold tabular-nums text-slate-900">
+          <p className="text-2xl sm:text-3xl font-semibold tabular-nums text-slate-900">
             {stats?.totalPosts ?? 0}
           </p>
         </div>
 
-        <div className="apple-card p-6">
+        <div className="apple-card p-4 sm:p-6">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-medium">Published</span>
             <CheckCircle className="w-4 h-4 text-emerald-500" />
           </div>
-          <p className="text-3xl font-semibold tabular-nums text-slate-900">
+          <p className="text-2xl sm:text-3xl font-semibold tabular-nums text-slate-900">
             {stats?.publishedPosts ?? 0}
           </p>
         </div>
 
-        <div className="apple-card p-6">
+        <div className="apple-card p-4 sm:p-6">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-medium">Drafts</span>
             <Clock className="w-4 h-4 text-amber-500" />
           </div>
-          <p className="text-3xl font-semibold tabular-nums text-slate-900">
+          <p className="text-2xl sm:text-3xl font-semibold tabular-nums text-slate-900">
             {stats?.draftPosts ?? 0}
           </p>
         </div>
 
-        <div className="apple-card p-6">
+        <div className="apple-card p-4 sm:p-6">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-medium">Comments</span>
             <MessageSquare className="w-4 h-4 text-sky-500" />
           </div>
-          <p className="text-3xl font-semibold tabular-nums text-slate-900">
+          <p className="text-2xl sm:text-3xl font-semibold tabular-nums text-slate-900">
             {stats?.totalComments ?? 0}
           </p>
         </div>
       </div>
 
       {/* Posts Table / List */}
-      <div className="apple-card p-6 space-y-6">
+      <div className="apple-card p-4 sm:p-6 space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <h3 className="text-lg font-bold text-slate-900">
+            <h3 className="text-lg font-semibold text-slate-900">
               {isAdmin && scope === 'all' ? 'All Platform Articles' : 'My Articles'}
             </h3>
             <p className="text-xs text-slate-500">

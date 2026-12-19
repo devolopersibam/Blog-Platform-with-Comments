@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Mobile View UI Animation & Unslop Polish**:
+  - Updated mobile navigation drawer (`Navbar.tsx`) with active route highlighting, `Profile Settings` link, `44px`-friendly tap targets, `aria-expanded`, and tactile press feedback.
+  - Refined mobile layouts and motion in `HomePage.tsx` (stacked full-width CTAs, responsive `text-3xl` hero, `p-6` topics banner), `BlogListPage.tsx` (edge-to-edge horizontal category pill scroll, aligned sort/search controls), `DashboardPage.tsx` (email wrapping, compact 2-col mobile stat cards), and `PostDetailPage.tsx` (wrapping author header + `data-tooltip` action pills).
 - **UI Animation & Unslop System-Wide Polish**:
   - Created `src/components/common/MotionPrimitives.tsx` (`Reveal` with `IntersectionObserver` + `PageTransition` keyed by `location.pathname`) and unified editorial motion tokens/keyframes in `src/index.css` (`--ease-editorial`, `--ease-exit`, `@media (hover: hover) and (pointer: fine)`, and `@media (prefers-reduced-motion: reduce)`).
   - Upgraded `HomePage.tsx` with staggered hero entrances, live essay/topic counts (`tabular-nums`), scroll-triggered reveals, a 3-pillar **Built for focused reading and writing** section, and tactile topic pills.
