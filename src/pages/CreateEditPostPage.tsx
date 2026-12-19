@@ -380,7 +380,23 @@ export const CreateEditPostPage: React.FC = () => {
       />
 
       {/* Header */}
-      <div className="flex items-center justify-between mb-8 pb-4 border-b border-slate-200/60">
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-4 sm:px-6 py-4 mb-8 shadow-2xs">
+        {coverImage && coverImage !== sampleCovers[0] && (
+          <>
+            <img
+              src={coverImage}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-35 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-white/70 backdrop-blur-sm"
+            />
+          </>
+        )}
+
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
             to="/dashboard"
@@ -447,6 +463,7 @@ export const CreateEditPostPage: React.FC = () => {
             <span>Preview</span>
           </button>
           </div>
+        </div>
         </div>
       </div>
 
