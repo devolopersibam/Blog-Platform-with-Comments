@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Animated Card & Article Layout Guide**:
+  - Added a collapsible **Card & Article Layout Guide** in `CreateEditPostPage.tsx` with a circular hide/unhide button (`w-9 h-9 rounded-full`) and smooth `grid-rows` / `opacity` transition mapping `Category`, `Cover Image`, `Article Title`, `Short Excerpt`, and `Article Body` to Explore cards and the article view.
 - **Full Rich-Text Editor Toolbar, Google Fonts & Policy Disclosure**:
   - Loaded **Google Fonts** (`Inter`, `Roboto`, `Open Sans`, `Lora`, `Merriweather`, `Playfair Display`, `JetBrains Mono`) in `index.html`.
   - Expanded `LexicalEditor.tsx` with Word-style font & formatting tools (Google Font selector, font size dropdown + `A^`/`Av` steppers, `Aa` text case converter, clear formatting, subscript, superscript, text color & highlight color pickers, text alignment) plus read-only `LexicalContentRenderer` using `BlogPost.editor_state`.

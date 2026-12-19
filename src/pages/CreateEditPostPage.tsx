@@ -10,7 +10,7 @@ import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
 import { MediaPickerModal } from '../components/common/MediaPickerModal';
 import { LexicalEditor, LexicalContentRenderer } from '../components/blog/LexicalEditor';
-import { ArrowLeft, Save, Eye, PenSquare, Image as ImageIcon, Trash2, AlertTriangle, Clock } from 'lucide-react';
+import { ArrowLeft, Save, Eye, EyeOff, PenSquare, Image as ImageIcon, Trash2, AlertTriangle, Clock, LayoutTemplate } from 'lucide-react';
 
 export const CreateEditPostPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -32,6 +32,7 @@ export const CreateEditPostPage: React.FC = () => {
   const [rejectedAt, setRejectedAt] = useState<string>('');
 
   const [activeTab, setActiveTab] = useState<'write' | 'preview'>('write');
+  const [guideOpen, setGuideOpen] = useState<boolean>(true);
   const [coverPickerOpen, setCoverPickerOpen] = useState<boolean>(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -472,6 +473,96 @@ export const CreateEditPostPage: React.FC = () => {
           )}
         </div>
       )}
+
+      {/* Collapsible Template Placement Guide */}
+      <div className="mb-6 rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+              <LayoutTemplate className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Card &amp; Article Layout Guide
+              </h2>
+              <p className="text-xs text-slate-500">
+                See where each field appears on Explore cards and the full article page
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setGuideOpen((prev) => !prev)}
+            aria-expanded={guideOpen}
+            aria-label={guideOpen ? 'Hide layout guide' : 'Show layout guide'}
+            title={guideOpen ? 'Hide layout guide' : 'Show layout guide'}
+            className="w-9 h-9 rounded-full border border-slate-200/90 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 shrink-0 motion-reduce:transition-none"
+          >
+            {guideOpen ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          </button>
+        </div>
+
+        <div
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            guideOpen ? 'grid-rows-[1fr] opacity-100 mt-4 pt-4 border-t border-slate-100' : 'grid-rows-[0fr] opacity-0'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+              {/* Live Mini Explore Card Template */}
+              <div className="md:col-span-5 rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-xs">
+                <div className="relative h-28 bg-slate-100">
+                  <img
+                    src={coverImage || sampleCovers[0]}
+                    alt="Template cover preview"
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 text-[10px] font-semibold text-slate-900 shadow-2xs">
+                    1. {category}
+                  </span>
+                  <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-slate-900/75 text-[10px] font-medium text-white">
+                    2. Cover Image
+                  </span>
+                </div>
+                <div className="p-3.5 space-y-1.5">
+                  <p className="text-[10px] text-slate-400">Date • Read time</p>
+                  <p className="text-sm font-semibold text-slate-900 line-clamp-2">
+                    3. {title.trim() || 'Article Title appears here'}
+                  </p>
+                  <p className="text-xs text-slate-600 line-clamp-2 rounded-lg bg-amber-50/70 border border-amber-200/60 px-2 py-1">
+                    4. {excerpt.trim() || 'Short Excerpt text appears here on Explore before opening the post.'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Field Mapping Legend */}
+              <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <p className="font-semibold text-slate-900">1. Category</p>
+                  <p className="text-slate-500 mt-0.5">Shown as the top-left badge on Explore &amp; filter pills.</p>
+                </div>
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <p className="font-semibold text-slate-900">2. Cover Image</p>
+                  <p className="text-slate-500 mt-0.5">Shown on the Explore card, link previews, &amp; article top.</p>
+                </div>
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <p className="font-semibold text-slate-900">3. Article Title</p>
+                  <p className="text-slate-500 mt-0.5">Main headline on Explore cards &amp; the article header.</p>
+                </div>
+                <div className="p-2.5 rounded-xl bg-amber-50/60 border border-amber-200/70">
+                  <p className="font-semibold text-slate-900">4. Short Excerpt</p>
+                  <p className="text-slate-600 mt-0.5">Summary shown on Explore cards while the post is not opened.</p>
+                </div>
+                <div className="sm:col-span-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <p className="font-semibold text-slate-900">5. Article Body (Lexical Editor)</p>
+                  <p className="text-slate-500 mt-0.5">Full story, Google Fonts, colors, links &amp; Google Drive images — visible after opening the article.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {activeTab === 'write' ? (
         <form onSubmit={handleSubmit} className="space-y-6">
