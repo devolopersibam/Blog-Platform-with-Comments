@@ -124,6 +124,9 @@ const ToolbarPlugin: React.FC = () => {
   const [imageError, setImageError] = useState<string | null>(null);
 
   const parsedDrivePreview = parseGoogleDriveImageUrl(driveLinkInput);
+  const [drivePreviewUrl, setDrivePreviewUrl] = useState<string>('');
+  const [drivePreviewStatus, setDrivePreviewStatus] = useState<'idle' | 'loading' | 'loaded' | 'error'>('idle');
+  const [driveFallbackIndex, setDriveFallbackIndex] = useState<number>(0);
 
   const parsedLinkPreview = (() => {
     const trimmed = linkUrl.trim();
@@ -371,13 +374,62 @@ const ToolbarPlugin: React.FC = () => {
     setDriveLinkInput('');
     setImageAltInput('');
     setImageError(null);
+    setDrivePreviewUrl('');
+    setDrivePreviewStatus('idle');
+    setDriveFallbackIndex(0);
     setImagePopupOpen(true);
   };
 
-  const handleInsertDriveImage = () => {
-    const parsed = parseGoogleDriveImageUrl(driveLinkInput);
+  const handleDriveLinkChange = (val: string) => {
+    setDriveLinkInput(val);
+    setImageError(null);
+    const trimmed = val.trim();
+    if (!trimmed) {
+      setDrivePreviewUrl('');
+      setDrivePreviewStatus('idle');
+      setDriveFallbackIndex(0);
+      return;
+    }
+    const parsed = parseGoogleDriveImageUrl(trimmed);
     if (!parsed) {
+      setDrivePreviewUrl('');
+      setDrivePreviewStatus('error');
       setImageError('Only Google Drive image links (drive.google.com) are allowed.');
+      return;
+    }
+    setDriveFallbackIndex(0);
+    setDrivePreviewUrl(parsed.directUrl);
+    setDrivePreviewStatus('loading');
+  };
+
+  const handleDriveImageError = () => {
+    if (!parsedDrivePreview) {
+      setDrivePreviewStatus('error');
+      return;
+    }
+    const fallbacks = [
+      `https://lh3.googleusercontent.com/d/${parsedDrivePreview.fileId}`,
+      `https://drive.google.com/thumbnail?id=${parsedDrivePreview.fileId}&sz=w1600`,
+      `https://drive.google.com/uc?export=view&id=${parsedDrivePreview.fileId}`,
+    ];
+    const nextIdx = driveFallbackIndex + 1;
+    if (nextIdx < fallbacks.length) {
+      setDriveFallbackIndex(nextIdx);
+      setDrivePreviewUrl(fallbacks[nextIdx]);
+      setDrivePreviewStatus('loading');
+    } else {
+      setDrivePreviewStatus('error');
+      setImageError('Could not load preview. Make sure the Google Drive file is shared as "Anyone with the link".');
+    }
+  };
+
+  const handleInsertDriveImage = () => {
+    if (!parsedDrivePreview || drivePreviewStatus !== 'loaded' || !drivePreviewUrl) {
+      if (!parsedDrivePreview) {
+        setImageError('Only Google Drive image links (drive.google.com) are allowed.');
+      } else if (drivePreviewStatus === 'loading') {
+        setImageError('Please wait for the Google Drive image preview to finish loading.');
+      }
       return;
     }
 
@@ -385,7 +437,7 @@ const ToolbarPlugin: React.FC = () => {
     editor.update(() => {
       const selection = $getSelection();
       const imageNode = $createImageNode({
-        src: parsed.directUrl,
+        src: drivePreviewUrl,
         altText,
       });
       if ($isRangeSelection(selection)) {
@@ -402,6 +454,9 @@ const ToolbarPlugin: React.FC = () => {
     setDriveLinkInput('');
     setImageAltInput('');
     setImageError(null);
+    setDrivePreviewUrl('');
+    setDrivePreviewStatus('idle');
+    setDriveFallbackIndex(0);
   };
 
   const btnClass = (active = false, disabled = false) =>
@@ -749,10 +804,7 @@ const ToolbarPlugin: React.FC = () => {
               <input
                 type="url"
                 value={driveLinkInput}
-                onChange={(e) => {
-                  setDriveLinkInput(e.target.value);
-                  if (imageError) setImageError(null);
-                }}
+                onChange={(e) => handleDriveLinkChange(e.target.value)}
                 placeholder="https://drive.google.com/file/d/.../view"
                 autoFocus
                 className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
@@ -770,16 +822,28 @@ const ToolbarPlugin: React.FC = () => {
               />
             </div>
 
-            {parsedDrivePreview && (
-              <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 space-y-1">
+            {drivePreviewUrl && drivePreviewStatus !== 'error' && (
+              <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 space-y-1.5">
+                {drivePreviewStatus === 'loading' && (
+                  <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-500">
+                    <span className="w-4 h-4 rounded-full border-2 border-slate-300 border-t-slate-800 animate-spin" />
+                    <span>Processing Google Drive link &amp; loading preview...</span>
+                  </div>
+                )}
                 <img
-                  src={parsedDrivePreview.directUrl}
+                  src={drivePreviewUrl}
                   alt={imageAltInput || 'Google Drive preview'}
-                  className="w-full max-h-40 object-contain rounded-lg"
+                  onLoad={() => setDrivePreviewStatus('loaded')}
+                  onError={handleDriveImageError}
+                  className={`w-full max-h-44 object-contain rounded-lg ${
+                    drivePreviewStatus === 'loaded' ? 'block' : 'hidden'
+                  }`}
                 />
-                <p className="text-[11px] text-emerald-700 font-medium px-1">
-                  Converted to direct preview link
-                </p>
+                {drivePreviewStatus === 'loaded' && (
+                  <p className="text-[11px] text-emerald-700 font-medium px-1">
+                    Preview ready — click Insert Image to add it to your article
+                  </p>
+                )}
               </div>
             )}
 
@@ -798,7 +862,7 @@ const ToolbarPlugin: React.FC = () => {
             </button>
             <button
               type="button"
-              disabled={!driveLinkInput.trim()}
+              disabled={drivePreviewStatus !== 'loaded'}
               onClick={handleInsertDriveImage}
               className="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-colors disabled:opacity-40"
             >
