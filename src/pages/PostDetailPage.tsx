@@ -4,6 +4,7 @@ import { BlogPost, ReportTargetType } from '../types';
 import { postService } from '../services/postService';
 import { adminService } from '../services/adminService';
 import { getReapplyCooldown } from '../lib/moderation';
+import { isSafeImageUrl } from '../lib/media';
 import { useAuth } from '../context/AuthContext';
 import { CommentSection } from '../components/comments/CommentSection';
 import { Toast } from '../components/common/Toast';
@@ -527,6 +528,24 @@ export const PostDetailPage: React.FC = () => {
               <blockquote key={idx} className="p-4 border-l-4 border-slate-900 bg-slate-50 rounded-r-2xl italic text-slate-700 my-4 text-base">
                 {paragraph.replace('> ', '')}
               </blockquote>
+            );
+          }
+          const imgMatch = paragraph.trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+          if (imgMatch && isSafeImageUrl(imgMatch[2])) {
+            return (
+              <figure key={idx} className="my-6 rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-50">
+                <img
+                  src={imgMatch[2]}
+                  alt={imgMatch[1] || 'Article image'}
+                  className="w-full max-h-[540px] object-contain mx-auto"
+                  loading="lazy"
+                />
+                {imgMatch[1] && (
+                  <figcaption className="px-4 py-2 text-xs text-slate-500 border-t border-slate-200/60 bg-white">
+                    {imgMatch[1]}
+                  </figcaption>
+                )}
+              </figure>
             );
           }
           return <p key={idx}>{paragraph}</p>;

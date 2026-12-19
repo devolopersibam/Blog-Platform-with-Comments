@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Lexical Google Drive Image Tool & Link UI Popup**:
+  - Added `parseGoogleDriveImageUrl()` in `src/lib/media.ts` (strictly restricts to `drive.google.com` / `lh3.googleusercontent.com` and converts share links to direct `https://lh3.googleusercontent.com/d/<ID>` preview URLs).
+  - Added `src/components/blog/LexicalImageNode.tsx` (`ImageNode` + `IMAGE_TRANSFORMER`) and the **Insert Google Drive Image** + **Insert/Edit Link** UI popups in `LexicalEditor.tsx`.
+  - Updated `PostDetailPage.tsx` and `CreateEditPostPage.tsx` Live Preview to render `![alt](url)` images cleanly.
 - **Project Skills Installed (`.agents/skills/`)**:
   - Installed `ui-animation`, `vibe-security-audit`, `unslop`, and `pentagi-security-audit` into `.agents/skills/` for project-scoped discovery.
 - **Meta Lexical Rich-Text Editor**:

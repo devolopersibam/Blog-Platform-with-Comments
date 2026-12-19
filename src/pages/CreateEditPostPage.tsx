@@ -673,7 +673,26 @@ export const CreateEditPostPage: React.FC = () => {
 
           <div className="prose text-slate-800 space-y-4">
             {content ? (
-              content.split('\n\n').map((p, idx) => <p key={idx}>{p}</p>)
+              content.split('\n\n').map((p, idx) => {
+                const imgMatch = p.trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+                if (imgMatch && isSafeImageUrl(imgMatch[2])) {
+                  return (
+                    <figure key={idx} className="my-4 rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-50">
+                      <img
+                        src={imgMatch[2]}
+                        alt={imgMatch[1] || 'Article image'}
+                        className="w-full max-h-[420px] object-contain mx-auto"
+                      />
+                      {imgMatch[1] && (
+                        <figcaption className="px-4 py-2 text-xs text-slate-500 border-t border-slate-200/60 bg-white">
+                          {imgMatch[1]}
+                        </figcaption>
+                      )}
+                    </figure>
+                  );
+                }
+                return <p key={idx}>{p}</p>;
+              })
             ) : (
               <p className="text-slate-400 italic">No content written yet...</p>
             )}

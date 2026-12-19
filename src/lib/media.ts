@@ -104,6 +104,53 @@ export const getAvatarUrl = (seed: string): string => {
 
 export const MAX_IMAGE_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
 
+/**
+ * Validates and converts a Google Drive share link into a direct image preview URL.
+ * Returns null for any non-Google Drive URL or missing file ID.
+ */
+export const parseGoogleDriveImageUrl = (
+  rawUrl: string
+): { directUrl: string; fileId: string } | null => {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+
+  const host = parsed.hostname.toLowerCase();
+  if (host !== 'drive.google.com' && host !== 'lh3.googleusercontent.com') {
+    return null;
+  }
+
+  let fileId = '';
+  if (host === 'lh3.googleusercontent.com') {
+    const match = parsed.pathname.match(/^\/d\/([A-Za-z0-9_-]{10,})/);
+    if (match) fileId = match[1];
+  } else {
+    const pathMatch = parsed.pathname.match(/\/file\/d\/([A-Za-z0-9_-]{10,})/);
+    if (pathMatch) {
+      fileId = pathMatch[1];
+    } else {
+      const idParam = parsed.searchParams.get('id');
+      if (idParam && /^[A-Za-z0-9_-]{10,}$/.test(idParam)) {
+        fileId = idParam;
+      }
+    }
+  }
+
+  if (!fileId) return null;
+  return {
+    fileId,
+    directUrl: `https://lh3.googleusercontent.com/d/${fileId}`,
+  };
+};
+
 export const isSafeImageUrl = (url: string): boolean => {
   const trimmed = url.trim();
   if (!trimmed) return false;

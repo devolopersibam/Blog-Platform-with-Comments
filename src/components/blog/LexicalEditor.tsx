@@ -14,6 +14,8 @@ import { ListNode, ListItemNode, INSERT_UNORDERED_LIST_COMMAND, INSERT_ORDERED_L
 import { CodeNode, CodeHighlightNode, $createCodeNode } from '@lexical/code';
 import { LinkNode, AutoLinkNode, TOGGLE_LINK_COMMAND, $createLinkNode, $isLinkNode } from '@lexical/link';
 import { $convertFromMarkdownString, $convertToMarkdownString, TRANSFORMERS } from '@lexical/markdown';
+import { ImageNode, $createImageNode, IMAGE_TRANSFORMER } from './LexicalImageNode';
+import { parseGoogleDriveImageUrl } from '../../lib/media';
 import { $setBlocksType } from '@lexical/selection';
 import { $findMatchingParent, $getNearestNodeOfType, mergeRegister } from '@lexical/utils';
 import {
@@ -40,6 +42,7 @@ import {
   Heading1,
   Heading2,
   Heading3,
+  Image as ImageIcon,
   Italic,
   Link2,
   List,
@@ -53,6 +56,8 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
+
+const EDITOR_TRANSFORMERS = [IMAGE_TRANSFORMER, ...TRANSFORMERS];
 
 interface LexicalEditorProps {
   value: string;
@@ -109,6 +114,13 @@ const ToolbarPlugin: React.FC = () => {
   const [linkUrl, setLinkUrl] = useState('');
   const [linkError, setLinkError] = useState<string | null>(null);
   const [editingExistingLink, setEditingExistingLink] = useState(false);
+
+  const [imagePopupOpen, setImagePopupOpen] = useState(false);
+  const [driveLinkInput, setDriveLinkInput] = useState('');
+  const [imageAltInput, setImageAltInput] = useState('');
+  const [imageError, setImageError] = useState<string | null>(null);
+
+  const parsedDrivePreview = parseGoogleDriveImageUrl(driveLinkInput);
 
   const updateToolbar = useCallback(() => {
     const selection = $getSelection();
@@ -331,6 +343,43 @@ const ToolbarPlugin: React.FC = () => {
     setLinkError(null);
   };
 
+  const openImagePopup = () => {
+    setDriveLinkInput('');
+    setImageAltInput('');
+    setImageError(null);
+    setImagePopupOpen(true);
+  };
+
+  const handleInsertDriveImage = () => {
+    const parsed = parseGoogleDriveImageUrl(driveLinkInput);
+    if (!parsed) {
+      setImageError('Only Google Drive image links (drive.google.com) are allowed.');
+      return;
+    }
+
+    const altText = imageAltInput.trim();
+    editor.update(() => {
+      const selection = $getSelection();
+      const imageNode = $createImageNode({
+        src: parsed.directUrl,
+        altText,
+      });
+      if ($isRangeSelection(selection)) {
+        selection.insertNodes([imageNode]);
+      } else {
+        const root = $getRoot();
+        const paragraph = $createParagraphNode();
+        paragraph.append(imageNode);
+        root.append(paragraph);
+      }
+    });
+
+    setImagePopupOpen(false);
+    setDriveLinkInput('');
+    setImageAltInput('');
+    setImageError(null);
+  };
+
   const btnClass = (active = false, disabled = false) =>
     `p-2 rounded-lg transition-colors ${
       disabled
@@ -482,6 +531,14 @@ const ToolbarPlugin: React.FC = () => {
       >
         <Link2 className="w-4 h-4" />
       </button>
+      <button
+        type="button"
+        onClick={openImagePopup}
+        className={btnClass(imagePopupOpen)}
+        title="Insert Google Drive Image"
+      >
+        <ImageIcon className="w-4 h-4" />
+      </button>
     </div>
 
     {linkPopupOpen && (
@@ -582,6 +639,111 @@ const ToolbarPlugin: React.FC = () => {
         </div>
       </div>
     )}
+
+    {imagePopupOpen && (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/25 backdrop-blur-[2px]"
+        onClick={() => setImagePopupOpen(false)}
+      >
+        <div
+          className="w-full max-w-md bg-white rounded-2xl border border-slate-200/90 shadow-xl p-5 space-y-3.5"
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              setImagePopupOpen(false);
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              handleInsertDriveImage();
+            }
+          }}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <ImageIcon className="w-4 h-4 text-slate-700" />
+              <h3 className="text-sm font-semibold text-slate-900">
+                Insert Google Drive Image
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setImagePopupOpen(false)}
+              className="p-1.5 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <p className="text-xs text-slate-500">
+            Paste a Google Drive share link. For security, only <span className="font-medium text-slate-700">drive.google.com</span> links are accepted and converted to a direct preview.
+          </p>
+
+          <div className="space-y-2.5">
+            <div className="relative">
+              <Link2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                type="url"
+                value={driveLinkInput}
+                onChange={(e) => {
+                  setDriveLinkInput(e.target.value);
+                  if (imageError) setImageError(null);
+                }}
+                placeholder="https://drive.google.com/file/d/.../view"
+                autoFocus
+                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+              />
+            </div>
+
+            <div className="relative">
+              <AlignLeft className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                type="text"
+                value={imageAltInput}
+                onChange={(e) => setImageAltInput(e.target.value)}
+                placeholder="Caption / Alt text (optional)"
+                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+              />
+            </div>
+
+            {parsedDrivePreview && (
+              <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 space-y-1">
+                <img
+                  src={parsedDrivePreview.directUrl}
+                  alt={imageAltInput || 'Google Drive preview'}
+                  className="w-full max-h-40 object-contain rounded-lg"
+                />
+                <p className="text-[11px] text-emerald-700 font-medium px-1">
+                  Converted to direct preview link
+                </p>
+              </div>
+            )}
+
+            {imageError && (
+              <p className="text-xs text-rose-600 font-medium">{imageError}</p>
+            )}
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setImagePopupOpen(false)}
+              className="px-4 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={!driveLinkInput.trim()}
+              onClick={handleInsertDriveImage}
+              className="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-colors disabled:opacity-40"
+            >
+              Insert Image
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
     </div>
   );
 };
@@ -604,7 +766,7 @@ const MarkdownSyncPlugin: React.FC<MarkdownSyncPluginProps> = ({ value, lastEmit
     lastEmittedRef.current = value;
 
     editor.update(() => {
-      $convertFromMarkdownString(value || '', TRANSFORMERS);
+      $convertFromMarkdownString(value || '', EDITOR_TRANSFORMERS);
     });
   }, [editor, value, lastEmittedRef]);
 
@@ -633,12 +795,13 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
       CodeHighlightNode,
       LinkNode,
       AutoLinkNode,
+      ImageNode,
     ],
   };
 
   const handleEditorChange = (editorState: EditorState) => {
     editorState.read(() => {
-      const markdown = $convertToMarkdownString(TRANSFORMERS);
+      const markdown = $convertToMarkdownString(EDITOR_TRANSFORMERS);
       lastEmittedRef.current = markdown;
       onChange(markdown);
     });
@@ -663,7 +826,7 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
           <HistoryPlugin />
           <ListPlugin />
           <LinkPlugin validateUrl={isSafeLinkUrl} />
-          <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
+          <MarkdownShortcutPlugin transformers={EDITOR_TRANSFORMERS} />
           <OnChangePlugin onChange={handleEditorChange} ignoreSelectionChange />
           <MarkdownSyncPlugin value={value} lastEmittedRef={lastEmittedRef} />
         </div>
