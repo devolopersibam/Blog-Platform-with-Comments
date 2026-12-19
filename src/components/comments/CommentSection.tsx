@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Modal } from '../common/Modal';
 import { Toast } from '../common/Toast';
 import { ReportModal } from '../common/ReportModal';
+import { AvatarImg } from '../common/AvatarImg';
 import { MessageSquare, Trash2, Send, Lock, ShieldAlert, Flag, Pin, PinOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -181,11 +182,9 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId, postAuth
       ) : user ? (
         <form onSubmit={handleSubmit} className="mb-10 apple-card p-4 sm:p-6 bg-white/80">
           <div className="flex items-start gap-3 mb-3">
-            <img
-              src={
-                profile?.avatar_url ||
-                `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.id}`
-              }
+            <AvatarImg
+              src={profile?.avatar_url}
+              fallbackSeed={user.id}
               alt={profile?.display_name || 'User'}
               className="w-8 h-8 rounded-full object-cover border border-slate-200"
             />
@@ -287,13 +286,11 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId, postAuth
                 }`}
               >
                 <div className="flex items-start gap-3">
-                  <img
-                    src={
-                      comment.user?.avatar_url ||
-                      `https://api.dicebear.com/7.x/avataaars/svg?seed=${comment.user_id}`
-                    }
+                  <AvatarImg
+                    src={comment.user?.avatar_url}
+                    fallbackSeed={comment.user_id}
                     alt={comment.user?.display_name || 'User'}
-                    className="w-8 h-8 rounded-full object-cover border border-slate-200 mt-0.5"
+                    className="w-8 h-8 rounded-full object-cover border border-slate-200 mt-0.5 shrink-0"
                   />
                   <div>
                     <div className="flex flex-wrap items-center gap-2 mb-1">

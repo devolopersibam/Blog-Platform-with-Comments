@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Google Profile Picture Fix (`AvatarImg`)**:
+  - Created `src/components/common/AvatarImg.tsx` with `referrerPolicy="no-referrer"` (required for Google `lh3.googleusercontent.com` profile photos) and automatic DiceBear fallback on error.
+  - Replaced raw avatar `<img>` elements across `AdminPanelPage.tsx`, `AuthorProfilePage.tsx`, `DashboardPage.tsx`, `PostDetailPage.tsx`, `PostCard.tsx`, `CommentSection.tsx`, and `Navbar.tsx`.
 - **Admin Panel (`/admin`) Mobile View, Unslop & UI Animation Polish**:
   - Updated `AdminPanelPage.tsx` with a 4-card overview stats row (`tabular-nums`, staggered `Reveal`), smooth `journal-reveal-immediate` tab transitions keyed by `activeTab`, animated User Details Modal (`journal-backdrop-enter` / `journal-modal-enter`), mobile-friendly `p-4 sm:p-6` cards, `py-2 sm:py-1.5` tap targets, `min-w-0 truncate` email wrapping, and `unslop` typography/label cleanup (`font-semibold` headings, sentence-case labels, quiet monochrome header mark).
 - **Help Page (`/help`) & Global/Writer Help Buttons**:

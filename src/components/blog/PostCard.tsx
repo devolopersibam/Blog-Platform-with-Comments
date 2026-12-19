@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BlogPost } from '../../types';
 import { stripMarkdownToPlainText } from './LexicalEditor';
+import { AvatarImg } from '../common/AvatarImg';
 import { Clock, MessageSquare, ArrowUpRight } from 'lucide-react';
 
 interface PostCardProps {
@@ -69,11 +70,9 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
               className="flex items-center gap-2.5 rounded-full pr-2 py-1 hover:bg-slate-100/80 transition text-left"
               title="View writer profile"
             >
-              <img
-                src={
-                  post.author?.avatar_url ||
-                  `https://api.dicebear.com/7.x/avataaars/svg?seed=${post.author_id}`
-                }
+              <AvatarImg
+                src={post.author?.avatar_url}
+                fallbackSeed={post.author_id}
                 alt={post.author?.display_name || 'Author'}
                 className="w-8 h-8 rounded-full object-cover border border-slate-200"
               />
@@ -165,11 +164,9 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
           className="flex items-center gap-2 rounded-full pr-2 py-1 hover:bg-slate-100/80 transition text-left"
           title="View writer profile"
         >
-          <img
-            src={
-              post.author?.avatar_url ||
-              `https://api.dicebear.com/7.x/avataaars/svg?seed=${post.author_id}`
-            }
+          <AvatarImg
+            src={post.author?.avatar_url}
+            fallbackSeed={post.author_id}
             alt={post.author?.display_name || 'Author'}
             className="w-7 h-7 rounded-full object-cover border border-slate-200"
           />

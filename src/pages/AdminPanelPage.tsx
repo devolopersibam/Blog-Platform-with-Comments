@@ -27,6 +27,7 @@ import { buildReporterMailtoUrl, reportService } from '../services/reportService
 import { BlogPost, Comment, PlatformSettings, Profile, Report, UnsubscribeRecord } from '../types';
 import { Toast } from '../components/common/Toast';
 import { Reveal } from '../components/common/MotionPrimitives';
+import { AvatarImg } from '../components/common/AvatarImg';
 
 type AdminTab = 'approvals' | 'deleted' | 'users' | 'comments' | 'reports' | 'unsubscribes' | 'settings';
 
@@ -662,11 +663,9 @@ export const AdminPanelPage: React.FC = () => {
                       className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <img
-                          src={
-                            target.avatar_url ||
-                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${target.id}`
-                          }
+                        <AvatarImg
+                          src={target.avatar_url}
+                          fallbackSeed={target.id}
                           alt={target.display_name}
                           className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0"
                         />
@@ -1112,13 +1111,11 @@ export const AdminPanelPage: React.FC = () => {
               </button>
 
               <div className="flex items-center gap-4 pb-4 border-b border-slate-100">
-                <img
-                  src={
-                    selectedUser.avatar_url ||
-                    `https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedUser.id}`
-                  }
+                <AvatarImg
+                  src={selectedUser.avatar_url}
+                  fallbackSeed={selectedUser.id}
                   alt={selectedUser.display_name}
-                  className="w-14 h-14 rounded-full object-cover border border-slate-200"
+                  className="w-14 h-14 rounded-full object-cover border border-slate-200 shrink-0"
                 />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">

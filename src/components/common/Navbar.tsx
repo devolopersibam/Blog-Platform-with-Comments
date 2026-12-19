@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { AvatarImg } from './AvatarImg';
 import {
   PenSquare,
   LayoutDashboard,
@@ -156,8 +157,9 @@ export const Navbar: React.FC = () => {
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                   className="flex items-center gap-2 p-1 rounded-full hover:bg-slate-100 transition"
                 >
-                  <img
-                    src={profile?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.id}`}
+                  <AvatarImg
+                    src={profile?.avatar_url}
+                    fallbackSeed={user.id}
                     alt={profile?.display_name || 'User'}
                     className="w-8 h-8 rounded-full object-cover border border-slate-200"
                   />

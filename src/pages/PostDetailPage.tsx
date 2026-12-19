@@ -10,6 +10,7 @@ import { LexicalContentRenderer, stripMarkdownToPlainText } from '../components/
 import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
 import { ReportModal } from '../components/common/ReportModal';
+import { AvatarImg } from '../components/common/AvatarImg';
 import {
   ArrowLeft,
   Clock,
@@ -437,11 +438,9 @@ export const PostDetailPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-4 pb-6 sm:pb-8 mb-6 border-b border-slate-200/60">
         <div className="flex items-center gap-3 min-w-0">
           <Link to={`/author/${post.author_id}`} className="shrink-0">
-            <img
-              src={
-                post.author?.avatar_url ||
-                `https://api.dicebear.com/7.x/avataaars/svg?seed=${post.author_id}`
-              }
+            <AvatarImg
+              src={post.author?.avatar_url}
+              fallbackSeed={post.author_id}
               alt={post.author?.display_name || 'Author'}
               className="w-11 h-11 rounded-full object-cover border border-slate-200 shadow-2xs"
             />

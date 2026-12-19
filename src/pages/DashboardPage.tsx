@@ -6,6 +6,7 @@ import { BlogPost, DashboardStats } from '../types';
 import { getReapplyCooldown } from '../lib/moderation';
 import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
+import { AvatarImg } from '../components/common/AvatarImg';
 import {
   FileText,
   CheckCircle,
@@ -115,11 +116,9 @@ export const DashboardPage: React.FC = () => {
       {/* Dashboard Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/60">
         <div className="flex items-center gap-4">
-          <img
-            src={
-              profile?.avatar_url ||
-              `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.id}`
-            }
+          <AvatarImg
+            src={profile?.avatar_url}
+            fallbackSeed={user?.id || 'author'}
             alt={profile?.display_name || 'User'}
             className="w-14 h-14 rounded-2xl object-cover border border-slate-200 shadow-sm"
           />

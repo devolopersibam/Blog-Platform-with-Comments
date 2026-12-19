@@ -7,8 +7,8 @@ import { postService } from '../services/postService';
 import { PostGrid } from '../components/blog/PostGrid';
 import { ReportModal } from '../components/common/ReportModal';
 import { Toast } from '../components/common/Toast';
+import { AvatarImg } from '../components/common/AvatarImg';
 import { useAuth } from '../context/AuthContext';
-import { getAvatarUrl } from '../lib/media';
 
 export const AuthorProfilePage: React.FC = () => {
   const { authorId } = useParams<{ authorId: string }>();
@@ -105,8 +105,9 @@ export const AuthorProfilePage: React.FC = () => {
       {/* Writer Profile Card */}
       <div className="apple-card p-6 sm:p-8 bg-white/95 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <div className="flex items-start sm:items-center gap-5">
-          <img
-            src={author.avatar_url || getAvatarUrl(author.id)}
+          <AvatarImg
+            src={author.avatar_url}
+            fallbackSeed={author.id}
             alt={author.display_name}
             className="w-20 h-20 rounded-full object-cover border border-slate-200 shadow-sm shrink-0"
           />
