@@ -343,7 +343,8 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId, postAuth
                       <button
                         onClick={() => setReportCommentTarget(comment)}
                         className="p-1.5 text-slate-400 hover:text-rose-600 rounded-full hover:bg-rose-50 transition opacity-80 group-hover:opacity-100"
-                        title="Report comment"
+                        data-tooltip="Report comment"
+                        aria-label="Report comment"
                       >
                         <Flag className="w-3.5 h-3.5" />
                       </button>
@@ -352,7 +353,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId, postAuth
                       <button
                         onClick={() => void handleToggleBlockComment(comment)}
                         className="px-2.5 py-1 text-[11px] font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-full transition"
-                        title={comment.blocked ? 'Unblock comment' : 'Block for privacy policy breach'}
+                        data-tooltip={comment.blocked ? 'Unblock comment' : 'Block for privacy policy breach'}
                       >
                         {comment.blocked ? 'Unblock' : 'Privacy Block'}
                       </button>
@@ -361,7 +362,8 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId, postAuth
                       <button
                         onClick={() => setDeleteTargetId(comment.id)}
                         className="p-1.5 text-slate-400 hover:text-rose-600 rounded-full hover:bg-rose-50 transition opacity-80 group-hover:opacity-100"
-                        title={isOwner ? 'Delete your comment' : 'Delete comment (Admin)'}
+                        data-tooltip={isOwner ? 'Delete your comment' : 'Delete comment (Admin)'}
+                        aria-label={isOwner ? 'Delete your comment' : 'Delete comment (Admin)'}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

@@ -616,7 +616,7 @@ export const CreateEditPostPage: React.FC = () => {
                 type="button"
                 onClick={() => setCoverPickerOpen(true)}
                 className="w-20 h-11 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0 hover:opacity-85 transition"
-                title="Choose cover image"
+                data-tooltip="Choose cover image"
               >
                 <img
                   src={coverImage || sampleCovers[0]}
@@ -783,7 +783,7 @@ export const CreateEditPostPage: React.FC = () => {
                 onClick={() => setGuideOpen((prev) => !prev)}
                 aria-expanded={guideOpen}
                 aria-label={guideOpen ? 'Hide layout guide' : 'Show layout guide'}
-                title={guideOpen ? 'Hide layout guide' : 'Show layout guide'}
+                data-tooltip={guideOpen ? 'Hide layout guide' : 'Show layout guide'}
                 className="w-9 h-9 rounded-full border border-slate-200/90 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 shrink-0 motion-reduce:transition-none"
               >
                 {guideOpen ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

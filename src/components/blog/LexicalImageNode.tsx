@@ -57,7 +57,8 @@ const ImageComponent: React.FC<{
         type="button"
         onClick={handleRemove}
         className="absolute top-2.5 right-2.5 p-1.5 rounded-full bg-white/90 text-rose-600 border border-slate-200 shadow-xs opacity-0 group-hover:opacity-100 transition-opacity hover:bg-rose-50"
-        title="Remove image"
+        data-tooltip="Remove image"
+        aria-label="Remove image"
       >
         <Trash2 className="w-3.5 h-3.5" />
       </button>

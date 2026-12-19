@@ -68,7 +68,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
                 navigate(`/author/${post.author_id}`);
               }}
               className="flex items-center gap-2.5 rounded-full pr-2 py-1 hover:bg-slate-100/80 transition text-left"
-              title="View writer profile"
+              data-tooltip="View writer profile"
             >
               <AvatarImg
                 src={post.author?.avatar_url}
@@ -91,7 +91,8 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
                   navigate(`/post/${post.slug}#comments`);
                 }}
                 className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:bg-slate-100 hover:text-slate-700 transition"
-                title="View & add comments"
+                data-tooltip="View & add comments"
+                aria-label="View & add comments"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
                 <span>{post.comments_count ?? 0}</span>
@@ -162,7 +163,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
             navigate(`/author/${post.author_id}`);
           }}
           className="flex items-center gap-2 rounded-full pr-2 py-1 hover:bg-slate-100/80 transition text-left"
-          title="View writer profile"
+          data-tooltip="View writer profile"
         >
           <AvatarImg
             src={post.author?.avatar_url}
@@ -183,7 +184,8 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
             navigate(`/post/${post.slug}#comments`);
           }}
           className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs text-slate-500 hover:text-slate-900 hover:bg-slate-100 font-medium transition"
-          title="View all comments & comment"
+          data-tooltip="View all comments & comment"
+          aria-label="View all comments & comment"
         >
           <MessageSquare className="w-3.5 h-3.5" />
           <span>{post.comments_count ?? 0}</span>

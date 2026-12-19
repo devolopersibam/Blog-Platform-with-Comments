@@ -544,7 +544,8 @@ export const AdminPanelPage: React.FC = () => {
                         <button
                           onClick={() => void handleDeletePost(post.id)}
                           className="p-1.5 text-slate-400 hover:text-rose-600 rounded-full hover:bg-rose-50 transition"
-                          title="Delete article"
+                          data-tooltip="Delete article"
+                          aria-label="Delete article"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -697,7 +698,7 @@ export const AdminPanelPage: React.FC = () => {
                         <button
                           onClick={() => setSelectedUser(target)}
                           className="inline-flex items-center gap-1 px-3 py-2 sm:py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full transition-[background-color,transform] duration-150 active:scale-[0.98]"
-                          title="See all details about this user"
+                          data-tooltip="See all details about this user"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>View Details</span>
@@ -822,7 +823,8 @@ export const AdminPanelPage: React.FC = () => {
                         <button
                           onClick={() => void handleDeleteComment(comment.id)}
                           className="p-2 text-slate-400 hover:text-rose-600 rounded-full hover:bg-rose-50 transition-colors"
-                          title="Delete comment"
+                          data-tooltip="Delete comment"
+                          aria-label="Delete comment"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>

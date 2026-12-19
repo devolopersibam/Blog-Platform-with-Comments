@@ -384,21 +384,24 @@ export const DashboardPage: React.FC = () => {
                     <Link
                       to={`/post/${post.published ? post.slug : post.id}`}
                       className="p-2 text-slate-400 hover:text-slate-900 rounded-full hover:bg-slate-100 transition"
-                      title="View Article"
+                      data-tooltip="View Article"
+                      aria-label="View Article"
                     >
                       <ExternalLink className="w-4 h-4" />
                     </Link>
                     <Link
                       to={`/edit-post/${post.id}`}
                       className="p-2 text-slate-400 hover:text-slate-900 rounded-full hover:bg-slate-100 transition"
-                      title="Edit Article"
+                      data-tooltip="Edit Article"
+                      aria-label="Edit Article"
                     >
                       <Edit className="w-4 h-4" />
                     </Link>
                     <button
                       onClick={() => setDeleteTargetId(post.id)}
                       className="p-2 text-slate-400 hover:text-rose-600 rounded-full hover:bg-rose-50 transition"
-                      title="Delete Article"
+                      data-tooltip="Delete Article"
+                      aria-label="Delete Article"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

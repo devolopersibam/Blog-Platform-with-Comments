@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Site-Wide Custom UI Hover Tooltips (`[data-tooltip]`)**:
+  - Replaced all remaining native browser `title="..."` hover captions across `AdminPanelPage.tsx`, `CreateEditPostPage.tsx`, `DashboardPage.tsx`, `ProfilePage.tsx`, `LexicalEditor.tsx`, `LexicalImageNode.tsx`, `PostCard.tsx`, and `CommentSection.tsx` with `[data-tooltip]` UI tooltips + `aria-label`, and gated `:hover` tooltips to `@media (hover: hover) and (pointer: fine)` in `src/index.css`.
 - **Updated Contact & Help Email**:
   - Updated `CONTACT_EMAIL` in `ContactPage.tsx` and `HELP_EMAIL` in `HelpPage.tsx` to `sibam.bijali.business@gmail.com` (keeping `sibambijali@gmail.com` as `ADMIN_EMAIL`).
 - **Clickable Post Titles in Admin Panel**:

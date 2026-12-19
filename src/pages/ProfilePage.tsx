@@ -132,7 +132,8 @@ export const ProfilePage: React.FC = () => {
                 type="button"
                 onClick={() => setPickerOpen(true)}
                 className="relative group shrink-0 rounded-full focus:outline-none focus:ring-2 focus:ring-slate-900/20"
-                title="Choose profile picture"
+                data-tooltip="Choose profile picture"
+                aria-label="Choose profile picture"
               >
                 <img
                   src={avatarUrl || getAvatarUrl(user?.id || 'user')}
