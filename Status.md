@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Hide Admin Preview Bar After Reject/Approve**:
+  - Updated `PostDetailPage.tsx` so the **Admin Preview** moderation bar hides once a post is approved (`published: true`), `rejected`, or `deleted_by_author`.
 - **Admin User & Data Deletion (`deleteUserAndData`)**:
   - Updated `firestore.rules` (`profiles` `allow delete: if isAdmin();`), added `adminService.deleteUserAndData()` (deletes user's posts, comments, and `profiles` doc), and added a **Delete** button per user in `/editorial-console` (`AdminPanelPage.tsx`).
 - **Admin Route Moved to `/editorial-console` & 404 Guard**:

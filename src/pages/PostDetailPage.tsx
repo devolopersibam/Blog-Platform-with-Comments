@@ -297,18 +297,14 @@ export const PostDetailPage: React.FC = () => {
         )}
       </div>
 
-      {/* Admin Preview Moderation Bar */}
-      {isAdmin && !post.published && (
+      {/* Admin Preview Moderation Bar (hidden once approved/published or rejected) */}
+      {isAdmin && !post.published && post.moderation_status !== 'rejected' && !post.deleted_by_author && (
         <div className="mb-6 p-4 rounded-2xl border border-amber-200 bg-amber-50/80 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 text-[11px] font-medium rounded-full bg-amber-100 text-amber-800">
-                  {post.moderation_status === 'pending'
-                    ? 'Pending Approval'
-                    : post.moderation_status === 'rejected'
-                      ? 'Rejected'
-                      : 'Draft Preview'}
+                  {post.moderation_status === 'pending' ? 'Pending Approval' : 'Draft Preview'}
                 </span>
                 <span className="text-xs font-semibold text-slate-900">Admin Preview</span>
               </div>
