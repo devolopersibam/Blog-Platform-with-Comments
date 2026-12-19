@@ -42,9 +42,12 @@ import {
   Bold,
   ChevronDown,
   Code,
+  Copy,
+  Download,
   Eraser,
   ExternalLink,
   FileCode,
+  FileText,
   Globe,
   Heading1,
   Heading2,
@@ -156,7 +159,12 @@ const LEXICAL_NODES = [
   ImageNode,
 ];
 
-const ToolbarPlugin: React.FC = () => {
+interface ToolbarPluginProps {
+  editorMode: 'rich' | 'markdown';
+  onRequestModeSwitch: (target: 'rich' | 'markdown') => void;
+}
+
+const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({ editorMode, onRequestModeSwitch }) => {
   const [editor] = useLexicalComposerContext();
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
@@ -620,7 +628,8 @@ const ToolbarPlugin: React.FC = () => {
   return (
     <div className="relative">
       <div className="px-3 py-2 border-b border-slate-200/80 bg-slate-50/70 rounded-t-2xl space-y-1.5">
-        {/* Row 1: History, Google Font Family, Size, Case, Clear Formatting */}
+        {/* Row 1: History, Google Font Family, Size, Case, Clear Formatting + Mode Toggle */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1">
           <button
             type="button"
@@ -825,6 +834,33 @@ const ToolbarPlugin: React.FC = () => {
           >
             <Eraser className="w-4 h-4" />
           </button>
+        </div>
+
+        {/* Rich Text / Markdown Mode Toggle */}
+        <div className="inline-flex items-center bg-slate-200/70 p-0.5 rounded-full text-[11px] font-medium shrink-0">
+          <button
+            type="button"
+            onClick={() => onRequestModeSwitch('rich')}
+            className={`px-2.5 py-1 rounded-full transition-colors ${
+              editorMode === 'rich'
+                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Rich Text
+          </button>
+          <button
+            type="button"
+            onClick={() => onRequestModeSwitch('markdown')}
+            className={`px-2.5 py-1 rounded-full transition-colors ${
+              editorMode === 'markdown'
+                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Markdown
+          </button>
+        </div>
         </div>
 
         {/* Row 2: Headings, Inline Formatting, Colors, Alignment, Lists, Links & Media */}
@@ -1402,6 +1438,68 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
   const lastEmittedMarkdownRef = useRef<string | null>(null);
   const lastEmittedJsonRef = useRef<string | null>(null);
 
+  const [editorMode, setEditorMode] = useState<'rich' | 'markdown'>('rich');
+  const [switchModalTarget, setSwitchModalTarget] = useState<'rich' | 'markdown' | null>(null);
+  const [backupNotice, setBackupNotice] = useState<string | null>(null);
+
+  const handleRequestModeSwitch = (target: 'rich' | 'markdown') => {
+    if (target === editorMode) return;
+    if (!value.trim()) {
+      setEditorMode(target);
+      return;
+    }
+    setBackupNotice(null);
+    setSwitchModalTarget(target);
+  };
+
+  const handleBackupText = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+      }
+    } catch {
+      // Clipboard may be unavailable; file download still runs
+    }
+    const blob = new Blob([value], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `journal-backup-${new Date().toISOString().slice(0, 10)}.md`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setBackupNotice('Backup copied to clipboard & downloaded (.md)');
+  };
+
+  const handleClearAndSwitch = () => {
+    if (!switchModalTarget) return;
+    lastEmittedMarkdownRef.current = '';
+    lastEmittedJsonRef.current = '';
+    onChange('');
+    onEditorStateChange?.('');
+    setEditorMode(switchModalTarget);
+    setSwitchModalTarget(null);
+    setBackupNotice(null);
+  };
+
+  const handleConvertAndContinue = () => {
+    if (!switchModalTarget) return;
+    if (switchModalTarget === 'markdown') {
+      // Clear rich editor_state so Preview & Reader render pure Markdown
+      lastEmittedJsonRef.current = '';
+      onEditorStateChange?.('');
+    } else {
+      // Force StateSyncPlugin to parse Markdown into Lexical Rich Text
+      lastEmittedJsonRef.current = '';
+      lastEmittedMarkdownRef.current = null;
+      onEditorStateChange?.('');
+    }
+    setEditorMode(switchModalTarget);
+    setSwitchModalTarget(null);
+    setBackupNotice(null);
+  };
+
   const initialConfig = {
     namespace: 'JournalLexicalEditor',
     theme: editorTheme,
@@ -1426,33 +1524,154 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
 
   return (
     <div className="bg-white border border-slate-200/80 rounded-2xl focus-within:ring-2 focus-within:ring-slate-900/10 transition-shadow">
-      <LexicalComposer initialConfig={initialConfig}>
-        <ToolbarPlugin />
-        <div className="relative min-h-[340px]">
-          <RichTextPlugin
-            contentEditable={
-              <ContentEditable className="min-h-[340px] p-4 sm:p-5 text-sm sm:text-base text-slate-800 focus:outline-none leading-relaxed" />
-            }
-            placeholder={
-              <div className="pointer-events-none absolute top-4 sm:top-5 left-4 sm:left-5 text-sm sm:text-base text-slate-400 select-none">
-                {placeholder}
-              </div>
-            }
-            ErrorBoundary={LexicalErrorBoundary}
-          />
-          <HistoryPlugin />
-          <ListPlugin />
-          <LinkPlugin validateUrl={isSafeLinkUrl} />
-          <MarkdownShortcutPlugin transformers={EDITOR_TRANSFORMERS} />
-          <OnChangePlugin onChange={handleEditorChange} ignoreSelectionChange />
-          <StateSyncPlugin
+      {editorMode === 'rich' ? (
+        <LexicalComposer initialConfig={initialConfig}>
+          <ToolbarPlugin editorMode={editorMode} onRequestModeSwitch={handleRequestModeSwitch} />
+          <div className="relative min-h-[340px]">
+            <RichTextPlugin
+              contentEditable={
+                <ContentEditable className="min-h-[340px] p-4 sm:p-5 text-sm sm:text-base text-slate-800 focus:outline-none leading-relaxed" />
+              }
+              placeholder={
+                <div className="pointer-events-none absolute top-4 sm:top-5 left-4 sm:left-5 text-sm sm:text-base text-slate-400 select-none">
+                  {placeholder}
+                </div>
+              }
+              ErrorBoundary={LexicalErrorBoundary}
+            />
+            <HistoryPlugin />
+            <ListPlugin />
+            <LinkPlugin validateUrl={isSafeLinkUrl} />
+            <MarkdownShortcutPlugin transformers={EDITOR_TRANSFORMERS} />
+            <OnChangePlugin onChange={handleEditorChange} ignoreSelectionChange />
+            <StateSyncPlugin
+              value={value}
+              editorStateJson={editorStateJson}
+              lastEmittedMarkdownRef={lastEmittedMarkdownRef}
+              lastEmittedJsonRef={lastEmittedJsonRef}
+            />
+          </div>
+        </LexicalComposer>
+      ) : (
+        <div>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-slate-200/80 bg-slate-50/70 rounded-t-2xl">
+            <div className="flex items-center gap-2 text-xs text-slate-600">
+              <FileText className="w-4 h-4 text-slate-700" />
+              <span className="font-semibold text-slate-800">Markdown Mode</span>
+              <span className="hidden sm:inline text-slate-400">
+                • Supports # headings, **bold**, *italic*, &gt; quotes, lists, code &amp; links
+              </span>
+            </div>
+            <div className="inline-flex items-center bg-slate-200/70 p-0.5 rounded-full text-[11px] font-medium shrink-0">
+              <button
+                type="button"
+                onClick={() => handleRequestModeSwitch('rich')}
+                className="px-2.5 py-1 rounded-full text-slate-600 hover:text-slate-900 transition-colors"
+              >
+                Rich Text
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRequestModeSwitch('markdown')}
+                className="px-2.5 py-1 rounded-full bg-white text-slate-900 font-semibold shadow-2xs transition-colors"
+              >
+                Markdown
+              </button>
+            </div>
+          </div>
+          <textarea
             value={value}
-            editorStateJson={editorStateJson}
-            lastEmittedMarkdownRef={lastEmittedMarkdownRef}
-            lastEmittedJsonRef={lastEmittedJsonRef}
+            onChange={(e) => {
+              onChange(e.target.value);
+              onEditorStateChange?.('');
+            }}
+            rows={15}
+            placeholder="# Heading&#10;&#10;Write your story in Markdown... Use **bold**, *italic*, > quote, or ![caption](url)."
+            className="w-full p-4 sm:p-5 text-sm sm:text-base font-mono text-slate-800 bg-white rounded-b-2xl focus:outline-none leading-relaxed resize-y"
           />
         </div>
-      </LexicalComposer>
+      )}
+
+      {/* Mode Switch Confirmation & Backup Modal */}
+      {switchModalTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/25 backdrop-blur-[2px]"
+          onClick={() => setSwitchModalTarget(null)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-2xl border border-slate-200/90 shadow-xl p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  {switchModalTarget === 'markdown'
+                    ? 'Switch to Markdown Editor?'
+                    : 'Switch to Rich Text Editor?'}
+                </h3>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  {switchModalTarget === 'markdown'
+                    ? 'You already started writing in Rich Text. Custom fonts, sizes, and colors are not kept in plain Markdown. Back up your text, clear the editor, or convert locally and continue.'
+                    : 'You already have Markdown text. Convert your Markdown into Rich Text locally, or back up and clear the editor before switching.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSwitchModalTarget(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {backupNotice && (
+              <p className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/80 rounded-xl px-3 py-2">
+                {backupNotice}
+              </p>
+            )}
+
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => void handleBackupText()}
+                className="w-full flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <Copy className="w-3.5 h-3.5" />
+                <span>Backup Text (Copy &amp; Download .md)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConvertAndContinue}
+                className="w-full px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-xl transition-colors"
+              >
+                {switchModalTarget === 'markdown'
+                  ? 'Convert to Markdown & Continue'
+                  : 'Convert Markdown to Rich Text & Continue'}
+              </button>
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleClearAndSwitch}
+                  className="flex-1 px-4 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 rounded-xl transition-colors"
+                >
+                  Clear &amp; Switch
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSwitchModalTarget(null)}
+                  className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

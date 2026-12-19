@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Rich Text / Markdown Editor Mode Toggle & Local Conversion**:
+  - Added a **Rich Text | Markdown** toggle in the top-right of `LexicalEditor.tsx`.
+  - When text is already written, switching locks behind a modal offering **Backup Text (Copy & Download `.md`)**, **Convert & Continue** (local conversion between Rich Text and Markdown via `$convertFromMarkdownString` / `$convertToMarkdownString`), and **Clear & Switch**.
+  - Markdown mode writes directly to `content`, clears `editor_state`, and renders cleanly via `LexicalContentRenderer`.
 - **106 Google Fonts Searchable Picker & On-Demand Loader**:
   - Created `src/lib/googleFonts.ts` (`GOOGLE_FONTS` with 106 fonts across Sans, Serif, Display, Handwriting, and Mono, plus `loadGoogleFont()` and `loadGoogleFontsFromEditorState()`).
   - Replaced the static font `<select>` in `LexicalEditor.tsx` with a searchable, category-filtered Google Fonts popover that loads fonts on demand and automatically loads article fonts in `LexicalContentRenderer`.
