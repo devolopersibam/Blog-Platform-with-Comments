@@ -75,6 +75,7 @@ function buildSeedData(alexUid, sophiaUid) {
       display_name: 'Alex Rivera',
       avatar_url: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent('Alex Rivera')}`,
       bio: 'Design Systems Lead & Technical Writer. Exploring the intersection of human-computer interaction, clean typography, and modern web software.',
+      linkedin_url: 'https://www.linkedin.com/in/sibambijali/',
       role: 'author',
       created_at: now,
       updated_at: now,
@@ -85,6 +86,7 @@ function buildSeedData(alexUid, sophiaUid) {
       display_name: 'Sophia Chen',
       avatar_url: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent('Sophia Chen')}`,
       bio: 'Frontend Architect & UI Enthusiast.',
+      linkedin_url: 'https://www.linkedin.com/in/sophia-chen/',
       role: 'author',
       created_at: now,
       updated_at: now,
@@ -206,6 +208,8 @@ function buildSeedData(alexUid, sophiaUid) {
       user_id: sophiaUid,
       content:
         'This captures the philosophy of restraint so well. Whitespace truly is one of the hardest things to get right in enterprise software.',
+      pinned: true,
+      pinned_at: '2026-08-21T09:30:00.000Z',
       created_at: '2026-08-21T09:15:00.000Z',
     },
     {
