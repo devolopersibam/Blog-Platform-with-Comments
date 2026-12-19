@@ -155,11 +155,11 @@
 }
 
 .journal-page-enter {
-  animation: journal-page-enter var(--dur-base) var(--ease-editorial) both;
+  animation: journal-page-enter var(--dur-base) var(--ease-editorial) backwards;
 }
 
 .journal-reveal-immediate {
-  animation: journal-enter var(--dur-enter) var(--ease-editorial) both;
+  animation: journal-enter var(--dur-enter) var(--ease-editorial) backwards;
 }
 
 .journal-reveal-hidden {

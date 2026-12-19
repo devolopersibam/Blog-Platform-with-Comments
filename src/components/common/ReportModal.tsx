@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Flag, X } from 'lucide-react';
 import { ReportTargetType } from '../../types';
 import { reportService } from '../../services/reportService';
@@ -91,7 +92,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
     }
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
         className="fixed inset-0 bg-black/35 backdrop-blur-sm journal-backdrop-enter"
@@ -172,6 +173,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

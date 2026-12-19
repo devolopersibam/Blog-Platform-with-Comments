@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, Image as ImageIcon, RefreshCw, Search, X } from 'lucide-react';
 import { authService } from '../../services/authService';
 import {
@@ -124,14 +125,14 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
     }
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-black/35 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/35 backdrop-blur-sm journal-backdrop-enter"
         onClick={onClose}
       />
 
-      <div className="relative w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white/95 backdrop-blur-2xl rounded-3xl p-6 shadow-2xl border border-slate-200/80">
+      <div className="relative w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white/95 backdrop-blur-2xl rounded-2xl p-6 shadow-2xl border border-slate-200/80 journal-modal-enter">
         <div className="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-2xl bg-slate-900 text-white flex items-center justify-center">
@@ -444,6 +445,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

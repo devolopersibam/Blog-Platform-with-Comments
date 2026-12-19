@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Fixed Modal & Toast Viewport Positioning (`createPortal`)**:
+  - Updated `MediaPickerModal.tsx`, `Modal.tsx`, `ReportModal.tsx`, and `Toast.tsx` to render via `createPortal(..., document.body)` and changed `.journal-page-enter` / `.journal-reveal-immediate` in `src/index.css` to `animation-fill-mode: backwards` so fixed popups always center in the viewport instead of shifting down inside tall animated page containers.
 - **Security Audit & Hardening (`vibe-security-audit` & `pentagi-security-audit`)**:
   - Added `getSafeLinkedInUrl()` in `src/lib/moderation.ts` and guarded `linkedin_url` rendering in `PostDetailPage.tsx` and `AuthorProfilePage.tsx` against `javascript:` / non-LinkedIn URL injection, backed by `linkedin_url` regex validation in `firestore.rules`.
   - Added HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) in `vercel.json`.
