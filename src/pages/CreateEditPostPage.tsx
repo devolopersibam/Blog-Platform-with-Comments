@@ -432,7 +432,7 @@ export const CreateEditPostPage: React.FC = () => {
             <ArrowLeft className="w-5 h-5" />
           </Link>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
               {isEditMode ? 'Edit Article' : 'Draft New Article'}
             </h1>
             <p className="text-xs text-slate-500">
@@ -528,7 +528,7 @@ export const CreateEditPostPage: React.FC = () => {
           <form onSubmit={handleSubmit} className="lg:col-span-8 order-2 lg:order-1 space-y-6">
           {/* Title */}
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Article Title
             </label>
             <input
@@ -549,7 +549,7 @@ export const CreateEditPostPage: React.FC = () => {
           {/* Category & Publication Status */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+              <label className="block text-xs font-medium text-slate-600 mb-1">
                 Category
               </label>
               <select
@@ -566,7 +566,7 @@ export const CreateEditPostPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+              <label className="block text-xs font-medium text-slate-600 mb-1">
                 Auto-Draft Status
               </label>
               <div className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center gap-2 text-xs text-slate-600">
@@ -600,7 +600,7 @@ export const CreateEditPostPage: React.FC = () => {
 
           {/* Cover Image Input + Popup Picker */}
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Cover Image
             </label>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
@@ -642,7 +642,7 @@ export const CreateEditPostPage: React.FC = () => {
           {/* Short Excerpt (Lexical Rich-Text Editor + Writer Guide) */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <label className="block text-xs font-semibold uppercase text-slate-500">
+              <label className="block text-xs font-medium text-slate-600">
                 Short Excerpt
               </label>
               <button

@@ -9,6 +9,11 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **UI Animation & Unslop System-Wide Polish**:
+  - Created `src/components/common/MotionPrimitives.tsx` (`Reveal` with `IntersectionObserver` + `PageTransition` keyed by `location.pathname`) and unified editorial motion tokens/keyframes in `src/index.css` (`--ease-editorial`, `--ease-exit`, `@media (hover: hover) and (pointer: fine)`, and `@media (prefers-reduced-motion: reduce)`).
+  - Upgraded `HomePage.tsx` with staggered hero entrances, live essay/topic counts (`tabular-nums`), scroll-triggered reveals, a 3-pillar **Built for focused reading and writing** section, and tactile topic pills.
+  - Added enter/exit modal & toast animations (`Modal.tsx`, `Toast.tsx`, `ReportModal.tsx`, `Navbar.tsx` dropdown & mobile drawer) and staggered `PostGrid.tsx` card entrances.
+  - Completed `unslop` cleanup across `Navbar.tsx`, `Footer.tsx`, `PostCard.tsx`, `PolicyLayout.tsx`, `PolicyConsentBox.tsx`, `GoogleRegisterModal.tsx`, `ForgotPasswordModal.tsx`, `CommentSection.tsx`, `LoginPage.tsx`, `RegisterPage.tsx`, `ProfilePage.tsx`, and `CreateEditPostPage.tsx` (removed `Sparkles`, `font-extrabold`/`font-bold` headings, `uppercase tracking-wider` labels, `transition-all`, `animate-pulse` skeletons, and `hover:scale-105` card image zooms).
 - **Rich-Text Short Excerpt & Writer Guide**:
   - Upgraded **Short Excerpt** in `CreateEditPostPage.tsx` to use `LexicalEditor` (all formatting, Google Fonts, colors, links, Rich Text/Markdown toggle) with `excerpt_editor_state` persisted on `BlogPost` (`src/types/index.ts`, `postService.ts`).
   - Added a collapsible **Writer Guide** above the Short Excerpt editor explaining length, supported formatting, and where excerpts appear.

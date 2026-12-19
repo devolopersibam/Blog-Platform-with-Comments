@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { User as UserIcon, Mail, Sparkles, X } from 'lucide-react';
+import { User as UserIcon, Mail, X } from 'lucide-react';
 import { getAvatarUrl } from '../../lib/media';
 import { Profile, User } from '../../types';
 
@@ -73,11 +73,10 @@ export const GoogleRegisterModal: React.FC<GoogleRegisterModalProps> = ({
             className="w-12 h-12 rounded-full object-cover border border-slate-200 shadow-2xs shrink-0 bg-slate-100"
           />
           <div>
-            <div className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full mb-1">
-              <Sparkles className="w-3 h-3" />
+            <div className="inline-flex items-center text-[11px] font-medium text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full mb-1">
               <span>Google Account Detected</span>
             </div>
-            <h3 className="text-base font-bold text-slate-900">Complete Your Registration</h3>
+            <h3 className="text-base font-semibold text-slate-900">Complete Your Registration</h3>
           </div>
         </div>
 
@@ -94,7 +93,7 @@ export const GoogleRegisterModal: React.FC<GoogleRegisterModalProps> = ({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Gmail ID
             </label>
             <div className="relative">
@@ -109,7 +108,7 @@ export const GoogleRegisterModal: React.FC<GoogleRegisterModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Display Name
             </label>
             <div className="relative">
@@ -125,7 +124,7 @@ export const GoogleRegisterModal: React.FC<GoogleRegisterModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Short Bio (Optional)
             </label>
             <textarea

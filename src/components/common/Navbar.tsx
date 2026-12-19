@@ -59,13 +59,13 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-40 w-full glass-nav transition-all">
+    <header ref={headerRef} className="sticky top-0 z-40 w-full glass-nav transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo & Brand */}
           <div className="flex items-center gap-8">
             <Link to="/" className="flex items-center gap-2 group">
-              <div className="w-8 h-8 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform duration-200">
+              <div className="w-8 h-8 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-sm transition-colors group-hover:bg-black">
                 <span className="font-semibold text-base tracking-tighter">B</span>
               </div>
               <span className="text-lg font-semibold tracking-tight text-slate-900">
@@ -151,7 +151,7 @@ export const Navbar: React.FC = () => {
                 </button>
 
                 {userDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-56 bg-white/95 backdrop-blur-2xl rounded-2xl p-2 shadow-xl border border-slate-200/80 z-50">
+                  <div className="absolute right-0 mt-2 w-56 bg-white/95 backdrop-blur-2xl rounded-2xl p-2 shadow-xl border border-slate-200/80 z-50 origin-top-right journal-modal-enter">
                     <div className="px-3 py-2 border-b border-slate-100">
                       <p className="text-sm font-semibold text-slate-900 truncate">
                         {profile?.display_name || 'Blogger'}
@@ -222,7 +222,7 @@ export const Navbar: React.FC = () => {
 
       {/* Mobile Drawer Navigation */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-white/95 backdrop-blur-2xl border-b border-slate-200/80 px-4 pt-2 pb-6 space-y-3">
+        <div className="md:hidden bg-white/95 backdrop-blur-2xl border-b border-slate-200/80 px-4 pt-2 pb-6 space-y-3 journal-reveal-immediate">
           <Link
             to="/"
             onClick={() => setMobileMenuOpen(false)}

@@ -10,7 +10,7 @@ export const Footer: React.FC = () => {
           {/* Brand Col */}
           <div className="space-y-3 md:col-span-2">
             <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-slate-900 flex items-center justify-center text-white text-xs font-bold">
+              <div className="w-6 h-6 rounded-lg bg-slate-900 flex items-center justify-center text-white text-xs font-semibold">
                 B
               </div>
               <span className="text-base font-semibold text-slate-900 tracking-tight">
@@ -24,7 +24,7 @@ export const Footer: React.FC = () => {
 
           {/* Quick Links */}
           <div>
-            <h4 className="text-xs font-semibold text-slate-900 tracking-wider uppercase mb-3">
+            <h4 className="text-xs font-semibold text-slate-900 mb-3">
               Platform
             </h4>
             <ul className="space-y-2 text-xs text-slate-500">

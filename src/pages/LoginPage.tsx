@@ -80,8 +80,8 @@ export const LoginPage: React.FC = () => {
           <div className="w-10 h-10 rounded-2xl bg-slate-900 text-white flex items-center justify-center mx-auto mb-3 shadow-sm">
             <span className="font-semibold text-lg">B</span>
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Welcome to Journal
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+            Journal Sign In
           </h2>
           <p className="text-xs text-slate-500 mt-1">
             Sign in to write essays, comment, and manage your dashboard
@@ -90,7 +90,7 @@ export const LoginPage: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Email Address
             </label>
             <div className="relative">
@@ -108,7 +108,7 @@ export const LoginPage: React.FC = () => {
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-semibold uppercase text-slate-500">
+              <label className="block text-xs font-medium text-slate-600">
                 Password
               </label>
               <button
@@ -157,7 +157,7 @@ export const LoginPage: React.FC = () => {
 
         <div className="my-5 flex items-center gap-3">
           <div className="h-px flex-1 bg-slate-200" />
-          <span className="text-[11px] font-medium uppercase text-slate-400">or</span>
+          <span className="text-[11px] font-medium text-slate-400">or</span>
           <div className="h-px flex-1 bg-slate-200" />
         </div>
 

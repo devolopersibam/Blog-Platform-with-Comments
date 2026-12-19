@@ -21,7 +21,7 @@ export const PolicyConsentBox: React.FC<PolicyConsentBoxProps> = ({
 
   return (
     <div
-      className={`p-3.5 rounded-2xl border space-y-2.5 text-[11px] transition-all ${
+      className={`p-3.5 rounded-2xl border space-y-2.5 text-[11px] transition-[background-color,border-color] duration-150 ${
         showContainerHighlight
           ? 'bg-rose-50/70 border-rose-400 ring-2 ring-rose-500/20 text-slate-700'
           : 'bg-slate-50/90 border-slate-200/80 text-slate-600'
@@ -29,8 +29,8 @@ export const PolicyConsentBox: React.FC<PolicyConsentBoxProps> = ({
     >
       <div className="flex items-center justify-between gap-2">
         <div
-          className={`flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider ${
-            showContainerHighlight ? 'text-rose-700' : 'text-slate-500'
+          className={`flex items-center gap-1.5 text-[11px] font-semibold ${
+            showContainerHighlight ? 'text-rose-700' : 'text-slate-600'
           }`}
         >
           <ShieldCheck

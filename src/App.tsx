@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
+import { PageTransition } from './components/common/MotionPrimitives';
 
 import { HomePage } from './pages/HomePage';
 import { BlogListPage } from './pages/BlogListPage';
@@ -33,7 +34,8 @@ export function App() {
         <div className="min-h-screen flex flex-col justify-between selection:bg-slate-900 selection:text-white">
           <Navbar />
           <main className="flex-grow">
-            <Routes>
+            <PageTransition>
+              <Routes>
               {/* Public Routes */}
               <Route path="/" element={<HomePage />} />
               <Route path="/blog" element={<BlogListPage />} />
@@ -92,7 +94,8 @@ export function App() {
                 }
               />
               <Route path="*" element={<NotFoundPage />} />
-            </Routes>
+              </Routes>
+            </PageTransition>
           </main>
           <Footer />
         </div>

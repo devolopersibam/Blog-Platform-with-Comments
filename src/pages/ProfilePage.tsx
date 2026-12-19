@@ -160,7 +160,7 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Display Name
             </label>
             <div className="relative">
@@ -177,7 +177,7 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Short Author Bio
             </label>
             <textarea
@@ -190,7 +190,7 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Email Address (Read Only)
             </label>
             <div className="relative">
@@ -221,7 +221,7 @@ export const ProfilePage: React.FC = () => {
       <div className="apple-card p-8 bg-white/90 mt-8">
         <div className="pb-5 mb-6 border-b border-slate-200/60 flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+            <h2 className="text-lg font-semibold tracking-tight text-slate-900 flex items-center gap-2">
               <KeyRound className="w-4 h-4 text-slate-700" />
               <span>{hasPassword ? 'Update Password' : 'Set a Login Password'}</span>
             </h2>

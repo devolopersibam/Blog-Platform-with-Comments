@@ -28,7 +28,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
           <img
             src={post.cover_image}
             alt={post.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+            className="w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-95"
           />
           <div className="absolute top-4 left-4">
             <span className="px-3 py-1 bg-white/90 backdrop-blur-md text-xs font-semibold text-slate-900 rounded-full border border-white/50 shadow-sm">
@@ -48,7 +48,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
               <span>{formattedDate}</span>
             </div>
 
-            <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 group-hover:text-slate-700 transition leading-snug mb-3">
+            <h2 className="text-2xl lg:text-3xl font-semibold tracking-tight text-slate-900 group-hover:text-slate-700 transition-colors leading-snug mb-3">
               {post.title}
             </h2>
 
@@ -83,7 +83,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
             </button>
 
             {/* Read & Comment Stats */}
-            <div className="flex items-center gap-3 text-xs text-slate-400 font-medium">
+            <div className="flex items-center gap-3 text-xs text-slate-400 font-medium tabular-nums">
               <button
                 type="button"
                 onClick={(e) => {
@@ -123,7 +123,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
           <img
             src={post.cover_image}
             alt={post.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+            className="w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-95"
           />
           <div className="absolute top-3 left-3">
             <span className="px-2.5 py-0.5 bg-white/90 backdrop-blur-md text-[11px] font-semibold text-slate-800 rounded-full border border-white/50 shadow-xs">
@@ -143,7 +143,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
             </span>
           </div>
 
-          <h3 className="text-lg font-bold tracking-tight text-slate-900 group-hover:text-slate-600 transition line-clamp-2 leading-snug mb-2">
+          <h3 className="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-slate-600 transition-colors line-clamp-2 leading-snug mb-2">
             {post.title}
           </h3>
 

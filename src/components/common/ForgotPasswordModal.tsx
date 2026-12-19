@@ -126,7 +126,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
             )}
 
             <div>
-              <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+              <label className="block text-xs font-medium text-slate-600 mb-1">
                 Registered Email Address
               </label>
               <div className="relative">

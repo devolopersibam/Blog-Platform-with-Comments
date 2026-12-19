@@ -30,12 +30,12 @@ export const Toast: React.FC<ToastProps> = ({
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 bg-white/90 backdrop-blur-xl border border-slate-200/80 shadow-xl rounded-2xl transition-all duration-300 animate-in fade-in slide-in-from-bottom-4">
+    <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 bg-white/95 backdrop-blur-xl border border-slate-200/80 shadow-xl rounded-2xl journal-toast-enter">
       {icons[type]}
       <span className="text-sm font-medium text-slate-800">{message}</span>
       <button
         onClick={onClose}
-        className="p-1 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition"
+        className="p-1 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors"
       >
         <X className="w-4 h-4" />
       </button>

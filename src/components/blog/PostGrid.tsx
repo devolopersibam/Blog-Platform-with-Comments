@@ -1,6 +1,7 @@
 import React from 'react';
 import { BlogPost } from '../../types';
 import { PostCard } from './PostCard';
+import { Reveal } from '../common/MotionPrimitives';
 import { FileText } from 'lucide-react';
 
 interface PostGridProps {
@@ -20,7 +21,7 @@ export const PostGrid: React.FC<PostGridProps> = ({
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {[1, 2, 3, 4, 5, 6].map(n => (
-          <div key={n} className="apple-card overflow-hidden h-96 flex flex-col justify-between p-4 animate-pulse">
+          <div key={n} className="apple-card overflow-hidden h-96 flex flex-col justify-between p-4">
             <div className="w-full h-48 bg-slate-200 rounded-xl mb-4" />
             <div className="space-y-3">
               <div className="w-1/3 h-4 bg-slate-200 rounded-full" />
@@ -53,8 +54,10 @@ export const PostGrid: React.FC<PostGridProps> = ({
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-      {posts.map(post => (
-        <PostCard key={post.id} post={post} />
+      {posts.map((post, idx) => (
+        <Reveal key={post.id} delayMs={Math.min(idx * 60, 300)} className="h-full">
+          <PostCard post={post} />
+        </Reveal>
       ))}
     </div>
   );

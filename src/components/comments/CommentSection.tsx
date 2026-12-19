@@ -134,9 +134,9 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
       )}
 
       <div className="flex items-center justify-between mb-8">
-        <h3 className="text-xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
+        <h3 className="text-xl font-semibold tracking-tight text-slate-900 flex items-center gap-2">
           <MessageSquare className="w-5 h-5 text-slate-700" />
-          <span>Discussion ({comments.length})</span>
+          <span className="tabular-nums">Discussion ({comments.length})</span>
         </h3>
       </div>
 
@@ -222,7 +222,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
       {loading ? (
         <div className="space-y-4">
           {[1, 2].map(n => (
-            <div key={n} className="p-4 rounded-2xl bg-white border border-slate-100 animate-pulse flex items-start gap-3">
+            <div key={n} className="p-4 rounded-2xl bg-white border border-slate-100 flex items-start gap-3">
               <div className="w-8 h-8 rounded-full bg-slate-200" />
               <div className="flex-1 space-y-2">
                 <div className="w-24 h-4 bg-slate-200 rounded-full" />

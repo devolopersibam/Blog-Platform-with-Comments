@@ -94,11 +94,11 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-black/35 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/35 backdrop-blur-sm journal-backdrop-enter"
         onClick={onClose}
       />
 
-      <div className="relative w-full max-w-md bg-white/95 backdrop-blur-2xl rounded-3xl p-6 shadow-2xl border border-slate-200/80">
+      <div className="relative w-full max-w-md bg-white/95 backdrop-blur-2xl rounded-2xl p-6 shadow-2xl border border-slate-200/80 journal-modal-enter">
         <button
           type="button"
           onClick={onClose}
@@ -112,7 +112,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             <Flag className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900">Report {targetTitle}</h3>
+            <h3 className="text-base font-semibold text-slate-900">Report {targetTitle}</h3>
             <p className="text-xs text-slate-500 truncate max-w-[260px]">{targetLabel}</p>
           </div>
         </div>
@@ -125,7 +125,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Reason
             </label>
             <select
@@ -142,7 +142,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Additional Details (Optional)
             </label>
             <textarea
