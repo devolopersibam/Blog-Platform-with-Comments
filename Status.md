@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Short Excerpt on Article Detail & Live Preview**:
+  - Rendered `post.excerpt` between the author header divider and cover image in `PostDetailPage.tsx` (and in `CreateEditPostPage.tsx` Live Preview + Layout Guide).
+- **Custom UI Tooltips in Lexical Editor**:
+  - Replaced native browser `title` attributes in `LexicalEditor.tsx` with `[data-tooltip]` CSS tooltips in `src/index.css`.
 - **Editor Find & Replace with Temporary Yellow Highlighting**:
   - Added a **Find & Replace** button in the toolbar and a side floating pop box (with **Close (`X`)**, **Match Case (`Aa`)**, **Replace**, and **Replace All**).
   - Highlights matching and newly replaced words in light yellow (`#fef08a` via `CSS.highlights` / `::highlight(journal-find)`) while open, and clears all temporary highlights immediately when closed.

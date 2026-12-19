@@ -782,7 +782,7 @@ export const CreateEditPostPage: React.FC = () => {
                   </div>
                   <div className="p-2.5 rounded-xl bg-amber-50/60 border border-amber-200/70">
                     <p className="font-semibold text-slate-900">4. Short Excerpt</p>
-                    <p className="text-slate-600 mt-0.5">Summary shown on Explore cards before opening.</p>
+                    <p className="text-slate-600 mt-0.5">Summary shown on Explore cards &amp; above the article cover.</p>
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                     <p className="font-semibold text-slate-900">5. Article Body (Lexical)</p>
@@ -809,6 +809,12 @@ export const CreateEditPostPage: React.FC = () => {
           <h1 className="text-3xl font-semibold text-slate-900">
             {title || 'Untitled Story'}
           </h1>
+
+          {excerpt.trim() && (
+            <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
+              {excerpt}
+            </p>
+          )}
 
           {coverImage && (
             <div className="h-64 rounded-2xl overflow-hidden bg-slate-100">

@@ -431,7 +431,7 @@ export const PostDetailPage: React.FC = () => {
       </h1>
 
       {/* Author Card */}
-      <div className="flex items-center justify-between pb-8 mb-8 border-b border-slate-200/60">
+      <div className="flex items-center justify-between pb-8 mb-6 border-b border-slate-200/60">
         <Link to={`/author/${post.author_id}`} className="flex items-center gap-3 group">
           <img
             src={
@@ -494,6 +494,13 @@ export const PostDetailPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Short Excerpt */}
+      {post.excerpt && (
+        <p className="mb-8 text-base sm:text-lg text-slate-600 leading-relaxed">
+          {post.excerpt}
+        </p>
+      )}
 
       {/* Hero Cover Image */}
       {post.cover_image && (
