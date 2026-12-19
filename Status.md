@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Contact Us & Support Page (`/contact`)**:
+  - Created `src/pages/ContactPage.tsx` with direct contact email (`sibambijali@gmail.com` with Copy & Send Email actions), interactive email composer form, LinkedIn profile link (`https://www.linkedin.com/in/sibambijali/`), project credits (**Created by Sibam Developer** `https://github.com/devolopersibam`, **Managed by Editing Studio**), and bottom **Support Us** Razorpay section (`https://razorpay.me/@editingstudio`).
+  - Wired `/contact` route in `App.tsx` and added **Contact Us** links in `Footer.tsx`.
 - **Mobile View UI Animation & Unslop Polish**:
   - Updated mobile navigation drawer (`Navbar.tsx`) with active route highlighting, `Profile Settings` link, `44px`-friendly tap targets, `aria-expanded`, and tactile press feedback.
   - Refined mobile layouts and motion in `HomePage.tsx` (stacked full-width CTAs, responsive `text-3xl` hero, `p-6` topics banner), `BlogListPage.tsx` (edge-to-edge horizontal category pill scroll, aligned sort/search controls), `DashboardPage.tsx` (email wrapping, compact 2-col mobile stat cards), and `PostDetailPage.tsx` (wrapping author header + `data-tooltip` action pills).

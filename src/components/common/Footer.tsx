@@ -43,6 +43,11 @@ export const Footer: React.FC = () => {
                   Author Dashboard
                 </Link>
               </li>
+              <li>
+                <Link to="/contact" className="hover:text-slate-900 transition">
+                  Contact Us
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
@@ -65,6 +70,9 @@ export const Footer: React.FC = () => {
             </Link>
             <Link to="/moderation-policy" className="hover:text-slate-700 transition">
               Moderation Policy
+            </Link>
+            <Link to="/contact" className="hover:text-slate-700 transition">
+              Contact Us
             </Link>
           </div>
         </div>

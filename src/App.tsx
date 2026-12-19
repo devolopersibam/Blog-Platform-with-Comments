@@ -14,6 +14,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { UnsubscribePage } from './pages/UnsubscribePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { ContactPage } from './pages/ContactPage';
 import { CreateEditPostPage } from './pages/CreateEditPostPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ProfilePage } from './pages/ProfilePage';
@@ -51,6 +52,7 @@ export function App() {
               <Route path="/community-guidelines" element={<CommunityGuidelinesPage />} />
               <Route path="/copyright-policy" element={<CopyrightPolicyPage />} />
               <Route path="/moderation-policy" element={<ModerationPolicyPage />} />
+              <Route path="/contact" element={<ContactPage />} />
 
               {/* Protected Author Routes */}
               <Route
