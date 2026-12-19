@@ -86,3 +86,8 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 0, 0, 0.3);
 }
+
+::highlight(journal-find) {
+  background-color: #fef08a;
+  color: #0f172a;
+}

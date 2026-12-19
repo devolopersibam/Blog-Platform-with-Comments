@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Editor Find & Replace with Temporary Yellow Highlighting**:
+  - Added a **Find & Replace** button in the toolbar and a side floating pop box (with **Close (`X`)**, **Match Case (`Aa`)**, **Replace**, and **Replace All**).
+  - Highlights matching and newly replaced words in light yellow (`#fef08a` via `CSS.highlights` / `::highlight(journal-find)`) while open, and clears all temporary highlights immediately when closed.
 - **Rich Text / Markdown Editor Mode Toggle & Local Conversion**:
   - Added a **Rich Text | Markdown** toggle in the top-right of `LexicalEditor.tsx`.
   - When text is already written, switching locks behind a modal offering **Backup Text (Copy & Download `.md`)**, **Convert & Continue** (local conversion between Rich Text and Markdown via `$convertFromMarkdownString` / `$convertToMarkdownString`), and **Clear & Switch**.

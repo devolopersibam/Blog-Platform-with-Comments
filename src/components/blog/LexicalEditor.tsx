@@ -30,6 +30,7 @@ import {
   EditorState,
   FORMAT_ELEMENT_COMMAND,
   FORMAT_TEXT_COMMAND,
+  LexicalEditor as LexicalEditorInstance,
   REDO_COMMAND,
   SELECTION_CHANGE_COMMAND,
   UNDO_COMMAND,
@@ -162,9 +163,16 @@ const LEXICAL_NODES = [
 interface ToolbarPluginProps {
   editorMode: 'rich' | 'markdown';
   onRequestModeSwitch: (target: 'rich' | 'markdown') => void;
+  findReplaceOpen: boolean;
+  onToggleFindReplace: () => void;
 }
 
-const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({ editorMode, onRequestModeSwitch }) => {
+const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
+  editorMode,
+  onRequestModeSwitch,
+  findReplaceOpen,
+  onToggleFindReplace,
+}) => {
   const [editor] = useLexicalComposerContext();
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
@@ -834,6 +842,18 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({ editorMode, onRequestMode
           >
             <Eraser className="w-4 h-4" />
           </button>
+
+          <div className="w-px h-5 bg-slate-200 mx-1" />
+
+          <button
+            type="button"
+            onClick={onToggleFindReplace}
+            className={`${btnClass(findReplaceOpen)} inline-flex items-center gap-1.5 px-2.5 text-xs font-medium`}
+            title="Find & Replace"
+          >
+            <Search className="w-3.5 h-3.5" />
+            <span>Find &amp; Replace</span>
+          </button>
         </div>
 
         {/* Rich Text / Markdown Mode Toggle */}
@@ -1428,6 +1448,21 @@ const StateSyncPlugin: React.FC<StateSyncPluginProps> = ({
   return null;
 };
 
+interface EditorRefPluginProps {
+  editorRef: React.MutableRefObject<LexicalEditorInstance | null>;
+}
+
+const EditorRefPlugin: React.FC<EditorRefPluginProps> = ({ editorRef }) => {
+  const [editor] = useLexicalComposerContext();
+  useEffect(() => {
+    editorRef.current = editor;
+    return () => {
+      editorRef.current = null;
+    };
+  }, [editor, editorRef]);
+  return null;
+};
+
 export const LexicalEditor: React.FC<LexicalEditorProps> = ({
   value,
   editorStateJson,
@@ -1437,10 +1472,155 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
 }) => {
   const lastEmittedMarkdownRef = useRef<string | null>(null);
   const lastEmittedJsonRef = useRef<string | null>(null);
+  const lexicalEditorRef = useRef<LexicalEditorInstance | null>(null);
+  const richContainerRef = useRef<HTMLDivElement | null>(null);
 
   const [editorMode, setEditorMode] = useState<'rich' | 'markdown'>('rich');
   const [switchModalTarget, setSwitchModalTarget] = useState<'rich' | 'markdown' | null>(null);
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
+
+  const [findReplaceOpen, setFindReplaceOpen] = useState(false);
+  const [findQuery, setFindQuery] = useState('');
+  const [replaceValue, setReplaceValue] = useState('');
+  const [matchCase, setMatchCase] = useState(false);
+  const [highlightTerm, setHighlightTerm] = useState('');
+  const [replaceStatus, setReplaceStatus] = useState<string | null>(null);
+
+  const clearTempHighlights = useCallback(() => {
+    if (typeof CSS !== 'undefined' && 'highlights' in CSS) {
+      (CSS as unknown as { highlights: Map<string, unknown> }).highlights.delete('journal-find');
+    }
+  }, []);
+
+  const closeFindReplace = useCallback(() => {
+    setFindReplaceOpen(false);
+    setHighlightTerm('');
+    setReplaceStatus(null);
+    clearTempHighlights();
+  }, [clearTempHighlights]);
+
+  // Apply temporary light-yellow CSS Custom Highlights inside Rich Text editor
+  useEffect(() => {
+    if (!findReplaceOpen || editorMode !== 'rich') {
+      clearTempHighlights();
+      return;
+    }
+
+    const activeTerm = findQuery || highlightTerm;
+    const container = richContainerRef.current;
+    if (!activeTerm || !container || typeof CSS === 'undefined' || !('highlights' in CSS) || typeof Highlight === 'undefined') {
+      clearTempHighlights();
+      return;
+    }
+
+    const ranges: Range[] = [];
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const needle = matchCase ? activeTerm : activeTerm.toLowerCase();
+
+    let node = walker.nextNode();
+    while (node) {
+      const text = node.textContent || '';
+      const haystack = matchCase ? text : text.toLowerCase();
+      let idx = haystack.indexOf(needle);
+      while (idx !== -1) {
+        const range = document.createRange();
+        range.setStart(node, idx);
+        range.setEnd(node, idx + needle.length);
+        ranges.push(range);
+        idx = haystack.indexOf(needle, idx + Math.max(1, needle.length));
+      }
+      node = walker.nextNode();
+    }
+
+    const highlightsMap = (CSS as unknown as { highlights: Map<string, unknown> }).highlights;
+    if (ranges.length > 0) {
+      highlightsMap.set('journal-find', new Highlight(...ranges));
+    } else {
+      highlightsMap.delete('journal-find');
+    }
+  }, [findReplaceOpen, editorMode, findQuery, highlightTerm, matchCase, value, clearTempHighlights]);
+
+  useEffect(() => {
+    return () => clearTempHighlights();
+  }, [clearTempHighlights]);
+
+  const matchCount = (() => {
+    const q = findQuery;
+    if (!q) return 0;
+    const source = value || '';
+    const haystack = matchCase ? source : source.toLowerCase();
+    const needle = matchCase ? q : q.toLowerCase();
+    let count = 0;
+    let idx = haystack.indexOf(needle);
+    while (idx !== -1) {
+      count++;
+      idx = haystack.indexOf(needle, idx + Math.max(1, needle.length));
+    }
+    return count;
+  })();
+
+  const handleReplace = (replaceAll: boolean) => {
+    if (!findQuery) return;
+
+    if (editorMode === 'markdown') {
+      const source = value || '';
+      const flags = matchCase ? (replaceAll ? 'g' : '') : (replaceAll ? 'gi' : 'i');
+      const escaped = findQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, flags);
+      const matches = source.match(new RegExp(escaped, matchCase ? 'g' : 'gi'));
+      if (!matches || matches.length === 0) {
+        setReplaceStatus('No matches found');
+        return;
+      }
+      const next = source.replace(regex, replaceValue);
+      onChange(next);
+      onEditorStateChange?.('');
+      const replacedCount = replaceAll ? matches.length : 1;
+      setHighlightTerm(replaceValue);
+      setReplaceStatus(`Replaced ${replacedCount} ${replacedCount === 1 ? 'match' : 'matches'}`);
+      return;
+    }
+
+    const editor = lexicalEditorRef.current;
+    if (!editor) return;
+
+    let replacedCount = 0;
+    editor.update(() => {
+      const textNodes = $getRoot().getAllTextNodes();
+      const needle = matchCase ? findQuery : findQuery.toLowerCase();
+
+      for (const textNode of textNodes) {
+        const text = textNode.getTextContent();
+        const haystack = matchCase ? text : text.toLowerCase();
+        if (!haystack.includes(needle)) continue;
+
+        if (replaceAll) {
+          const escaped = findQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const regex = new RegExp(escaped, matchCase ? 'g' : 'gi');
+          const localMatches = text.match(regex);
+          if (localMatches) {
+            replacedCount += localMatches.length;
+            textNode.setTextContent(text.replace(regex, replaceValue));
+          }
+        } else {
+          const idx = haystack.indexOf(needle);
+          if (idx !== -1) {
+            const nextText = text.slice(0, idx) + replaceValue + text.slice(idx + findQuery.length);
+            textNode.setTextContent(nextText);
+            replacedCount = 1;
+            break;
+          }
+        }
+      }
+    });
+
+    if (replacedCount > 0) {
+      setHighlightTerm(replaceValue);
+      setReplaceStatus(`Replaced ${replacedCount} ${replacedCount === 1 ? 'match' : 'matches'}`);
+    } else {
+      setReplaceStatus('No matches found');
+    }
+  };
 
   const handleRequestModeSwitch = (target: 'rich' | 'markdown') => {
     if (target === editorMode) return;
@@ -1523,11 +1703,19 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
   };
 
   return (
-    <div className="bg-white border border-slate-200/80 rounded-2xl focus-within:ring-2 focus-within:ring-slate-900/10 transition-shadow">
+    <div className="relative bg-white border border-slate-200/80 rounded-2xl focus-within:ring-2 focus-within:ring-slate-900/10 transition-shadow">
       {editorMode === 'rich' ? (
         <LexicalComposer initialConfig={initialConfig}>
-          <ToolbarPlugin editorMode={editorMode} onRequestModeSwitch={handleRequestModeSwitch} />
-          <div className="relative min-h-[340px]">
+          <ToolbarPlugin
+            editorMode={editorMode}
+            onRequestModeSwitch={handleRequestModeSwitch}
+            findReplaceOpen={findReplaceOpen}
+            onToggleFindReplace={() => {
+              if (findReplaceOpen) closeFindReplace();
+              else setFindReplaceOpen(true);
+            }}
+          />
+          <div ref={richContainerRef} className="relative min-h-[340px]">
             <RichTextPlugin
               contentEditable={
                 <ContentEditable className="min-h-[340px] p-4 sm:p-5 text-sm sm:text-base text-slate-800 focus:outline-none leading-relaxed" />
@@ -1544,6 +1732,7 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
             <LinkPlugin validateUrl={isSafeLinkUrl} />
             <MarkdownShortcutPlugin transformers={EDITOR_TRANSFORMERS} />
             <OnChangePlugin onChange={handleEditorChange} ignoreSelectionChange />
+            <EditorRefPlugin editorRef={lexicalEditorRef} />
             <StateSyncPlugin
               value={value}
               editorStateJson={editorStateJson}
@@ -1562,21 +1751,38 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
                 • Supports # headings, **bold**, *italic*, &gt; quotes, lists, code &amp; links
               </span>
             </div>
-            <div className="inline-flex items-center bg-slate-200/70 p-0.5 rounded-full text-[11px] font-medium shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => handleRequestModeSwitch('rich')}
-                className="px-2.5 py-1 rounded-full text-slate-600 hover:text-slate-900 transition-colors"
+                onClick={() => {
+                  if (findReplaceOpen) closeFindReplace();
+                  else setFindReplaceOpen(true);
+                }}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-medium inline-flex items-center gap-1 transition-colors ${
+                  findReplaceOpen
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
               >
-                Rich Text
+                <Search className="w-3 h-3" />
+                <span>Find &amp; Replace</span>
               </button>
-              <button
-                type="button"
-                onClick={() => handleRequestModeSwitch('markdown')}
-                className="px-2.5 py-1 rounded-full bg-white text-slate-900 font-semibold shadow-2xs transition-colors"
-              >
-                Markdown
-              </button>
+              <div className="inline-flex items-center bg-slate-200/70 p-0.5 rounded-full text-[11px] font-medium">
+                <button
+                  type="button"
+                  onClick={() => handleRequestModeSwitch('rich')}
+                  className="px-2.5 py-1 rounded-full text-slate-600 hover:text-slate-900 transition-colors"
+                >
+                  Rich Text
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRequestModeSwitch('markdown')}
+                  className="px-2.5 py-1 rounded-full bg-white text-slate-900 font-semibold shadow-2xs transition-colors"
+                >
+                  Markdown
+                </button>
+              </div>
             </div>
           </div>
           <textarea
@@ -1589,6 +1795,103 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
             placeholder="# Heading&#10;&#10;Write your story in Markdown... Use **bold**, *italic*, > quote, or ![caption](url)."
             className="w-full p-4 sm:p-5 text-sm sm:text-base font-mono text-slate-800 bg-white rounded-b-2xl focus:outline-none leading-relaxed resize-y"
           />
+        </div>
+      )}
+
+      {/* Side Floating Find & Replace Pop Box */}
+      {findReplaceOpen && (
+        <div
+          className="absolute right-3 top-14 z-30 w-80 max-w-[calc(100%-1.5rem)] bg-white rounded-2xl border border-slate-200/90 shadow-xl p-4 space-y-3"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              closeFindReplace();
+            }
+          }}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <Search className="w-3.5 h-3.5 text-slate-700" />
+              <h3 className="text-xs font-semibold text-slate-900">Find &amp; Replace</h3>
+            </div>
+            <button
+              type="button"
+              onClick={closeFindReplace}
+              className="p-1 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors"
+              aria-label="Close Find & Replace"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                value={findQuery}
+                onChange={(e) => {
+                  setFindQuery(e.target.value);
+                  setHighlightTerm('');
+                  setReplaceStatus(null);
+                }}
+                placeholder="Find text..."
+                autoFocus
+                className="flex-1 px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400"
+              />
+              <button
+                type="button"
+                onClick={() => setMatchCase((p) => !p)}
+                title="Match Case"
+                className={`px-2 py-1.5 text-[11px] font-semibold rounded-lg border transition-colors ${
+                  matchCase
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                Aa
+              </button>
+            </div>
+
+            <input
+              type="text"
+              value={replaceValue}
+              onChange={(e) => setReplaceValue(e.target.value)}
+              placeholder="Replace with..."
+              className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400"
+            />
+          </div>
+
+          <div className="flex items-center justify-between text-[11px] text-slate-500">
+            <span>
+              {findQuery
+                ? `${matchCount} ${matchCount === 1 ? 'match' : 'matches'}`
+                : 'Type words to highlight in yellow'}
+            </span>
+            {replaceStatus && (
+              <span className="px-2 py-0.5 rounded-full bg-yellow-200/80 text-slate-900 font-medium">
+                {replaceStatus}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 pt-1">
+            <button
+              type="button"
+              disabled={!findQuery || matchCount === 0}
+              onClick={() => handleReplace(false)}
+              className="flex-1 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-lg transition-colors disabled:opacity-40"
+            >
+              Replace
+            </button>
+            <button
+              type="button"
+              disabled={!findQuery || matchCount === 0}
+              onClick={() => handleReplace(true)}
+              className="flex-1 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-lg transition-colors disabled:opacity-40"
+            >
+              Replace All
+            </button>
+          </div>
         </div>
       )}
 
