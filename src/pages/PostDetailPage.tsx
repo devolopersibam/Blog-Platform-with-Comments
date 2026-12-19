@@ -374,15 +374,81 @@ export const PostDetailPage: React.FC = () => {
 
       {/* Author / Admin Rejection Reason Notice */}
       {post.moderation_status === 'rejected' && (isAuthor || isAdmin) && (
-        <div className="mb-6 p-4 rounded-2xl border border-rose-200 bg-rose-50/80 space-y-2">
-          <div className="flex items-center gap-2 text-rose-800">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span className="text-xs font-semibold">Article Rejected</span>
+        <div className="mb-6 p-4 rounded-2xl border border-rose-200 bg-rose-50/80 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-rose-800">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span className="text-xs font-semibold">Article Rejected</span>
+              </div>
+              <p className="text-sm text-rose-900">
+                <span className="font-semibold">Reason:</span>{' '}
+                {post.rejection_reason || 'Does not meet editorial guidelines.'}
+              </p>
+            </div>
+
+            {isAdmin && (
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={moderating}
+                  onClick={() => void handleApprovePreview()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-full transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-50"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Accept &amp; Publish</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={moderating}
+                  onClick={() => {
+                    setRejectReason(post.rejection_reason || '');
+                    setRejectFormOpen((prev) => !prev);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-rose-700 bg-white hover:bg-rose-100/70 border border-rose-200 rounded-full transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-50"
+                >
+                  <Edit className="w-3.5 h-3.5" />
+                  <span>Update Reason</span>
+                </button>
+              </div>
+            )}
           </div>
-          <p className="text-sm text-rose-900">
-            <span className="font-semibold">Reason:</span>{' '}
-            {post.rejection_reason || 'Does not meet editorial guidelines.'}
-          </p>
+
+          {isAdmin && rejectFormOpen && (
+            <form onSubmit={handleRejectPreview} className="pt-3 border-t border-rose-200/80 space-y-2.5">
+              <label className="block text-xs font-semibold text-rose-900">
+                Update Rejection Reason (visible to the writer)
+              </label>
+              <textarea
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                rows={2}
+                required
+                placeholder="Update the rejection reason..."
+                className="w-full text-xs sm:text-sm p-3 bg-white border border-rose-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+              />
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRejectFormOpen(false);
+                    setRejectReason('');
+                  }}
+                  className="px-3.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100/70 rounded-full transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={moderating}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-full transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-50"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                  <span>{moderating ? 'Updating...' : 'Save Reason'}</span>
+                </button>
+              </div>
+            </form>
+          )}
           {isAuthor && !isAdmin && (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-rose-700">
               {cooldown.isLocked ? (

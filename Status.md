@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Admin Update Decision / Reason on Rejected Posts**:
+  - Added **Accept & Publish** and **Update Reason** buttons (with inline reason editor) directly inside the **Article Rejected** card in `PostDetailPage.tsx` for admins.
 - **Hide Admin Preview Bar After Reject/Approve**:
   - Updated `PostDetailPage.tsx` so the **Admin Preview** moderation bar hides once a post is approved (`published: true`), `rejected`, or `deleted_by_author`.
 - **Admin User & Data Deletion (`deleteUserAndData`)**:
