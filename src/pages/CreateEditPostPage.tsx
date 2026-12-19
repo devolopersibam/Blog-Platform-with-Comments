@@ -10,7 +10,7 @@ import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
 import { MediaPickerModal } from '../components/common/MediaPickerModal';
 import { LexicalEditor, LexicalContentRenderer, stripMarkdownToPlainText } from '../components/blog/LexicalEditor';
-import { ArrowLeft, Save, Eye, EyeOff, PenSquare, Image as ImageIcon, Trash2, AlertTriangle, Clock, LayoutTemplate, BookOpen, ChevronDown } from 'lucide-react';
+import { ArrowLeft, Save, Eye, EyeOff, PenSquare, Image as ImageIcon, Trash2, AlertTriangle, Clock, LayoutTemplate, BookOpen, ChevronDown, LifeBuoy } from 'lucide-react';
 
 export const CreateEditPostPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -467,6 +467,14 @@ export const CreateEditPostPage: React.FC = () => {
                       : 'Auto-draft on'}
             </span>
           </div>
+
+          <Link
+            to="/help"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 border border-slate-200/80 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+          >
+            <LifeBuoy className="w-3.5 h-3.5 text-slate-600" />
+            <span>Help</span>
+          </Link>
 
           <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-full text-xs font-medium">
           <button

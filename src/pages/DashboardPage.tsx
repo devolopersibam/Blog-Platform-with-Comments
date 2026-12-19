@@ -14,7 +14,8 @@ import {
   Plus,
   Edit,
   Trash2,
-  ExternalLink
+  ExternalLink,
+  LifeBuoy
 } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
@@ -143,13 +144,22 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <Link
-          to="/create-post"
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-[background-color,box-shadow,transform] duration-150 shadow-sm active:scale-[0.98]"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Write New Article</span>
-        </Link>
+        <div className="w-full sm:w-auto flex items-center gap-2.5">
+          <Link
+            to="/help"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-medium text-slate-700 bg-white border border-slate-200/80 hover:bg-slate-50 rounded-full transition-[background-color,transform] duration-150 active:scale-[0.98]"
+          >
+            <LifeBuoy className="w-4 h-4 text-slate-600" />
+            <span>Help</span>
+          </Link>
+          <Link
+            to="/create-post"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-[background-color,box-shadow,transform] duration-150 shadow-sm active:scale-[0.98]"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Write New Article</span>
+          </Link>
+        </div>
       </div>
 
       {/* Unsynced Local Draft Banner */}

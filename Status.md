@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Help Page (`/help`) & Global/Writer Help Buttons**:
+  - Created `src/pages/HelpPage.tsx` with two direct support options only: **Help by Email** (`sibambijali@gmail.com`) and **Help by LinkedIn** (`https://www.linkedin.com/in/sibambijali/`).
+  - Wired `/help` in `App.tsx` and added **Help** buttons in `Navbar.tsx` (desktop & mobile drawer for everyone), `DashboardPage.tsx` (Author Studio), `CreateEditPostPage.tsx` (Article Editor top bar), and `Footer.tsx`.
 - **Demo Users Removed & 30-Day Soft-Delete Retention for Published Posts**:
   - Deleted the demo Firebase Auth users (`alex.rivera@example.com`, `sophia.chen@example.com`) and their seeded posts/comments from Firebase, and removed `scripts/seedFirestore.mjs` and the `seed` script from `package.json`.
   - Added `ever_published`, `deleted_by_author`, `deleted_at`, and `purge_after` on `BlogPost` (`src/types/index.ts`), `firestore.rules` soft-delete update allowance, and 30-day soft-delete logic in `postService.deletePost()` (applies to any post published at least once; never-published drafts are deleted immediately; comments remain stored for 30 days).

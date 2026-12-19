@@ -15,6 +15,7 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { UnsubscribePage } from './pages/UnsubscribePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ContactPage } from './pages/ContactPage';
+import { HelpPage } from './pages/HelpPage';
 import { CreateEditPostPage } from './pages/CreateEditPostPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ProfilePage } from './pages/ProfilePage';
@@ -53,6 +54,7 @@ export function App() {
               <Route path="/copyright-policy" element={<CopyrightPolicyPage />} />
               <Route path="/moderation-policy" element={<ModerationPolicyPage />} />
               <Route path="/contact" element={<ContactPage />} />
+              <Route path="/help" element={<HelpPage />} />
 
               {/* Protected Author Routes */}
               <Route

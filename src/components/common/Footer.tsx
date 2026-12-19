@@ -48,6 +48,11 @@ export const Footer: React.FC = () => {
                   Contact Us
                 </Link>
               </li>
+              <li>
+                <Link to="/help" className="hover:text-slate-900 transition">
+                  Help
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
@@ -73,6 +78,9 @@ export const Footer: React.FC = () => {
             </Link>
             <Link to="/contact" className="hover:text-slate-700 transition">
               Contact Us
+            </Link>
+            <Link to="/help" className="hover:text-slate-700 transition">
+              Help
             </Link>
           </div>
         </div>
