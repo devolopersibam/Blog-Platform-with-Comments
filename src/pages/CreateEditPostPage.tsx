@@ -360,7 +360,7 @@ export const CreateEditPostPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div>
       {toastMessage && (
         <Toast
           message={toastMessage}
@@ -379,24 +379,24 @@ export const CreateEditPostPage: React.FC = () => {
         onClose={() => setDeleteModalOpen(false)}
       />
 
-      {/* Header */}
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-4 sm:px-6 py-4 mb-8 shadow-2xs">
+      {/* Full-Width Top Header Band with Blurred Cover Background */}
+      <div className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white">
         {coverImage && coverImage !== sampleCovers[0] && (
           <>
             <img
               src={coverImage}
               alt=""
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-35 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-40 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-white/70 backdrop-blur-sm"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/65 via-white/75 to-[#f5f5f7]/90 backdrop-blur-md"
             />
           </>
         )}
 
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
             to="/dashboard"
@@ -467,6 +467,7 @@ export const CreateEditPostPage: React.FC = () => {
         </div>
       </div>
 
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {moderationStatus === 'rejected' && (
         <div className="mb-6 p-4 rounded-2xl border border-rose-200 bg-rose-50/80 space-y-1.5">
           <div className="flex items-center gap-2 text-rose-800">
@@ -811,6 +812,7 @@ export const CreateEditPostPage: React.FC = () => {
         onSelect={(url) => setCoverImage(url)}
         onClose={() => setCoverPickerOpen(false)}
       />
+      </div>
     </div>
   );
 };
