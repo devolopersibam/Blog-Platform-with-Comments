@@ -9,6 +9,7 @@ import { getReapplyCooldown } from '../lib/moderation';
 import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
 import { MediaPickerModal } from '../components/common/MediaPickerModal';
+import { LexicalEditor } from '../components/blog/LexicalEditor';
 import { ArrowLeft, Save, Eye, PenSquare, Image as ImageIcon, Trash2, AlertTriangle, Clock } from 'lucide-react';
 
 export const CreateEditPostPage: React.FC = () => {
@@ -591,18 +592,15 @@ export const CreateEditPostPage: React.FC = () => {
             />
           </div>
 
-          {/* Main Article Content */}
+          {/* Main Article Content (Meta Lexical Rich-Text Editor) */}
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
-              Article Body (Markdown Supported)
+            <label className="block text-xs font-medium text-slate-600 mb-1.5">
+              Article Body
             </label>
-            <textarea
+            <LexicalEditor
               value={content}
-              onChange={e => setContent(e.target.value)}
-              placeholder="Write your story here... Use # for headings, > for quotes."
-              rows={14}
-              required
-              className="w-full text-sm sm:text-base p-4 bg-white border border-slate-200/80 rounded-2xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 font-mono transition leading-relaxed"
+              onChange={setContent}
+              placeholder="Write your story here... Type # for headings, > for quotes, or use the toolbar above."
             />
           </div>
 

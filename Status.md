@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Meta Lexical Rich-Text Editor**:
+  - Installed `lexical` and `@lexical/*` (`@lexical/react`, `@lexical/rich-text`, `@lexical/list`, `@lexical/link`, `@lexical/markdown`, `@lexical/code`, `@lexical/selection`, `@lexical/utils`, `@lexical/history`).
+  - Created `src/components/blog/LexicalEditor.tsx` with formatting toolbar (Undo/Redo, H1/H2/H3, Bold, Italic, Underline, Strikethrough, Inline Code, Bullet/Numbered Lists, Quote, Code Block, validated Links) and two-way Markdown sync (`$convertFromMarkdownString` / `$convertToMarkdownString`), replacing the plain `<textarea>` in `CreateEditPostPage.tsx`.
 - **Dynamic Blog & Root Domain Link Previews (Open Graph / Twitter Cards)**:
   - Added static Open Graph & Twitter Card meta tags + `public/og-cover.png` (1200x630) in `index.html` for the root domain (`https://bj0urnal.vercel.app/`).
   - Added `api/post-preview.ts` Vercel serverless handler + crawler-aware rewrite in `vercel.json` so sharing `/post/:slug` serves that blog's `cover_image`, `title`, and `excerpt` to link-preview bots.
