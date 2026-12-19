@@ -402,12 +402,16 @@ export const CreateEditPostPage: React.FC = () => {
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#f5f5f7] via-[#f5f5f7]/80 to-transparent backdrop-blur-[3px]"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#f5f5f7] via-[#f5f5f7]/80 to-transparent backdrop-blur-[4px]"
             />
           </>
         )}
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-wrap items-center justify-between gap-4">
+        <div
+          className={`relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4 ${
+            coverImage && coverImage !== sampleCovers[0] ? 'pt-8 pb-16 sm:pb-20' : 'py-7'
+          }`}
+        >
         <div className="flex items-center gap-3 rounded-2xl bg-white/65 backdrop-blur-md px-3.5 py-2 border border-white/60 shadow-2xs">
           <Link
             to="/dashboard"
@@ -478,7 +482,11 @@ export const CreateEditPostPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div
+        className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${
+          coverImage && coverImage !== sampleCovers[0] ? 'pt-2 pb-10' : 'py-8'
+        }`}
+      >
       {moderationStatus === 'rejected' && (
         <div className="mb-6 p-4 rounded-2xl border border-rose-200 bg-rose-50/80 space-y-1.5">
           <div className="flex items-center gap-2 text-rose-800">
