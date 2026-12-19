@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
-import { ProtectedRoute } from './components/common/ProtectedRoute';
+import { ProtectedRoute, AdminRoute } from './components/common/ProtectedRoute';
 import { PageTransition } from './components/common/MotionPrimitives';
 
 import { HomePage } from './pages/HomePage';
@@ -92,9 +92,9 @@ export function App() {
               <Route
                 path="/admin"
                 element={
-                  <ProtectedRoute>
+                  <AdminRoute>
                     <AdminPanelPage />
-                  </ProtectedRoute>
+                  </AdminRoute>
                 }
               />
               <Route path="*" element={<NotFoundPage />} />

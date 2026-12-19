@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **404 Guard for Non-Admin `/admin` Access**:
+  - Added `AdminRoute` in `src/components/common/ProtectedRoute.tsx` and wired `/admin` in `App.tsx` (plus defense-in-depth in `AdminPanelPage.tsx`) so any guest or non-admin user visiting `/admin` sees `NotFoundPage` (404).
 - **Google Profile Picture Fix (`AvatarImg`)**:
   - Created `src/components/common/AvatarImg.tsx` with `referrerPolicy="no-referrer"` (required for Google `lh3.googleusercontent.com` profile photos) and automatic DiceBear fallback on error.
   - Replaced raw avatar `<img>` elements across `AdminPanelPage.tsx`, `AuthorProfilePage.tsx`, `DashboardPage.tsx`, `PostDetailPage.tsx`, `PostCard.tsx`, `CommentSection.tsx`, and `Navbar.tsx`.

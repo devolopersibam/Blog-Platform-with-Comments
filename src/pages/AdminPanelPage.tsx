@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle,
   Ban,
   CheckCircle2,
   Eye,
@@ -28,6 +27,7 @@ import { BlogPost, Comment, PlatformSettings, Profile, Report, UnsubscribeRecord
 import { Toast } from '../components/common/Toast';
 import { Reveal } from '../components/common/MotionPrimitives';
 import { AvatarImg } from '../components/common/AvatarImg';
+import { NotFoundPage } from './NotFoundPage';
 
 type AdminTab = 'approvals' | 'deleted' | 'users' | 'comments' | 'reports' | 'unsubscribes' | 'settings';
 
@@ -84,23 +84,7 @@ export const AdminPanelPage: React.FC = () => {
   }, [loadAdminData]);
 
   if (!isAdmin) {
-    return (
-      <div className="max-w-lg mx-auto px-4 py-20 text-center">
-        <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-4">
-          <AlertTriangle className="w-6 h-6" />
-        </div>
-        <h2 className="text-xl font-bold text-slate-900 mb-2">Admin Access Required</h2>
-        <p className="text-xs text-slate-500 mb-6">
-          Only administrators can access the moderation and platform settings panel.
-        </p>
-        <Link
-          to="/dashboard"
-          className="inline-flex items-center px-5 py-2 text-xs font-semibold text-white bg-slate-900 rounded-full"
-        >
-          Back to Dashboard
-        </Link>
-      </div>
-    );
+    return <NotFoundPage />;
   }
 
   const activePosts = posts.filter((p) => !p.deleted_by_author);
