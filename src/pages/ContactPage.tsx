@@ -15,7 +15,7 @@ import {
 import { Reveal } from '../components/common/MotionPrimitives';
 import { Toast } from '../components/common/Toast';
 
-const CONTACT_EMAIL = 'sibambijali@gmail.com';
+const CONTACT_EMAIL = 'sibam.bijali.business@gmail.com';
 const LINKEDIN_URL = 'https://www.linkedin.com/in/sibambijali/';
 const GITHUB_URL = 'https://github.com/devolopersibam';
 const RAZORPAY_SUPPORT_URL = 'https://razorpay.me/@editingstudio';

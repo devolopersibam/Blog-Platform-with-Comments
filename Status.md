@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Updated Contact & Help Email**:
+  - Updated `CONTACT_EMAIL` in `ContactPage.tsx` and `HELP_EMAIL` in `HelpPage.tsx` to `sibam.bijali.business@gmail.com` (keeping `sibambijali@gmail.com` as `ADMIN_EMAIL`).
 - **Clickable Post Titles in Admin Panel**:
   - Turned post titles in **Pending Approval**, **All Platform Articles**, and **Deleted Posts** (`AdminPanelPage.tsx`) into `<Link to="/post/${post.id}">` links so admins can open any post directly by clicking its title.
 - **Admin Update Decision / Reason on Rejected Posts**:
