@@ -54,7 +54,7 @@ export const Footer: React.FC = () => {
 
         {/* Bottom Bar */}
         <div className="pt-6 border-t border-slate-200/40 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-4">
-          <p>© {new Date().getFullYear()} Journal Publishing Inc. Designed with Apple minimalist aesthetics.</p>
+          <p>© {new Date().getFullYear()} Journal Publishing Inc.</p>
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
             <Link to="/privacy-policy" className="hover:text-slate-700 transition">
               Privacy Policy
