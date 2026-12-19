@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { usePosts } from '../hooks/usePosts';
+import { BLOG_CATEGORIES } from '../types';
 import { PostCard } from '../components/blog/PostCard';
 import { PostGrid } from '../components/blog/PostGrid';
 import { ArrowRight, TrendingUp, Compass } from 'lucide-react';
@@ -11,7 +12,7 @@ export const HomePage: React.FC = () => {
   const featuredPost = posts[0];
   const remainingPosts = posts.slice(1);
 
-  const categories = ['All', 'Design', 'Technology', 'Engineering', 'Productivity'];
+  const categories = ['All', ...BLOG_CATEGORIES];
 
   return (
     <div className="space-y-16 pb-12">

@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { OPEN_SOURCE_COVER_IMAGES, isSafeImageUrl } from '../lib/media';
 import { postService, generateSlug } from '../services/postService';
 import { adminService } from '../services/adminService';
-import { Category, ModerationStatus } from '../types';
+import { BLOG_CATEGORIES, Category, ModerationStatus } from '../types';
 import { getReapplyCooldown } from '../lib/moderation';
 import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
@@ -494,12 +494,11 @@ export const CreateEditPostPage: React.FC = () => {
                 onChange={e => setCategory(e.target.value as Category)}
                 className="w-full text-sm px-4 py-2.5 bg-white border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 text-slate-800"
               >
-                <option value="Design">Design</option>
-                <option value="Technology">Technology</option>
-                <option value="Engineering">Engineering</option>
-                <option value="Productivity">Productivity</option>
-                <option value="Tutorials">Tutorials</option>
-                <option value="General">General</option>
+                {BLOG_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
               </select>
             </div>
 

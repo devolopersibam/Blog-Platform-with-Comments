@@ -25,13 +25,22 @@ export interface Profile {
   updated_at?: string;
 }
 
-export type Category = 
-  | 'Technology' 
-  | 'Design' 
-  | 'Engineering' 
-  | 'Productivity' 
-  | 'Tutorials' 
-  | 'General';
+export const BLOG_CATEGORIES = [
+  'Design',
+  'Technology',
+  'Engineering',
+  'Productivity',
+  'Tutorials',
+  'AI & Data',
+  'Science',
+  'Culture',
+  'Business',
+  'Career',
+  'Opinion',
+  'General',
+] as const;
+
+export type Category = (typeof BLOG_CATEGORIES)[number];
 
 export type ModerationStatus = 'draft' | 'pending' | 'approved' | 'rejected';
 
