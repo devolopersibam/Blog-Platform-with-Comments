@@ -52,7 +52,7 @@ service cloud.firestore {
           && (!('comment_blocked' in request.resource.data) || request.resource.data.comment_blocked == resource.data.get('comment_blocked', false))
         )
       );
-      allow delete: if false;
+      allow delete: if isAdmin();
     }
 
     // Posts: published posts readable by everyone; drafts/pending/rejected readable by author or admin

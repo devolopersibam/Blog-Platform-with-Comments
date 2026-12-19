@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Admin User & Data Deletion (`deleteUserAndData`)**:
+  - Updated `firestore.rules` (`profiles` `allow delete: if isAdmin();`), added `adminService.deleteUserAndData()` (deletes user's posts, comments, and `profiles` doc), and added a **Delete** button per user in `/editorial-console` (`AdminPanelPage.tsx`).
 - **Admin Route Moved to `/editorial-console` & 404 Guard**:
   - Moved the Admin Panel route from `/admin` to `/editorial-console` in `App.tsx` and `Navbar.tsx` (desktop & mobile). Visiting `/admin` now returns 404 (`NotFoundPage`), and visiting `/editorial-console` as a non-admin or guest also returns 404 via `AdminRoute`.
 - **404 Guard for Non-Admin `/admin` Access**:

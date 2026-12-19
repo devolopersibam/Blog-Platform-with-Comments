@@ -728,6 +728,28 @@ export const AdminPanelPage: React.FC = () => {
                           >
                             {target.role === 'admin' ? 'Set Author' : 'Make Admin'}
                           </button>
+
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!window.confirm(`Permanently delete ${target.display_name} and all their posts & comments from Firestore?`)) {
+                                return;
+                              }
+                              try {
+                                await adminService.deleteUserAndData(target.id);
+                                setToastMessage(`Deleted ${target.display_name} and all related data`);
+                                void loadAdminData();
+                              } catch (err) {
+                                setToastMessage(err instanceof Error ? err.message : 'Failed to delete user (publish updated firestore.rules first)');
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-2 sm:py-1.5 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-full transition-[background-color,transform] duration-150 active:scale-[0.98]"
+                            data-tooltip="Permanently delete user & data"
+                            aria-label={`Delete ${target.display_name}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Delete</span>
+                          </button>
                           </>
                         )}
                       </div>

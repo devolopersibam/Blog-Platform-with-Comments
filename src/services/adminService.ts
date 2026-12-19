@@ -72,6 +72,19 @@ export const adminService = {
     });
   },
 
+  async deleteUserAndData(userId: string): Promise<void> {
+    ensureDbReady();
+    const [postsSnap, commentsSnap] = await Promise.all([
+      getDocs(query(collection(db!, 'posts'), where('author_id', '==', userId))),
+      getDocs(query(collection(db!, 'comments'), where('user_id', '==', userId))),
+    ]);
+    await Promise.all([
+      ...postsSnap.docs.map((d) => deleteDoc(doc(db!, 'posts', d.id))),
+      ...commentsSnap.docs.map((d) => deleteDoc(doc(db!, 'comments', d.id))),
+      deleteDoc(doc(db!, 'profiles', userId)),
+    ]);
+  },
+
   async getAllCommentsForAdmin(): Promise<(Comment & { post_title?: string })[]> {
     ensureDbReady();
     const [commentsSnap, profilesSnap, postsSnap] = await Promise.all([
