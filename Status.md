@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Admin User Deletion UI Popup with All Blogs & Data Toggle**:
+  - Replaced `window.confirm` in `AdminPanelPage.tsx` with a portaled UI confirmation modal featuring an **Also remove all blogs & user data** toggle (showing article & comment counts) and **Delete User & All Data** / **Delete User Only** actions.
+  - Updated `adminService.deleteUserAndData(userId, includeBlogsData)` to optionally delete the profile only or cascade-delete all authored posts, comments, and filed reports.
 - **Fixed Modal & Toast Viewport Positioning (`createPortal`)**:
   - Updated `MediaPickerModal.tsx`, `Modal.tsx`, `ReportModal.tsx`, and `Toast.tsx` to render via `createPortal(..., document.body)` and changed `.journal-page-enter` / `.journal-reveal-immediate` in `src/index.css` to `animation-fill-mode: backwards` so fixed popups always center in the viewport instead of shifting down inside tall animated page containers.
 - **Security Audit & Hardening (`vibe-security-audit` & `pentagi-security-audit`)**:

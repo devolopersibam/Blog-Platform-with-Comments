@@ -72,15 +72,35 @@ export const adminService = {
     });
   },
 
-  async deleteUserAndData(userId: string): Promise<void> {
+  async deleteUserAndData(userId: string, includeBlogsData = true): Promise<void> {
     ensureDbReady();
-    const [postsSnap, commentsSnap] = await Promise.all([
+    if (!includeBlogsData) {
+      await deleteDoc(doc(db!, 'profiles', userId));
+      return;
+    }
+
+    const [postsSnap, commentsSnap, reportsSnap] = await Promise.all([
       getDocs(query(collection(db!, 'posts'), where('author_id', '==', userId))),
       getDocs(query(collection(db!, 'comments'), where('user_id', '==', userId))),
+      getDocs(query(collection(db!, 'reports'), where('reporter_id', '==', userId))),
     ]);
+
+    const postCommentSnaps = await Promise.all(
+      postsSnap.docs.map((p) =>
+        getDocs(query(collection(db!, 'comments'), where('post_id', '==', p.id)))
+      )
+    );
+
+    const commentIdsToDelete = new Set<string>();
+    for (const c of commentsSnap.docs) commentIdsToDelete.add(c.id);
+    for (const snap of postCommentSnaps) {
+      for (const c of snap.docs) commentIdsToDelete.add(c.id);
+    }
+
     await Promise.all([
       ...postsSnap.docs.map((d) => deleteDoc(doc(db!, 'posts', d.id))),
-      ...commentsSnap.docs.map((d) => deleteDoc(doc(db!, 'comments', d.id))),
+      ...Array.from(commentIdsToDelete).map((cid) => deleteDoc(doc(db!, 'comments', cid))),
+      ...reportsSnap.docs.map((d) => deleteDoc(doc(db!, 'reports', d.id))),
       deleteDoc(doc(db!, 'profiles', userId)),
     ]);
   },
