@@ -7,8 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview",
-    "seed": "node scripts/seedFirestore.mjs"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@lexical/code": "^0.54.0",

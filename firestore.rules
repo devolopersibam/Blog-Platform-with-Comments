@@ -73,10 +73,14 @@ service cloud.firestore {
           !isUserBlocked()
           && resource.data.author_id == request.auth.uid
           && request.resource.data.author_id == resource.data.author_id
-          && (!requirePostApproval() || (
-            request.resource.data.get('published', false) == false
-            && request.resource.data.get('moderation_status', 'draft') != 'approved'
-          ))
+          && (
+            (request.resource.data.get('deleted_by_author', false) == true && request.resource.data.get('published', false) == false)
+            || !requirePostApproval()
+            || (
+              request.resource.data.get('published', false) == false
+              && request.resource.data.get('moderation_status', 'draft') != 'approved'
+            )
+          )
         )
       );
       allow delete: if isSignedIn()

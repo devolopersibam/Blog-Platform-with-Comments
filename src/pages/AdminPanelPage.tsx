@@ -27,7 +27,7 @@ import { buildReporterMailtoUrl, reportService } from '../services/reportService
 import { BlogPost, Comment, PlatformSettings, Profile, Report, UnsubscribeRecord } from '../types';
 import { Toast } from '../components/common/Toast';
 
-type AdminTab = 'approvals' | 'users' | 'comments' | 'reports' | 'unsubscribes' | 'settings';
+type AdminTab = 'approvals' | 'deleted' | 'users' | 'comments' | 'reports' | 'unsubscribes' | 'settings';
 
 export const AdminPanelPage: React.FC = () => {
   const { isAdmin, user } = useAuth();
@@ -50,6 +50,7 @@ export const AdminPanelPage: React.FC = () => {
     setLoading(true);
     setPermissionWarning(false);
     try {
+      await adminService.purgeExpiredDeletedPosts().catch(() => 0);
       const [postsRes, usersRes, commentsRes, reportsRes, unsubRes, settingsRes] = await Promise.allSettled([
         postService.getAllPostsForAdmin(),
         adminService.getAllUsers(),
@@ -100,7 +101,9 @@ export const AdminPanelPage: React.FC = () => {
     );
   }
 
-  const pendingPosts = posts.filter((p) => p.moderation_status === 'pending');
+  const activePosts = posts.filter((p) => !p.deleted_by_author);
+  const deletedPosts = posts.filter((p) => Boolean(p.deleted_by_author));
+  const pendingPosts = activePosts.filter((p) => p.moderation_status === 'pending');
   const openReports = reports.filter((r) => r.status === 'open');
 
   const handleResolveReport = async (
@@ -309,6 +312,17 @@ export const AdminPanelPage: React.FC = () => {
             <span>Articles ({pendingPosts.length} pending)</span>
           </button>
           <button
+            onClick={() => setActiveTab('deleted')}
+            className={`px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
+              activeTab === 'deleted'
+                ? 'bg-white text-slate-900 font-bold shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Deleted ({deletedPosts.length})</span>
+          </button>
+          <button
             onClick={() => setActiveTab('users')}
             className={`px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
               activeTab === 'users'
@@ -442,10 +456,10 @@ export const AdminPanelPage: React.FC = () => {
               {/* All Platform Articles */}
               <div className="apple-card p-6 space-y-4">
                 <h2 className="text-base font-bold text-slate-900">
-                  All Platform Articles ({posts.length})
+                  All Platform Articles ({activePosts.length})
                 </h2>
                 <div className="divide-y divide-slate-100">
-                  {posts.map((post) => (
+                  {activePosts.map((post) => (
                     <div
                       key={post.id}
                       className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -507,6 +521,86 @@ export const AdminPanelPage: React.FC = () => {
                   ))}
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* TAB: Deleted Posts (30-Day Retention) */}
+          {activeTab === 'deleted' && (
+            <div className="apple-card p-6 space-y-4">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">
+                  Deleted Posts ({deletedPosts.length})
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Published posts deleted by their author are retained with their comments for 30 days before automatic purge.
+                </p>
+              </div>
+
+              {deletedPosts.length === 0 ? (
+                <p className="text-xs text-slate-400 py-8 text-center bg-slate-50 rounded-2xl border border-slate-100">
+                  No author-deleted published posts in the 30-day retention window.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {deletedPosts.map((post) => {
+                    const postCommentsCount = comments.filter((c) => c.post_id === post.id).length;
+                    const daysLeft = post.purge_after
+                      ? Math.max(0, Math.ceil((new Date(post.purge_after).getTime() - Date.now()) / (24 * 60 * 60 * 1000)))
+                      : 30;
+                    return (
+                      <div
+                        key={post.id}
+                        className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="px-2.5 py-0.5 text-[11px] font-medium rounded-full bg-rose-50 text-rose-700 border border-rose-200/80">
+                              Deleted by Author
+                            </span>
+                            <span className="text-[11px] text-slate-500 tabular-nums">
+                              {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left in archive
+                            </span>
+                            <span className="text-[11px] text-slate-400 tabular-nums">
+                              • {postCommentsCount} {postCommentsCount === 1 ? 'comment' : 'comments'} retained
+                            </span>
+                          </div>
+                          <p className="text-sm font-semibold text-slate-900 truncate">
+                            {post.title}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            By {post.author?.display_name || 'Unknown'} • {post.category}
+                            {post.deleted_at ? ` • Deleted ${new Date(post.deleted_at).toLocaleDateString()}` : ''}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Link
+                            to={`/post/${post.id}`}
+                            className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full transition-colors"
+                          >
+                            Preview &amp; Comments
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await postService.permanentlyDeletePost(post.id);
+                                setToastMessage('Post and stored comments permanently purged');
+                                void loadAdminData();
+                              } catch (err) {
+                                setToastMessage(err instanceof Error ? err.message : 'Failed to purge post');
+                              }
+                            }}
+                            className="px-3 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-full transition-colors"
+                          >
+                            Purge Now
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 

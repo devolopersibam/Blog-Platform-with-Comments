@@ -109,7 +109,9 @@ export const postService = {
         : query(postsRef, where('published', '==', true));
 
       const snapshot = await getDocs(q);
-      const rawPosts = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as BlogPost);
+      const rawPosts = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() }) as BlogPost)
+        .filter((p) => !p.deleted_by_author);
       const [profilesMap, commentCountsMap] = await Promise.all([
         fetchProfilesMap(rawPosts.map((p) => p.author_id)),
         fetchCommentCountsMap(),
@@ -243,6 +245,7 @@ export const postService = {
       cover_image: postData.cover_image,
       category: postData.category,
       published: postData.published,
+      ever_published: Boolean(postData.published),
       moderation_status: postData.moderation_status || (postData.published ? 'approved' : 'draft'),
       rejection_reason: postData.rejection_reason || '',
       read_time_minutes: readTime,
@@ -272,6 +275,9 @@ export const postService = {
     if (updates.content) {
       payload.read_time_minutes = calculateReadTime(updates.content);
     }
+    if (updates.published === true) {
+      payload.ever_published = true;
+    }
 
     await updateDoc(doc(db!, 'posts', id), payload);
     const updated = await this.getPostById(id);
@@ -294,9 +300,35 @@ export const postService = {
     };
   },
 
-  // Delete post
+  // Delete post:
+  // If published at least once, soft-delete and retain post + comments for 30 days for admin audit.
+  // Never-published drafts are permanently deleted immediately.
   async deletePost(id: string): Promise<void> {
     ensureDbReady();
+    const existing = await this.getPostById(id);
+    if (existing && (existing.published || existing.ever_published)) {
+      const now = new Date();
+      const purgeAfter = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      await updateDoc(doc(db!, 'posts', id), {
+        published: false,
+        ever_published: true,
+        deleted_by_author: true,
+        deleted_at: now.toISOString(),
+        purge_after: purgeAfter,
+        updated_at: now.toISOString(),
+      });
+      return;
+    }
+    await deleteDoc(doc(db!, 'posts', id));
+  },
+
+  // Permanently delete a post and all of its stored comments (Admin / 30-day purge)
+  async permanentlyDeletePost(id: string): Promise<void> {
+    ensureDbReady();
+    const commentsSnap = await getDocs(
+      query(collection(db!, 'comments'), where('post_id', '==', id))
+    );
+    await Promise.all(commentsSnap.docs.map((d) => deleteDoc(doc(db!, 'comments', d.id))));
     await deleteDoc(doc(db!, 'posts', id));
   },
 

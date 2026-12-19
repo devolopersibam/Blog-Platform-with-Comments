@@ -9,6 +9,7 @@ import {
   query,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../lib/firebase';
 import { Comment, PlatformSettings, Profile, UnsubscribeRecord } from '../types';
@@ -127,11 +128,37 @@ export const adminService = {
     ensureDbReady();
     await updateDoc(doc(db!, 'posts', postId), {
       published: true,
+      ever_published: true,
       moderation_status: 'approved',
       rejection_reason: '',
       rejected_at: '',
       updated_at: new Date().toISOString(),
     });
+  },
+
+  async purgeExpiredDeletedPosts(): Promise<number> {
+    ensureDbReady();
+    const q = query(collection(db!, 'posts'), where('deleted_by_author', '==', true));
+    const snap = await getDocs(q);
+    const nowMs = Date.now();
+    let purgedCount = 0;
+    for (const d of snap.docs) {
+      const data = d.data() as { purge_after?: string; deleted_at?: string };
+      const purgeMs = data.purge_after
+        ? new Date(data.purge_after).getTime()
+        : data.deleted_at
+          ? new Date(data.deleted_at).getTime() + 30 * 24 * 60 * 60 * 1000
+          : 0;
+      if (purgeMs > 0 && purgeMs <= nowMs) {
+        const commentsSnap = await getDocs(
+          query(collection(db!, 'comments'), where('post_id', '==', d.id))
+        );
+        await Promise.all(commentsSnap.docs.map((c) => deleteDoc(doc(db!, 'comments', c.id))));
+        await deleteDoc(doc(db!, 'posts', d.id));
+        purgedCount += 1;
+      }
+    }
+    return purgedCount;
   },
 
   async rejectPost(postId: string, reason = 'Did not meet editorial guidelines'): Promise<void> {

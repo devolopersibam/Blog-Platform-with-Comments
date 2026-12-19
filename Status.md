@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Demo Users Removed & 30-Day Soft-Delete Retention for Published Posts**:
+  - Deleted the demo Firebase Auth users (`alex.rivera@example.com`, `sophia.chen@example.com`) and their seeded posts/comments from Firebase, and removed `scripts/seedFirestore.mjs` and the `seed` script from `package.json`.
+  - Added `ever_published`, `deleted_by_author`, `deleted_at`, and `purge_after` on `BlogPost` (`src/types/index.ts`), `firestore.rules` soft-delete update allowance, and 30-day soft-delete logic in `postService.deletePost()` (applies to any post published at least once; never-published drafts are deleted immediately; comments remain stored for 30 days).
+  - Added `adminService.purgeExpiredDeletedPosts()`, `postService.permanentlyDeletePost()`, and the **Deleted (`Deleted by Author`)** tab in `AdminPanelPage.tsx` showing retained comments, days remaining, preview, and **Purge Now**.
 - **Author Comment Pinning & Writer LinkedIn Profile Badge**:
   - Added `pinned` / `pinned_at` on `Comment` (`src/types/index.ts`), `commentService.setCommentPinned()` (unpins prior pinned comment on the same post and sorts pinned comments first), `firestore.rules` author-only `comments` update rule (`pinned`, `pinned_at`, `updated_at`), and **Pin / Unpin** + **Pinned by Author** badge in `CommentSection.tsx`.
   - Added `linkedin_url` on `Profile`, `normalizeLinkedInUrl()` in `src/lib/moderation.ts`, LinkedIn Profile URL input in `ProfilePage.tsx`, and pro **LinkedIn** profile badges in `AuthorProfilePage.tsx` and `PostDetailPage.tsx`.

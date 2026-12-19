@@ -58,6 +58,10 @@ export interface BlogPost {
   cover_image: string;
   category: Category;
   published: boolean;
+  ever_published?: boolean;
+  deleted_by_author?: boolean;
+  deleted_at?: string;
+  purge_after?: string;
   moderation_status?: ModerationStatus;
   rejection_reason?: string;
   rejected_at?: string;
