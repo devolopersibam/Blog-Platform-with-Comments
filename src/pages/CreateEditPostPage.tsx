@@ -379,25 +379,35 @@ export const CreateEditPostPage: React.FC = () => {
         onClose={() => setDeleteModalOpen(false)}
       />
 
-      {/* Full-Width Top Header Band with Blurred Cover Background */}
-      <div className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white">
+      {/* Full-Width Top Header Band with Visible Cover Image & Bottom Blur Blend */}
+      <div
+        className={`relative w-full overflow-hidden ${
+          coverImage && coverImage !== sampleCovers[0]
+            ? 'bg-[#f5f5f7]'
+            : 'border-b border-slate-200/70 bg-white'
+        }`}
+      >
         {coverImage && coverImage !== sampleCovers[0] && (
           <>
             <img
               src={coverImage}
               alt=""
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-40 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-[2px] scale-105 opacity-80 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/65 via-white/75 to-[#f5f5f7]/90 backdrop-blur-md"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/35 via-white/45 to-[#f5f5f7]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#f5f5f7] via-[#f5f5f7]/80 to-transparent backdrop-blur-[3px]"
             />
           </>
         )}
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3 rounded-2xl bg-white/65 backdrop-blur-md px-3.5 py-2 border border-white/60 shadow-2xs">
           <Link
             to="/dashboard"
             className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition"
