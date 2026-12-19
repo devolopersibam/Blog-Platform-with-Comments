@@ -111,9 +111,9 @@ export const Navbar: React.FC = () => {
               )}
               {isAdmin && (
                 <Link
-                  to="/admin"
+                  to="/editorial-console"
                   className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition flex items-center gap-1.5 ${
-                    isActive('/admin')
+                    isActive('/editorial-console')
                       ? 'text-indigo-900 bg-indigo-50 font-semibold'
                       : 'text-indigo-700 hover:text-indigo-900 hover:bg-indigo-50/70'
                   }`}
@@ -295,10 +295,10 @@ export const Navbar: React.FC = () => {
               </Link>
               {isAdmin && (
                 <Link
-                  to="/admin"
+                  to="/editorial-console"
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-medium rounded-xl transition-[background-color,transform] duration-150 active:scale-[0.99] ${
-                    isActive('/admin') ? 'bg-indigo-50 text-indigo-900 font-semibold' : 'text-indigo-700 hover:bg-indigo-50'
+                    isActive('/editorial-console') ? 'bg-indigo-50 text-indigo-900 font-semibold' : 'text-indigo-700 hover:bg-indigo-50'
                   }`}
                 >
                   <ShieldCheck className="w-4 h-4 text-indigo-500" />

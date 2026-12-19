@@ -90,7 +90,7 @@ export function App() {
                 }
               />
               <Route
-                path="/admin"
+                path="/editorial-console"
                 element={
                   <AdminRoute>
                     <AdminPanelPage />

@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Admin Route Moved to `/editorial-console` & 404 Guard**:
+  - Moved the Admin Panel route from `/admin` to `/editorial-console` in `App.tsx` and `Navbar.tsx` (desktop & mobile). Visiting `/admin` now returns 404 (`NotFoundPage`), and visiting `/editorial-console` as a non-admin or guest also returns 404 via `AdminRoute`.
 - **404 Guard for Non-Admin `/admin` Access**:
   - Added `AdminRoute` in `src/components/common/ProtectedRoute.tsx` and wired `/admin` in `App.tsx` (plus defense-in-depth in `AdminPanelPage.tsx`) so any guest or non-admin user visiting `/admin` sees `NotFoundPage` (404).
 - **Google Profile Picture Fix (`AvatarImg`)**:
