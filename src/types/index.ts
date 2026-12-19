@@ -51,6 +51,7 @@ export interface BlogPost {
   title: string;
   slug: string;
   excerpt: string;
+  excerpt_editor_state?: string;
   content: string;
   editor_state?: string;
   cover_image: string;

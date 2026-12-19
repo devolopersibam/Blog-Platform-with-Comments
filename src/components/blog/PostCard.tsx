@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BlogPost } from '../../types';
+import { stripMarkdownToPlainText } from './LexicalEditor';
 import { Clock, MessageSquare, ArrowUpRight } from 'lucide-react';
 
 interface PostCardProps {
@@ -52,7 +53,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
             </h2>
 
             <p className="text-slate-600 text-sm leading-relaxed line-clamp-3 mb-6">
-              {post.excerpt}
+              {stripMarkdownToPlainText(post.excerpt)}
             </p>
           </div>
 
@@ -147,7 +148,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, featured = false }) =>
           </h3>
 
           <p className="text-slate-600 text-xs leading-relaxed line-clamp-2 mb-4">
-            {post.excerpt}
+            {stripMarkdownToPlainText(post.excerpt)}
           </p>
         </div>
       </div>

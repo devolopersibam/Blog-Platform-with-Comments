@@ -6,7 +6,7 @@ import { adminService } from '../services/adminService';
 import { getReapplyCooldown } from '../lib/moderation';
 import { useAuth } from '../context/AuthContext';
 import { CommentSection } from '../components/comments/CommentSection';
-import { LexicalContentRenderer } from '../components/blog/LexicalEditor';
+import { LexicalContentRenderer, stripMarkdownToPlainText } from '../components/blog/LexicalEditor';
 import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
 import { ReportModal } from '../components/common/ReportModal';
@@ -95,11 +95,12 @@ export const PostDetailPage: React.FC = () => {
 
     setMeta('property', 'og:type', 'article');
     setMeta('property', 'og:title', `${post.title} — Journal`);
-    setMeta('property', 'og:description', post.excerpt || '');
+    const plainExcerpt = stripMarkdownToPlainText(post.excerpt || '');
+    setMeta('property', 'og:description', plainExcerpt);
     setMeta('property', 'og:image', previewImage);
     setMeta('property', 'og:url', window.location.href);
     setMeta('name', 'twitter:title', `${post.title} — Journal`);
-    setMeta('name', 'twitter:description', post.excerpt || '');
+    setMeta('name', 'twitter:description', plainExcerpt);
     setMeta('name', 'twitter:image', previewImage);
 
     return () => {
@@ -497,9 +498,13 @@ export const PostDetailPage: React.FC = () => {
 
       {/* Short Excerpt */}
       {post.excerpt && (
-        <p className="mb-8 text-base sm:text-lg text-slate-600 leading-relaxed">
-          {post.excerpt}
-        </p>
+        <div className="mb-8">
+          <LexicalContentRenderer
+            content={post.excerpt}
+            editorStateJson={post.excerpt_editor_state}
+            className="text-base sm:text-lg leading-relaxed text-slate-600"
+          />
+        </div>
       )}
 
       {/* Hero Cover Image */}

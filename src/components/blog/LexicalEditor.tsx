@@ -113,7 +113,17 @@ interface LexicalEditorProps {
   onEditorStateChange?: (json: string) => void;
   findReplaceContainer?: HTMLElement | null;
   placeholder?: string;
+  minHeightClassName?: string;
+  markdownRows?: number;
 }
+
+export const stripMarkdownToPlainText = (markdown: string): string =>
+  markdown
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[`*_~>#]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 const isSafeLinkUrl = (url: string): boolean => {
   try {
@@ -1059,6 +1069,22 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                     className="sr-only"
                   />
                 </label>
+                <label
+                  title="Custom Highlight Color"
+                  className="w-5 h-5 rounded-full border border-slate-300 cursor-pointer flex items-center justify-center text-[10px] font-semibold text-slate-700 bg-[conic-gradient(from_0deg,#f87171,#fbbf24,#34d399,#60a5fa,#a78bfa,#f472b6,#f87171)] overflow-hidden relative"
+                >
+                  <span className="w-3 h-3 rounded-full bg-white/90 flex items-center justify-center leading-none">+</span>
+                  <input
+                    type="color"
+                    value={/^#[0-9a-fA-F]{6}$/.test(bgColor) ? bgColor : '#fef08a'}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setBgColor(val);
+                      applyStyle({ 'background-color': val });
+                    }}
+                    className="sr-only"
+                  />
+                </label>
               </div>
             )}
           </div>
@@ -1101,6 +1127,22 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                 ))}
                 <label
                   data-tooltip="Custom Font Color" aria-label="Custom Font Color"
+                  className="w-5 h-5 rounded-full border border-slate-300 cursor-pointer flex items-center justify-center text-[10px] font-semibold text-slate-700 bg-[conic-gradient(from_0deg,#f87171,#fbbf24,#34d399,#60a5fa,#a78bfa,#f472b6,#f87171)] overflow-hidden relative"
+                >
+                  <span className="w-3 h-3 rounded-full bg-white/90 flex items-center justify-center leading-none">+</span>
+                  <input
+                    type="color"
+                    value={/^#[0-9a-fA-F]{6}$/.test(fontColor) ? fontColor : '#0f172a'}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setFontColor(val);
+                      applyStyle({ color: val });
+                    }}
+                    className="sr-only"
+                  />
+                </label>
+                <label
+                  title="Custom Font Color"
                   className="w-5 h-5 rounded-full border border-slate-300 cursor-pointer flex items-center justify-center text-[10px] font-semibold text-slate-700 bg-[conic-gradient(from_0deg,#f87171,#fbbf24,#34d399,#60a5fa,#a78bfa,#f472b6,#f87171)] overflow-hidden relative"
                 >
                   <span className="w-3 h-3 rounded-full bg-white/90 flex items-center justify-center leading-none">+</span>
@@ -1536,6 +1578,8 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
   onEditorStateChange,
   findReplaceContainer,
   placeholder = 'Write your story here... Use # for headings, > for quotes, or the toolbar above.',
+  minHeightClassName = 'min-h-[340px]',
+  markdownRows = 15,
 }) => {
   const lastEmittedMarkdownRef = useRef<string | null>(null);
   const lastEmittedJsonRef = useRef<string | null>(null);
@@ -1794,10 +1838,10 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
               else setFindReplaceOpen(true);
             }}
           />
-          <div ref={richContainerRef} className="relative min-h-[340px]">
+          <div ref={richContainerRef} className={`relative ${minHeightClassName}`}>
             <RichTextPlugin
               contentEditable={
-                <ContentEditable className="min-h-[340px] p-4 sm:p-5 text-sm sm:text-base text-slate-800 focus:outline-none leading-relaxed" />
+                <ContentEditable className={`${minHeightClassName} p-4 sm:p-5 text-sm sm:text-base text-slate-800 focus:outline-none leading-relaxed`} />
               }
               placeholder={
                 <div className="pointer-events-none absolute top-4 sm:top-5 left-4 sm:left-5 text-sm sm:text-base text-slate-400 select-none">
@@ -1871,7 +1915,7 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
               onChange(e.target.value);
               onEditorStateChange?.('');
             }}
-            rows={15}
+            rows={markdownRows}
             placeholder="# Heading&#10;&#10;Write your story in Markdown... Use **bold**, *italic*, > quote, or ![caption](url)."
             className="w-full p-4 sm:p-5 text-sm sm:text-base font-mono text-slate-800 bg-white rounded-b-2xl focus:outline-none leading-relaxed resize-y"
           />
@@ -2074,6 +2118,7 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
 interface LexicalContentRendererProps {
   content: string;
   editorStateJson?: string;
+  className?: string;
 }
 
 const ReadOnlySyncPlugin: React.FC<LexicalContentRendererProps> = ({ content, editorStateJson }) => {
@@ -2099,6 +2144,7 @@ const ReadOnlySyncPlugin: React.FC<LexicalContentRendererProps> = ({ content, ed
 export const LexicalContentRenderer: React.FC<LexicalContentRendererProps> = ({
   content,
   editorStateJson,
+  className = 'text-base sm:text-lg leading-relaxed text-slate-800',
 }) => {
   const initialConfig = {
     namespace: 'JournalLexicalReader',
@@ -2113,7 +2159,7 @@ export const LexicalContentRenderer: React.FC<LexicalContentRendererProps> = ({
   return (
     <LexicalComposer initialConfig={initialConfig}>
       <RichTextPlugin
-        contentEditable={<ContentEditable className="focus:outline-none text-base sm:text-lg leading-relaxed text-slate-800" />}
+        contentEditable={<ContentEditable className={`focus:outline-none ${className}`} />}
         placeholder={null}
         ErrorBoundary={LexicalErrorBoundary}
       />

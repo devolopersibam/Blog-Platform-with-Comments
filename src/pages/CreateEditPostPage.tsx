@@ -9,8 +9,8 @@ import { getReapplyCooldown } from '../lib/moderation';
 import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
 import { MediaPickerModal } from '../components/common/MediaPickerModal';
-import { LexicalEditor, LexicalContentRenderer } from '../components/blog/LexicalEditor';
-import { ArrowLeft, Save, Eye, EyeOff, PenSquare, Image as ImageIcon, Trash2, AlertTriangle, Clock, LayoutTemplate } from 'lucide-react';
+import { LexicalEditor, LexicalContentRenderer, stripMarkdownToPlainText } from '../components/blog/LexicalEditor';
+import { ArrowLeft, Save, Eye, EyeOff, PenSquare, Image as ImageIcon, Trash2, AlertTriangle, Clock, LayoutTemplate, BookOpen, ChevronDown } from 'lucide-react';
 
 export const CreateEditPostPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -24,6 +24,7 @@ export const CreateEditPostPage: React.FC = () => {
   const [category, setCategory] = useState<Category>('Design');
   const [coverImage, setCoverImage] = useState<string>(OPEN_SOURCE_COVER_IMAGES[0]);
   const [excerpt, setExcerpt] = useState<string>('');
+  const [excerptEditorStateJson, setExcerptEditorStateJson] = useState<string>('');
   const [content, setContent] = useState<string>('');
   const [editorStateJson, setEditorStateJson] = useState<string>('');
   const [published, setPublished] = useState<boolean>(false);
@@ -33,6 +34,7 @@ export const CreateEditPostPage: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'write' | 'preview'>('write');
   const [guideOpen, setGuideOpen] = useState<boolean>(true);
+  const [excerptGuideOpen, setExcerptGuideOpen] = useState<boolean>(true);
   const [desktopFindSlot, setDesktopFindSlot] = useState<HTMLDivElement | null>(null);
   const [coverPickerOpen, setCoverPickerOpen] = useState<boolean>(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState<boolean>(false);
@@ -62,6 +64,7 @@ export const CreateEditPostPage: React.FC = () => {
             setCategory(post.category);
             setCoverImage(post.cover_image);
             setExcerpt(post.excerpt);
+            setExcerptEditorStateJson(post.excerpt_editor_state || '');
             setContent(post.content);
             setEditorStateJson(post.editor_state || '');
             setPublished(post.published);
@@ -96,7 +99,9 @@ export const CreateEditPostPage: React.FC = () => {
           if (saved.category) setCategory(saved.category);
           if (saved.coverImage) setCoverImage(saved.coverImage);
           if (saved.excerpt) setExcerpt(saved.excerpt);
+          if (saved.excerptEditorStateJson) setExcerptEditorStateJson(saved.excerptEditorStateJson);
           if (saved.content) setContent(saved.content);
+          if (saved.editorStateJson) setEditorStateJson(saved.editorStateJson);
           if (typeof saved.published === 'boolean') setPublished(saved.published);
         }
       } catch {
@@ -119,7 +124,9 @@ export const CreateEditPostPage: React.FC = () => {
       category,
       coverImage,
       excerpt,
+      excerptEditorStateJson,
       content,
+      editorStateJson,
     });
     if (currentSnapshot === lastSyncedContentRef.current) return;
 
@@ -127,7 +134,7 @@ export const CreateEditPostPage: React.FC = () => {
     if (backupKey) {
       localStorage.setItem(
         backupKey,
-        JSON.stringify({ title, slug, category, coverImage, excerpt, content, published })
+        JSON.stringify({ title, slug, category, coverImage, excerpt, excerptEditorStateJson, content, editorStateJson, published })
       );
     }
 
@@ -155,6 +162,7 @@ export const CreateEditPostPage: React.FC = () => {
             category,
             cover_image: coverImage || OPEN_SOURCE_COVER_IMAGES[0],
             excerpt: excerpt.trim() || 'Draft in progress...',
+            excerpt_editor_state: excerptEditorStateJson || '',
             content: content || ' ',
             editor_state: editorStateJson || '',
             published: false,
@@ -169,6 +177,7 @@ export const CreateEditPostPage: React.FC = () => {
               category,
               cover_image: coverImage || OPEN_SOURCE_COVER_IMAGES[0],
               excerpt: excerpt.trim() || 'Draft in progress...',
+              excerpt_editor_state: excerptEditorStateJson || '',
               content: content || ' ',
               editor_state: editorStateJson || '',
               published: false,
@@ -211,6 +220,7 @@ export const CreateEditPostPage: React.FC = () => {
     category,
     coverImage,
     excerpt,
+    excerptEditorStateJson,
     content,
     editorStateJson,
     published,
@@ -278,6 +288,7 @@ export const CreateEditPostPage: React.FC = () => {
             category,
             cover_image: normalizedCover || sampleCovers[0],
             excerpt,
+            excerpt_editor_state: excerptEditorStateJson || '',
             content,
             editor_state: editorStateJson || '',
             published: nextPublished,
@@ -307,6 +318,7 @@ export const CreateEditPostPage: React.FC = () => {
             category,
             cover_image: normalizedCover || sampleCovers[0],
             excerpt,
+            excerpt_editor_state: excerptEditorStateJson || '',
             content,
             editor_state: editorStateJson || '',
             published: nextPublished,
@@ -627,18 +639,54 @@ export const CreateEditPostPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Short Excerpt */}
-          <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
-              Short Excerpt
-            </label>
-            <textarea
+          {/* Short Excerpt (Lexical Rich-Text Editor + Writer Guide) */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <label className="block text-xs font-semibold uppercase text-slate-500">
+                Short Excerpt
+              </label>
+              <button
+                type="button"
+                onClick={() => setExcerptGuideOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 transition-colors"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-slate-700" />
+                <span>Writer Guide</span>
+                <ChevronDown
+                  className={`w-3 h-3 transition-transform duration-200 ${
+                    excerptGuideOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+            </div>
+
+            {excerptGuideOpen && (
+              <div className="rounded-2xl border border-amber-200/80 bg-amber-50/60 p-3.5 text-xs text-slate-700 space-y-1.5">
+                <p className="font-semibold text-slate-900">
+                  How to write a strong Short Excerpt
+                </p>
+                <ul className="list-disc pl-4 space-y-1 text-slate-600 leading-relaxed">
+                  <li>
+                    <span className="font-medium text-slate-800">Keep it concise (1–2 sentences):</span> Summarize the core takeaway or hook without repeating your title.
+                  </li>
+                  <li>
+                    <span className="font-medium text-slate-800">Full formatting supported:</span> Use bold, italic, Google Fonts, colors, links, or switch to Markdown mode just like the main Article Body.
+                  </li>
+                  <li>
+                    <span className="font-medium text-slate-800">Where readers see it:</span> Shown as a clean summary on Explore cards &amp; link previews, and rendered with your rich formatting right above the cover image on the article page.
+                  </li>
+                </ul>
+              </div>
+            )}
+
+            <LexicalEditor
               value={excerpt}
-              onChange={e => setExcerpt(e.target.value)}
-              placeholder="A 1-2 sentence summary displayed on card previews..."
-              rows={2}
-              required
-              className="w-full text-sm p-3 bg-white border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 transition"
+              editorStateJson={excerptEditorStateJson}
+              onChange={setExcerpt}
+              onEditorStateChange={setExcerptEditorStateJson}
+              minHeightClassName="min-h-[120px]"
+              markdownRows={4}
+              placeholder="Write a 1–2 sentence summary... Supports bold, italic, Google Fonts, colors, links & Markdown."
             />
           </div>
 
@@ -761,7 +809,7 @@ export const CreateEditPostPage: React.FC = () => {
                       3. {title.trim() || 'Article Title appears here'}
                     </p>
                     <p className="text-xs text-slate-600 line-clamp-2 rounded-lg bg-amber-50/70 border border-amber-200/60 px-2 py-1">
-                      4. {excerpt.trim() || 'Short Excerpt text appears here on Explore before opening the post.'}
+                      4. {stripMarkdownToPlainText(excerpt) || 'Short Excerpt text appears here on Explore before opening the post.'}
                     </p>
                   </div>
                 </div>
@@ -811,9 +859,11 @@ export const CreateEditPostPage: React.FC = () => {
           </h1>
 
           {excerpt.trim() && (
-            <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-              {excerpt}
-            </p>
+            <LexicalContentRenderer
+              content={excerpt}
+              editorStateJson={excerptEditorStateJson}
+              className="text-base sm:text-lg leading-relaxed text-slate-600"
+            />
           )}
 
           {coverImage && (

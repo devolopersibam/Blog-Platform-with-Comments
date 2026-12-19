@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Rich-Text Short Excerpt & Writer Guide**:
+  - Upgraded **Short Excerpt** in `CreateEditPostPage.tsx` to use `LexicalEditor` (all formatting, Google Fonts, colors, links, Rich Text/Markdown toggle) with `excerpt_editor_state` persisted on `BlogPost` (`src/types/index.ts`, `postService.ts`).
+  - Added a collapsible **Writer Guide** above the Short Excerpt editor explaining length, supported formatting, and where excerpts appear.
+  - Rendered rich-text excerpts via `LexicalContentRenderer` in `PostDetailPage.tsx` and Live Preview, while stripping Markdown to plain text via `stripMarkdownToPlainText()` in `PostCard.tsx`, `Layout Guide`, and Open Graph meta tags.
 - **Short Excerpt on Article Detail & Live Preview**:
   - Rendered `post.excerpt` between the author header divider and cover image in `PostDetailPage.tsx` (and in `CreateEditPostPage.tsx` Live Preview + Layout Guide).
 - **Custom UI Tooltips in Lexical Editor**:
