@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Admin Panel (`/admin`) Unslop & UI Animation Polish**:
+  - Updated `AdminPanelPage.tsx` with a 4-card overview stats row (`tabular-nums`, staggered `Reveal`), smooth `journal-reveal-immediate` tab transitions keyed by `activeTab`, animated User Details Modal (`journal-backdrop-enter` / `journal-modal-enter`), mobile-scrollable tabs, and `unslop` typography/label cleanup (`font-semibold` headings, sentence-case labels, quiet monochrome header mark).
 - **Help Page (`/help`) & Global/Writer Help Buttons**:
   - Created `src/pages/HelpPage.tsx` with two direct support options only: **Help by Email** (`sibambijali@gmail.com`) and **Help by LinkedIn** (`https://www.linkedin.com/in/sibambijali/`).
   - Wired `/help` in `App.tsx` and added **Help** buttons in `Navbar.tsx` (desktop & mobile drawer for everyone), `DashboardPage.tsx` (Author Studio), `CreateEditPostPage.tsx` (Article Editor top bar), and `Footer.tsx`.

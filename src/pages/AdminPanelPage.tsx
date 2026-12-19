@@ -26,6 +26,7 @@ import { commentService } from '../services/commentService';
 import { buildReporterMailtoUrl, reportService } from '../services/reportService';
 import { BlogPost, Comment, PlatformSettings, Profile, Report, UnsubscribeRecord } from '../types';
 import { Toast } from '../components/common/Toast';
+import { Reveal } from '../components/common/MotionPrimitives';
 
 type AdminTab = 'approvals' | 'deleted' | 'users' | 'comments' | 'reports' | 'unsubscribes' | 'settings';
 
@@ -268,7 +269,7 @@ export const AdminPanelPage: React.FC = () => {
       {permissionWarning && (
         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <p className="font-bold">Firestore Security Rules Update Required</p>
+            <p className="font-semibold">Firestore Security Rules Update Required</p>
             <p className="text-amber-800 mt-0.5">
               Publish the updated <code className="font-mono">firestore.rules</code> in Firebase Console → Firestore → Rules to enable full admin moderation, reports, and platform settings.
             </p>
@@ -277,7 +278,7 @@ export const AdminPanelPage: React.FC = () => {
             href="https://console.firebase.google.com/project/my-blogs-d1903/firestore/rules"
             target="_blank"
             rel="noreferrer"
-            className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-full transition shrink-0 text-center"
+            className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-full transition-[background-color,transform] duration-150 active:scale-[0.98] shrink-0 text-center"
           >
             Open Firebase Rules
           </a>
@@ -285,13 +286,13 @@ export const AdminPanelPage: React.FC = () => {
       )}
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/60">
+      <div className="flex flex-col gap-5 pb-6 border-b border-slate-200/60">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-            <ShieldCheck className="w-6 h-6" />
+          <div className="w-11 h-11 rounded-2xl bg-slate-900 text-white flex items-center justify-center shadow-sm shrink-0">
+            <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Admin Panel</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Admin Panel</h1>
             <p className="text-xs text-slate-500">
               Approve articles, manage users, moderate comments, and configure platform settings
             </p>
@@ -299,12 +300,12 @@ export const AdminPanelPage: React.FC = () => {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-full text-xs font-medium">
+        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-2xl sm:rounded-full text-xs font-medium overflow-x-auto scrollbar-none">
           <button
             onClick={() => setActiveTab('approvals')}
-            className={`px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
               activeTab === 'approvals'
-                ? 'bg-white text-slate-900 font-bold shadow-2xs'
+                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -313,9 +314,9 @@ export const AdminPanelPage: React.FC = () => {
           </button>
           <button
             onClick={() => setActiveTab('deleted')}
-            className={`px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
               activeTab === 'deleted'
-                ? 'bg-white text-slate-900 font-bold shadow-2xs'
+                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -324,9 +325,9 @@ export const AdminPanelPage: React.FC = () => {
           </button>
           <button
             onClick={() => setActiveTab('users')}
-            className={`px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
               activeTab === 'users'
-                ? 'bg-white text-slate-900 font-bold shadow-2xs'
+                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -335,9 +336,9 @@ export const AdminPanelPage: React.FC = () => {
           </button>
           <button
             onClick={() => setActiveTab('comments')}
-            className={`px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
               activeTab === 'comments'
-                ? 'bg-white text-slate-900 font-bold shadow-2xs'
+                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -346,9 +347,9 @@ export const AdminPanelPage: React.FC = () => {
           </button>
           <button
             onClick={() => setActiveTab('reports')}
-            className={`px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
               activeTab === 'reports'
-                ? 'bg-white text-slate-900 font-bold shadow-2xs'
+                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -357,9 +358,9 @@ export const AdminPanelPage: React.FC = () => {
           </button>
           <button
             onClick={() => setActiveTab('unsubscribes')}
-            className={`px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
               activeTab === 'unsubscribes'
-                ? 'bg-white text-slate-900 font-bold shadow-2xs'
+                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -368,9 +369,9 @@ export const AdminPanelPage: React.FC = () => {
           </button>
           <button
             onClick={() => setActiveTab('settings')}
-            className={`px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 ${
               activeTab === 'settings'
-                ? 'bg-white text-slate-900 font-bold shadow-2xs'
+                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -380,12 +381,50 @@ export const AdminPanelPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Overview Stats Row */}
+      {!loading && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+          <Reveal immediate delayMs={0}>
+            <div className="apple-card p-4 sm:p-5">
+              <p className="text-xs font-medium text-slate-500">Pending Review</p>
+              <p className="text-2xl font-semibold tabular-nums text-slate-900 mt-1">
+                {pendingPosts.length}
+              </p>
+            </div>
+          </Reveal>
+          <Reveal immediate delayMs={50}>
+            <div className="apple-card p-4 sm:p-5">
+              <p className="text-xs font-medium text-slate-500">Active Articles</p>
+              <p className="text-2xl font-semibold tabular-nums text-slate-900 mt-1">
+                {activePosts.length}
+              </p>
+            </div>
+          </Reveal>
+          <Reveal immediate delayMs={100}>
+            <div className="apple-card p-4 sm:p-5">
+              <p className="text-xs font-medium text-slate-500">Registered Users</p>
+              <p className="text-2xl font-semibold tabular-nums text-slate-900 mt-1">
+                {users.length}
+              </p>
+            </div>
+          </Reveal>
+          <Reveal immediate delayMs={150}>
+            <div className="apple-card p-4 sm:p-5">
+              <p className="text-xs font-medium text-slate-500">Open Reports</p>
+              <p className="text-2xl font-semibold tabular-nums text-slate-900 mt-1">
+                {openReports.length}
+              </p>
+            </div>
+          </Reveal>
+        </div>
+      )}
+
       {loading ? (
         <div className="apple-card p-10 text-center text-xs text-slate-400">
           Loading admin workspace...
         </div>
       ) : (
-        <>
+        <div key={activeTab} className="journal-reveal-immediate">
           {/* TAB 1: Approvals & All Articles */}
           {activeTab === 'approvals' && (
             <div className="space-y-6">
@@ -1040,7 +1079,7 @@ export const AdminPanelPage: React.FC = () => {
               )}
             </div>
           )}
-        </>
+        </div>
       )}
 
       {/* User Details Modal */}
@@ -1060,14 +1099,14 @@ export const AdminPanelPage: React.FC = () => {
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div
-              className="fixed inset-0 bg-black/35 backdrop-blur-sm"
+              className="fixed inset-0 bg-black/35 backdrop-blur-sm journal-backdrop-enter"
               onClick={() => setSelectedUser(null)}
             />
-            <div className="relative w-full max-w-xl max-h-[88vh] overflow-y-auto bg-white/95 backdrop-blur-2xl rounded-3xl p-6 shadow-2xl border border-slate-200/80 space-y-5">
+            <div className="relative w-full max-w-xl max-h-[88vh] overflow-y-auto bg-white/95 backdrop-blur-2xl rounded-2xl p-6 shadow-2xl border border-slate-200/80 space-y-5 journal-modal-enter">
               <button
                 type="button"
                 onClick={() => setSelectedUser(null)}
-                className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition"
+                className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1083,11 +1122,11 @@ export const AdminPanelPage: React.FC = () => {
                 />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-lg font-bold text-slate-900">
+                    <h3 className="text-lg font-semibold text-slate-900">
                       {selectedUser.display_name}
                     </h3>
                     <span
-                      className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${
+                      className={`px-2 py-0.5 text-[11px] font-medium rounded-full ${
                         selectedUser.role === 'admin'
                           ? 'bg-indigo-50 text-indigo-700'
                           : 'bg-slate-100 text-slate-600'
@@ -1096,12 +1135,12 @@ export const AdminPanelPage: React.FC = () => {
                       {selectedUser.role === 'admin' ? 'Admin' : 'Author'}
                     </span>
                     {selectedUser.blocked && (
-                      <span className="px-2 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-700 rounded-full">
+                      <span className="px-2 py-0.5 text-[11px] font-medium bg-rose-100 text-rose-700 rounded-full">
                         Blocked
                       </span>
                     )}
                     {selectedUser.comment_blocked && (
-                      <span className="px-2 py-0.5 text-[10px] font-semibold bg-amber-100 text-amber-800 rounded-full">
+                      <span className="px-2 py-0.5 text-[11px] font-medium bg-amber-100 text-amber-800 rounded-full">
                         Comments Disabled
                       </span>
                     )}
@@ -1120,7 +1159,7 @@ export const AdminPanelPage: React.FC = () => {
               )}
 
               <div className="space-y-1">
-                <p className="text-[11px] font-semibold uppercase text-slate-400">Bio</p>
+                <p className="text-xs font-medium text-slate-500">Bio</p>
                 <p className="text-xs text-slate-700 leading-relaxed">
                   {selectedUser.bio || 'No bio provided.'}
                 </p>
@@ -1128,8 +1167,8 @@ export const AdminPanelPage: React.FC = () => {
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                  <p className="text-[10px] font-semibold uppercase text-slate-400">Articles</p>
-                  <p className="text-lg font-bold text-slate-900">
+                  <p className="text-[11px] font-medium text-slate-500">Articles</p>
+                  <p className="text-lg font-semibold tabular-nums text-slate-900">
                     {userPosts.length}{' '}
                     <span className="text-[11px] font-normal text-slate-500">
                       ({publishedCount} live)
@@ -1137,8 +1176,8 @@ export const AdminPanelPage: React.FC = () => {
                   </p>
                 </div>
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                  <p className="text-[10px] font-semibold uppercase text-slate-400">Comments</p>
-                  <p className="text-lg font-bold text-slate-900">
+                  <p className="text-[11px] font-medium text-slate-500">Comments</p>
+                  <p className="text-lg font-semibold tabular-nums text-slate-900">
                     {userComments.length}{' '}
                     {blockedCommentsCount > 0 && (
                       <span className="text-[11px] font-normal text-rose-600">
@@ -1148,8 +1187,8 @@ export const AdminPanelPage: React.FC = () => {
                   </p>
                 </div>
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                  <p className="text-[10px] font-semibold uppercase text-slate-400">Reports</p>
-                  <p className="text-lg font-bold text-slate-900">
+                  <p className="text-[11px] font-medium text-slate-500">Reports</p>
+                  <p className="text-lg font-semibold tabular-nums text-slate-900">
                     {reportsAgainst}{' '}
                     <span className="text-[11px] font-normal text-slate-500">
                       against • {reportsFiled} filed
@@ -1171,7 +1210,7 @@ export const AdminPanelPage: React.FC = () => {
 
               {userPosts.length > 0 && (
                 <div className="space-y-2 pt-2 border-t border-slate-100">
-                  <p className="text-[11px] font-semibold uppercase text-slate-400">
+                  <p className="text-xs font-medium text-slate-500">
                     Recent Articles ({userPosts.length})
                   </p>
                   <div className="space-y-1.5 max-h-40 overflow-y-auto">
