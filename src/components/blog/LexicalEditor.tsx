@@ -40,6 +40,7 @@ import {
   AlignLeft,
   AlignRight,
   Bold,
+  ChevronDown,
   Code,
   Eraser,
   ExternalLink,
@@ -58,6 +59,7 @@ import {
   Pilcrow,
   Quote,
   Redo2,
+  Search,
   Strikethrough,
   Subscript,
   Superscript,
@@ -68,19 +70,14 @@ import {
 } from 'lucide-react';
 import { ImageNode, $createImageNode, IMAGE_TRANSFORMER } from './LexicalImageNode';
 import { parseGoogleDriveImageUrl } from '../../lib/media';
+import {
+  GOOGLE_FONTS,
+  GoogleFontCategory,
+  loadGoogleFont,
+  loadGoogleFontsFromEditorState,
+} from '../../lib/googleFonts';
 
 const EDITOR_TRANSFORMERS = [IMAGE_TRANSFORMER, ...TRANSFORMERS];
-
-const GOOGLE_FONT_OPTIONS: Array<{ label: string; value: string }> = [
-  { label: 'Default (System)', value: '' },
-  { label: 'Inter', value: "'Inter', sans-serif" },
-  { label: 'Roboto', value: "'Roboto', sans-serif" },
-  { label: 'Open Sans', value: "'Open Sans', sans-serif" },
-  { label: 'Lora', value: "'Lora', serif" },
-  { label: 'Merriweather', value: "'Merriweather', serif" },
-  { label: 'Playfair Display', value: "'Playfair Display', serif" },
-  { label: 'JetBrains Mono', value: "'JetBrains Mono', monospace" },
-];
 
 const FONT_SIZE_OPTIONS = ['12px', '14px', '16px', '18px', '20px', '24px', '28px', '32px'];
 
@@ -196,6 +193,22 @@ const ToolbarPlugin: React.FC = () => {
   const [drivePreviewUrl, setDrivePreviewUrl] = useState<string>('');
   const [drivePreviewStatus, setDrivePreviewStatus] = useState<'idle' | 'loading' | 'loaded' | 'error'>('idle');
   const [driveFallbackIndex, setDriveFallbackIndex] = useState<number>(0);
+
+  const [fontMenuOpen, setFontMenuOpen] = useState(false);
+  const [fontSearch, setFontSearch] = useState('');
+  const [fontCategory, setFontCategory] = useState<'All' | GoogleFontCategory>('All');
+
+  const activeFontLabel = (() => {
+    if (!fontFamily) return 'Default (System)';
+    const clean = fontFamily.split(',')[0].replace(/['"]/g, '').trim();
+    return clean || 'Default (System)';
+  })();
+
+  const filteredFonts = GOOGLE_FONTS.filter((f) => {
+    const matchesCat = fontCategory === 'All' || f.category === fontCategory;
+    const matchesSearch = !fontSearch.trim() || f.name.toLowerCase().includes(fontSearch.trim().toLowerCase());
+    return matchesCat && matchesSearch;
+  });
 
   const parsedLinkPreview = (() => {
     const trimmed = linkUrl.trim();
@@ -630,22 +643,97 @@ const ToolbarPlugin: React.FC = () => {
 
           <div className="w-px h-5 bg-slate-200 mx-1" />
 
-          {/* Google Font Selector */}
-          <select
-            value={fontFamily}
-            onChange={(e) => {
-              setFontFamily(e.target.value);
-              applyStyle({ 'font-family': e.target.value });
-            }}
-            title="Font Family (Google Fonts)"
-            className="h-8 px-2.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
-          >
-            {GOOGLE_FONT_OPTIONS.map((font) => (
-              <option key={font.label} value={font.value}>
-                {font.label}
-              </option>
-            ))}
-          </select>
+          {/* Searchable 100+ Google Fonts Picker */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setFontMenuOpen((p) => !p);
+                setCaseMenuOpen(false);
+                setHighlightOpen(false);
+                setTextColorOpen(false);
+              }}
+              title="Font Family (106 Google Fonts)"
+              className="h-8 px-2.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-900/10 inline-flex items-center gap-1.5 min-w-[140px] justify-between"
+            >
+              <span className="truncate max-w-[120px]">{activeFontLabel}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            </button>
+
+            {fontMenuOpen && (
+              <div className="absolute left-0 top-full mt-1 z-40 w-72 bg-white border border-slate-200 rounded-2xl shadow-xl p-2.5 space-y-2">
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                  <input
+                    type="text"
+                    value={fontSearch}
+                    onChange={(e) => setFontSearch(e.target.value)}
+                    placeholder={`Search ${GOOGLE_FONTS.length} Google Fonts...`}
+                    autoFocus
+                    className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400"
+                  />
+                </div>
+
+                <div className="flex flex-wrap gap-1">
+                  {(['All', 'Sans', 'Serif', 'Display', 'Handwriting', 'Mono'] as const).map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setFontCategory(cat)}
+                      className={`px-2 py-0.5 text-[10px] font-medium rounded-full transition-colors ${
+                        fontCategory === cat
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="max-h-56 overflow-y-auto divide-y divide-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFontFamily('');
+                      applyStyle({ 'font-family': '' });
+                      setFontMenuOpen(false);
+                    }}
+                    className={`w-full text-left px-2.5 py-1.5 text-xs rounded-lg transition-colors ${
+                      !fontFamily ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    Default (System)
+                  </button>
+                  {filteredFonts.map((font) => {
+                    const isSelected = activeFontLabel.toLowerCase() === font.name.toLowerCase();
+                    return (
+                      <button
+                        key={font.name}
+                        type="button"
+                        onMouseEnter={() => loadGoogleFont(font.name)}
+                        onClick={() => {
+                          loadGoogleFont(font.name);
+                          setFontFamily(font.value);
+                          applyStyle({ 'font-family': font.value });
+                          setFontMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded-lg transition-colors ${
+                          isSelected ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <span style={{ fontFamily: font.value }}>{font.name}</span>
+                        <span className="text-[10px] text-slate-400">{font.category}</span>
+                      </button>
+                    );
+                  })}
+                  {filteredFonts.length === 0 && (
+                    <p className="py-4 text-center text-xs text-slate-400">No matching fonts</p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Font Size Selector */}
           <select
@@ -1286,6 +1374,7 @@ const StateSyncPlugin: React.FC<StateSyncPluginProps> = ({
     lastEmittedMarkdownRef.current = value;
     if (editorStateJson) {
       lastEmittedJsonRef.current = editorStateJson;
+      loadGoogleFontsFromEditorState(editorStateJson);
       try {
         const parsed = editor.parseEditorState(editorStateJson);
         editor.setEditorState(parsed);
@@ -1377,6 +1466,7 @@ const ReadOnlySyncPlugin: React.FC<LexicalContentRendererProps> = ({ content, ed
   const [editor] = useLexicalComposerContext();
   useEffect(() => {
     if (editorStateJson) {
+      loadGoogleFontsFromEditorState(editorStateJson);
       try {
         const parsed = editor.parseEditorState(editorStateJson);
         editor.setEditorState(parsed);

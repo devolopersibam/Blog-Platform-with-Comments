@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **106 Google Fonts Searchable Picker & On-Demand Loader**:
+  - Created `src/lib/googleFonts.ts` (`GOOGLE_FONTS` with 106 fonts across Sans, Serif, Display, Handwriting, and Mono, plus `loadGoogleFont()` and `loadGoogleFontsFromEditorState()`).
+  - Replaced the static font `<select>` in `LexicalEditor.tsx` with a searchable, category-filtered Google Fonts popover that loads fonts on demand and automatically loads article fonts in `LexicalContentRenderer`.
 - **Animated Card & Article Layout Guide**:
   - Added a collapsible **Card & Article Layout Guide** in `CreateEditPostPage.tsx` with a circular hide/unhide button (`w-9 h-9 rounded-full`) and smooth `grid-rows` / `opacity` transition mapping `Category`, `Cover Image`, `Article Title`, `Short Excerpt`, and `Article Body` to Explore cards and the article view.
 - **Full Rich-Text Editor Toolbar, Google Fonts & Policy Disclosure**:
