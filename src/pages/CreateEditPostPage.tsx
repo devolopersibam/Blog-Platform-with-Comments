@@ -33,6 +33,7 @@ export const CreateEditPostPage: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'write' | 'preview'>('write');
   const [guideOpen, setGuideOpen] = useState<boolean>(true);
+  const [desktopFindSlot, setDesktopFindSlot] = useState<HTMLDivElement | null>(null);
   const [coverPickerOpen, setCoverPickerOpen] = useState<boolean>(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -643,6 +644,7 @@ export const CreateEditPostPage: React.FC = () => {
               editorStateJson={editorStateJson}
               onChange={setContent}
               onEditorStateChange={setEditorStateJson}
+              findReplaceContainer={desktopFindSlot}
               placeholder="Write your story here... Type # for headings, > for quotes, or use the toolbar above."
             />
           </div>
@@ -695,7 +697,7 @@ export const CreateEditPostPage: React.FC = () => {
         </form>
 
         {/* Right Desktop Sidebar / Mobile Top Collapsible Template Placement Guide */}
-        <aside className="lg:col-span-4 order-1 lg:order-2 lg:sticky lg:top-24">
+        <aside className="lg:col-span-4 order-1 lg:order-2 lg:sticky lg:top-24 space-y-4">
           <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -782,6 +784,7 @@ export const CreateEditPostPage: React.FC = () => {
               </div>
             </div>
           </div>
+          <div ref={setDesktopFindSlot} className="hidden lg:block" />
         </aside>
         </div>
       ) : (

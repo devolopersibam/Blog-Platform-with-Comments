@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
@@ -110,6 +111,7 @@ interface LexicalEditorProps {
   editorStateJson?: string;
   onChange: (markdown: string) => void;
   onEditorStateChange?: (json: string) => void;
+  findReplaceContainer?: HTMLElement | null;
   placeholder?: string;
 }
 
@@ -1500,6 +1502,7 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
   editorStateJson,
   onChange,
   onEditorStateChange,
+  findReplaceContainer,
   placeholder = 'Write your story here... Use # for headings, > for quotes, or the toolbar above.',
 }) => {
   const lastEmittedMarkdownRef = useRef<string | null>(null);
@@ -1507,6 +1510,17 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
   const lexicalEditorRef = useRef<LexicalEditorInstance | null>(null);
   const richContainerRef = useRef<HTMLDivElement | null>(null);
   const findReplaceBoxRef = useRef<HTMLDivElement | null>(null);
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChangeMq = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener('change', onChangeMq);
+    return () => mq.removeEventListener('change', onChangeMq);
+  }, []);
 
   const [editorMode, setEditorMode] = useState<'rich' | 'markdown'>('rich');
   const [switchModalTarget, setSwitchModalTarget] = useState<'rich' | 'markdown' | null>(null);
@@ -1847,103 +1861,114 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
         </div>
       )}
 
-      {/* Side Floating Find & Replace Pop Box */}
-      {findReplaceOpen && (
-        <div
-          ref={findReplaceBoxRef}
-          className="absolute right-3 top-14 z-30 w-80 max-w-[calc(100%-1.5rem)] bg-white rounded-2xl border border-slate-200/90 shadow-xl p-4 space-y-3"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              closeFindReplace();
+      {/* Find & Replace Pop Box: Desktop Right Sidebar vs Mobile Floating */}
+      {findReplaceOpen && (() => {
+        const useDesktopSlot = Boolean(isDesktop && findReplaceContainer);
+        const panel = (
+          <div
+            ref={findReplaceBoxRef}
+            className={
+              useDesktopSlot
+                ? 'w-full bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-4 space-y-3'
+                : 'absolute right-3 top-14 z-30 w-80 max-w-[calc(100%-1.5rem)] bg-white rounded-2xl border border-slate-200/90 shadow-xl p-4 space-y-3'
             }
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <Search className="w-3.5 h-3.5 text-slate-700" />
-              <h3 className="text-xs font-semibold text-slate-900">Find &amp; Replace</h3>
-            </div>
-            <button
-              type="button"
-              onClick={closeFindReplace}
-              className="p-1 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors"
-              aria-label="Close Find & Replace"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center gap-1.5">
-              <input
-                type="text"
-                value={findQuery}
-                onChange={(e) => {
-                  setFindQuery(e.target.value);
-                  setHighlightTerm('');
-                  setReplaceStatus(null);
-                }}
-                placeholder="Find text..."
-                autoFocus
-                className="flex-1 px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400"
-              />
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                closeFindReplace();
+              }
+            }}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <Search className="w-3.5 h-3.5 text-slate-700" />
+                <h3 className="text-xs font-semibold text-slate-900">Find &amp; Replace</h3>
+              </div>
               <button
                 type="button"
-                onClick={() => setMatchCase((p) => !p)}
-                title="Match Case"
-                className={`px-2 py-1.5 text-[11px] font-semibold rounded-lg border transition-colors ${
-                  matchCase
-                    ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                }`}
+                onClick={closeFindReplace}
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors"
+                aria-label="Close Find & Replace"
               >
-                Aa
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <input
-              type="text"
-              value={replaceValue}
-              onChange={(e) => setReplaceValue(e.target.value)}
-              placeholder="Replace with..."
-              className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400"
-            />
-          </div>
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={findQuery}
+                  onChange={(e) => {
+                    setFindQuery(e.target.value);
+                    setHighlightTerm('');
+                    setReplaceStatus(null);
+                  }}
+                  placeholder="Find text..."
+                  autoFocus
+                  className="flex-1 px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => setMatchCase((p) => !p)}
+                  title="Match Case"
+                  className={`px-2 py-1.5 text-[11px] font-semibold rounded-lg border transition-colors ${
+                    matchCase
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  Aa
+                </button>
+              </div>
 
-          <div className="flex items-center justify-between text-[11px] text-slate-500">
-            <span>
-              {findQuery
-                ? `${matchCount} ${matchCount === 1 ? 'match' : 'matches'}`
-                : 'Type words to highlight in yellow'}
-            </span>
-            {replaceStatus && (
-              <span className="px-2 py-0.5 rounded-full bg-yellow-200/80 text-slate-900 font-medium">
-                {replaceStatus}
+              <input
+                type="text"
+                value={replaceValue}
+                onChange={(e) => setReplaceValue(e.target.value)}
+                placeholder="Replace with..."
+                className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400"
+              />
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <span>
+                {findQuery
+                  ? `${matchCount} ${matchCount === 1 ? 'match' : 'matches'}`
+                  : 'Type words to highlight in yellow'}
               </span>
-            )}
-          </div>
+              {replaceStatus && (
+                <span className="px-2 py-0.5 rounded-full bg-yellow-200/80 text-slate-900 font-medium">
+                  {replaceStatus}
+                </span>
+              )}
+            </div>
 
-          <div className="flex items-center gap-2 pt-1">
-            <button
-              type="button"
-              disabled={!findQuery || matchCount === 0}
-              onClick={() => handleReplace(false)}
-              className="flex-1 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-lg transition-colors disabled:opacity-40"
-            >
-              Replace
-            </button>
-            <button
-              type="button"
-              disabled={!findQuery || matchCount === 0}
-              onClick={() => handleReplace(true)}
-              className="flex-1 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-lg transition-colors disabled:opacity-40"
-            >
-              Replace All
-            </button>
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                disabled={!findQuery || matchCount === 0}
+                onClick={() => handleReplace(false)}
+                className="flex-1 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-lg transition-colors disabled:opacity-40"
+              >
+                Replace
+              </button>
+              <button
+                type="button"
+                disabled={!findQuery || matchCount === 0}
+                onClick={() => handleReplace(true)}
+                className="flex-1 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-lg transition-colors disabled:opacity-40"
+              >
+                Replace All
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        );
+
+        return useDesktopSlot && findReplaceContainer
+          ? createPortal(panel, findReplaceContainer)
+          : panel;
+      })()}
 
       {/* Mode Switch Confirmation & Backup Modal */}
       {switchModalTarget && (
