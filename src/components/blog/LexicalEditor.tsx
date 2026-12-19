@@ -633,8 +633,39 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
           : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
     }`;
 
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!fontMenuOpen && !caseMenuOpen && !highlightOpen && !textColorOpen) return;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
+        setFontMenuOpen(false);
+        setCaseMenuOpen(false);
+        setHighlightOpen(false);
+        setTextColorOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setFontMenuOpen(false);
+        setCaseMenuOpen(false);
+        setHighlightOpen(false);
+        setTextColorOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [fontMenuOpen, caseMenuOpen, highlightOpen, textColorOpen]);
+
   return (
-    <div className="relative">
+    <div ref={toolbarRef} className="relative">
       <div className="px-3 py-2 border-b border-slate-200/80 bg-slate-50/70 rounded-t-2xl space-y-1.5">
         {/* Row 1: History, Google Font Family, Size, Case, Clear Formatting + Mode Toggle */}
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -847,6 +878,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
 
           <button
             type="button"
+            data-find-replace-toggle="true"
             onClick={onToggleFindReplace}
             className={`${btnClass(findReplaceOpen)} inline-flex items-center gap-1.5 px-2.5 text-xs font-medium`}
             title="Find & Replace"
@@ -1474,6 +1506,7 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
   const lastEmittedJsonRef = useRef<string | null>(null);
   const lexicalEditorRef = useRef<LexicalEditorInstance | null>(null);
   const richContainerRef = useRef<HTMLDivElement | null>(null);
+  const findReplaceBoxRef = useRef<HTMLDivElement | null>(null);
 
   const [editorMode, setEditorMode] = useState<'rich' | 'markdown'>('rich');
   const [switchModalTarget, setSwitchModalTarget] = useState<'rich' | 'markdown' | null>(null);
@@ -1543,6 +1576,21 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
   useEffect(() => {
     return () => clearTempHighlights();
   }, [clearTempHighlights]);
+
+  useEffect(() => {
+    if (!findReplaceOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-find-replace-toggle="true"]')) return;
+      if (findReplaceBoxRef.current && !findReplaceBoxRef.current.contains(target)) {
+        closeFindReplace();
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [findReplaceOpen, closeFindReplace]);
 
   const matchCount = (() => {
     const q = findQuery;
@@ -1754,6 +1802,7 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
+                data-find-replace-toggle="true"
                 onClick={() => {
                   if (findReplaceOpen) closeFindReplace();
                   else setFindReplaceOpen(true);
@@ -1801,6 +1850,7 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
       {/* Side Floating Find & Replace Pop Box */}
       {findReplaceOpen && (
         <div
+          ref={findReplaceBoxRef}
           className="absolute right-3 top-14 z-30 w-80 max-w-[calc(100%-1.5rem)] bg-white rounded-2xl border border-slate-200/90 shadow-xl p-4 space-y-3"
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
