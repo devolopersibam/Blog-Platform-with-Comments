@@ -677,7 +677,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             disabled={!canUndo}
             onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)}
             className={btnClass(false, !canUndo)}
-            title="Undo"
+            data-tooltip="Undo" aria-label="Undo"
           >
             <Undo2 className="w-4 h-4" />
           </button>
@@ -686,7 +686,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             disabled={!canRedo}
             onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)}
             className={btnClass(false, !canRedo)}
-            title="Redo"
+            data-tooltip="Redo" aria-label="Redo"
           >
             <Redo2 className="w-4 h-4" />
           </button>
@@ -703,7 +703,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                 setHighlightOpen(false);
                 setTextColorOpen(false);
               }}
-              title="Font Family (106 Google Fonts)"
+              data-tooltip="Font Family (106 Google Fonts)" aria-label="Font Family (106 Google Fonts)"
               className="h-8 px-2.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-900/10 inline-flex items-center gap-1.5 min-w-[140px] justify-between"
             >
               <span className="truncate max-w-[120px]">{activeFontLabel}</span>
@@ -792,7 +792,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
               setFontSize(e.target.value);
               applyStyle({ 'font-size': e.target.value });
             }}
-            title="Font Size"
+            data-tooltip="Font Size" aria-label="Font Size"
             className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900/10 tabular-nums"
           >
             {FONT_SIZE_OPTIONS.map((sz) => (
@@ -806,7 +806,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={() => stepFontSize(2)}
             className={`${btnClass()} text-xs font-semibold px-2`}
-            title="Increase Font Size"
+            data-tooltip="Increase Font Size" aria-label="Increase Font Size"
           >
             A^
           </button>
@@ -814,7 +814,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={() => stepFontSize(-2)}
             className={`${btnClass()} text-xs font-semibold px-2`}
-            title="Decrease Font Size"
+            data-tooltip="Decrease Font Size" aria-label="Decrease Font Size"
           >
             Av
           </button>
@@ -829,7 +829,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                 setHighlightOpen(false);
               }}
               className={`${btnClass(caseMenuOpen)} text-xs font-semibold px-2`}
-              title="Change Text Case"
+              data-tooltip="Change Text Case" aria-label="Change Text Case"
             >
               Aa
             </button>
@@ -871,7 +871,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={clearFormatting}
             className={btnClass()}
-            title="Clear All Formatting"
+            data-tooltip="Clear All Formatting" aria-label="Clear All Formatting"
           >
             <Eraser className="w-4 h-4" />
           </button>
@@ -883,7 +883,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             data-find-replace-toggle="true"
             onClick={onToggleFindReplace}
             className={`${btnClass(findReplaceOpen)} inline-flex items-center gap-1.5 px-2.5 text-xs font-medium`}
-            title="Find & Replace"
+            data-tooltip="Find & Replace" aria-label="Find & Replace"
           >
             <Search className="w-3.5 h-3.5" />
             <span>Find &amp; Replace</span>
@@ -923,7 +923,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={setParagraph}
             className={btnClass(blockType === 'paragraph')}
-            title="Paragraph"
+            data-tooltip="Paragraph" aria-label="Paragraph"
           >
             <Pilcrow className="w-4 h-4" />
           </button>
@@ -931,7 +931,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={() => setHeading('h1')}
             className={btnClass(blockType === 'h1')}
-            title="Heading 1"
+            data-tooltip="Heading 1" aria-label="Heading 1"
           >
             <Heading1 className="w-4 h-4" />
           </button>
@@ -939,7 +939,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={() => setHeading('h2')}
             className={btnClass(blockType === 'h2')}
-            title="Heading 2"
+            data-tooltip="Heading 2" aria-label="Heading 2"
           >
             <Heading2 className="w-4 h-4" />
           </button>
@@ -947,7 +947,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={() => setHeading('h3')}
             className={btnClass(blockType === 'h3')}
-            title="Heading 3"
+            data-tooltip="Heading 3" aria-label="Heading 3"
           >
             <Heading3 className="w-4 h-4" />
           </button>
@@ -958,7 +958,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'bold')}
             className={btnClass(isBold)}
-            title="Bold"
+            data-tooltip="Bold" aria-label="Bold"
           >
             <Bold className="w-4 h-4" />
           </button>
@@ -966,7 +966,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'italic')}
             className={btnClass(isItalic)}
-            title="Italic"
+            data-tooltip="Italic" aria-label="Italic"
           >
             <Italic className="w-4 h-4" />
           </button>
@@ -974,7 +974,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'underline')}
             className={btnClass(isUnderline)}
-            title="Underline"
+            data-tooltip="Underline" aria-label="Underline"
           >
             <Underline className="w-4 h-4" />
           </button>
@@ -982,7 +982,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'strikethrough')}
             className={btnClass(isStrikethrough)}
-            title="Strikethrough"
+            data-tooltip="Strikethrough" aria-label="Strikethrough"
           >
             <Strikethrough className="w-4 h-4" />
           </button>
@@ -990,7 +990,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'subscript')}
             className={btnClass(isSubscript)}
-            title="Subscript"
+            data-tooltip="Subscript" aria-label="Subscript"
           >
             <Subscript className="w-4 h-4" />
           </button>
@@ -998,7 +998,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'superscript')}
             className={btnClass(isSuperscript)}
-            title="Superscript"
+            data-tooltip="Superscript" aria-label="Superscript"
           >
             <Superscript className="w-4 h-4" />
           </button>
@@ -1006,7 +1006,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'code')}
             className={btnClass(isCode)}
-            title="Inline Code"
+            data-tooltip="Inline Code" aria-label="Inline Code"
           >
             <Code className="w-4 h-4" />
           </button>
@@ -1021,7 +1021,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                 setCaseMenuOpen(false);
               }}
               className={btnClass(highlightOpen || Boolean(bgColor))}
-              title="Text Highlight Color"
+              data-tooltip="Text Highlight Color" aria-label="Text Highlight Color"
             >
               <Highlighter className="w-4 h-4" />
             </button>
@@ -1036,7 +1036,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                       applyStyle({ 'background-color': c.value });
                       setHighlightOpen(false);
                     }}
-                    title={`Highlight: ${c.label}`}
+                    data-tooltip={`Highlight: ${c.label}`} aria-label={`Highlight: ${c.label}`}
                     className={`w-5 h-5 rounded-full border ${
                       bgColor === c.value ? 'ring-2 ring-slate-900 ring-offset-1' : 'border-slate-300'
                     }`}
@@ -1044,7 +1044,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                   />
                 ))}
                 <label
-                  title="Custom Highlight Color"
+                  data-tooltip="Custom Highlight Color" aria-label="Custom Highlight Color"
                   className="w-5 h-5 rounded-full border border-slate-300 cursor-pointer flex items-center justify-center text-[10px] font-semibold text-slate-700 bg-[conic-gradient(from_0deg,#f87171,#fbbf24,#34d399,#60a5fa,#a78bfa,#f472b6,#f87171)] overflow-hidden relative"
                 >
                   <span className="w-3 h-3 rounded-full bg-white/90 flex items-center justify-center leading-none">+</span>
@@ -1073,7 +1073,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                 setCaseMenuOpen(false);
               }}
               className={`${btnClass(textColorOpen || Boolean(fontColor))} text-xs font-bold px-2 flex flex-col items-center leading-none`}
-              title="Font Color"
+              data-tooltip="Font Color" aria-label="Font Color"
             >
               <span>A</span>
               <span
@@ -1092,7 +1092,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                       applyStyle({ color: c.value });
                       setTextColorOpen(false);
                     }}
-                    title={`Color: ${c.label}`}
+                    data-tooltip={`Color: ${c.label}`} aria-label={`Color: ${c.label}`}
                     className={`w-5 h-5 rounded-full border ${
                       fontColor === c.value ? 'ring-2 ring-slate-900 ring-offset-1' : 'border-slate-300'
                     }`}
@@ -1100,7 +1100,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                   />
                 ))}
                 <label
-                  title="Custom Font Color"
+                  data-tooltip="Custom Font Color" aria-label="Custom Font Color"
                   className="w-5 h-5 rounded-full border border-slate-300 cursor-pointer flex items-center justify-center text-[10px] font-semibold text-slate-700 bg-[conic-gradient(from_0deg,#f87171,#fbbf24,#34d399,#60a5fa,#a78bfa,#f472b6,#f87171)] overflow-hidden relative"
                 >
                   <span className="w-3 h-3 rounded-full bg-white/90 flex items-center justify-center leading-none">+</span>
@@ -1126,7 +1126,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={() => editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, 'left')}
             className={btnClass()}
-            title="Align Left"
+            data-tooltip="Align Left" aria-label="Align Left"
           >
             <AlignLeft className="w-4 h-4" />
           </button>
@@ -1134,7 +1134,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={() => editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, 'center')}
             className={btnClass()}
-            title="Align Center"
+            data-tooltip="Align Center" aria-label="Align Center"
           >
             <AlignCenter className="w-4 h-4" />
           </button>
@@ -1142,7 +1142,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={() => editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, 'right')}
             className={btnClass()}
-            title="Align Right"
+            data-tooltip="Align Right" aria-label="Align Right"
           >
             <AlignRight className="w-4 h-4" />
           </button>
@@ -1150,7 +1150,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={() => editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, 'justify')}
             className={btnClass()}
-            title="Justify"
+            data-tooltip="Justify" aria-label="Justify"
           >
             <AlignJustify className="w-4 h-4" />
           </button>
@@ -1161,7 +1161,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={toggleBulletList}
             className={btnClass(blockType === 'bullet')}
-            title="Bullet List"
+            data-tooltip="Bullet List" aria-label="Bullet List"
           >
             <List className="w-4 h-4" />
           </button>
@@ -1169,7 +1169,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={toggleNumberedList}
             className={btnClass(blockType === 'number')}
-            title="Numbered List"
+            data-tooltip="Numbered List" aria-label="Numbered List"
           >
             <ListOrdered className="w-4 h-4" />
           </button>
@@ -1177,7 +1177,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={toggleQuote}
             className={btnClass(blockType === 'quote')}
-            title="Quote"
+            data-tooltip="Quote" aria-label="Quote"
           >
             <Quote className="w-4 h-4" />
           </button>
@@ -1185,7 +1185,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={toggleCodeBlock}
             className={btnClass(blockType === 'code')}
-            title="Code Block"
+            data-tooltip="Code Block" aria-label="Code Block"
           >
             <FileCode className="w-4 h-4" />
           </button>
@@ -1193,7 +1193,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={openLinkPopup}
             className={btnClass(isLink || linkPopupOpen)}
-            title="Insert or Edit Link"
+            data-tooltip="Insert or Edit Link" aria-label="Insert or Edit Link"
           >
             <Link2 className="w-4 h-4" />
           </button>
@@ -1201,7 +1201,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={openImagePopup}
             className={btnClass(imagePopupOpen)}
-            title="Insert Google Drive Image"
+            data-tooltip="Insert Google Drive Image" aria-label="Insert Google Drive Image"
           >
             <ImageIcon className="w-4 h-4" />
           </button>
@@ -1301,7 +1301,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     className="p-1.5 text-slate-400 hover:text-slate-800 rounded-lg hover:bg-slate-200/60 transition-colors shrink-0"
-                    title="Open link in new tab"
+                    data-tooltip="Open link in new tab" aria-label="Open link in new tab"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
@@ -1928,7 +1928,7 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
                 <button
                   type="button"
                   onClick={() => setMatchCase((p) => !p)}
-                  title="Match Case"
+                  data-tooltip="Match Case" aria-label="Match Case"
                   className={`px-2 py-1.5 text-[11px] font-semibold rounded-lg border transition-colors ${
                     matchCase
                       ? 'bg-slate-900 text-white border-slate-900'
