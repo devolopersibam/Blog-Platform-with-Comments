@@ -442,7 +442,12 @@ export const AdminPanelPage: React.FC = () => {
                             </span>
                             <span className="text-[11px] text-slate-500">{post.category}</span>
                           </div>
-                          <h3 className="text-sm font-semibold text-slate-900">{post.title}</h3>
+                          <Link
+                            to={`/post/${post.id}`}
+                            className="block text-sm font-semibold text-slate-900 hover:text-blue-600 transition-colors"
+                          >
+                            {post.title}
+                          </Link>
                           <p className="text-xs text-slate-600 line-clamp-1">{post.excerpt}</p>
                           <p className="text-[11px] text-slate-500">
                             By {post.author?.display_name || 'Author'}
@@ -490,9 +495,12 @@ export const AdminPanelPage: React.FC = () => {
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold text-slate-900 truncate">
+                          <Link
+                            to={`/post/${post.id}`}
+                            className="text-sm font-semibold text-slate-900 hover:text-blue-600 transition-colors truncate"
+                          >
                             {post.title}
-                          </span>
+                          </Link>
                           <span
                             className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${
                               post.published
@@ -588,9 +596,12 @@ export const AdminPanelPage: React.FC = () => {
                               • {postCommentsCount} {postCommentsCount === 1 ? 'comment' : 'comments'} retained
                             </span>
                           </div>
-                          <p className="text-sm font-semibold text-slate-900 truncate">
+                          <Link
+                            to={`/post/${post.id}`}
+                            className="block text-sm font-semibold text-slate-900 hover:text-blue-600 transition-colors truncate"
+                          >
                             {post.title}
-                          </p>
+                          </Link>
                           <p className="text-[11px] text-slate-500">
                             By {post.author?.display_name || 'Unknown'} • {post.category}
                             {post.deleted_at ? ` • Deleted ${new Date(post.deleted_at).toLocaleDateString()}` : ''}
