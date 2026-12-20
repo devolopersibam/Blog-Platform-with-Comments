@@ -90,6 +90,7 @@ export interface PlatformSettings {
   allow_comments: boolean;
   allow_registrations: boolean;
   maintenance_notice: string;
+  maintenance_notice_enabled?: boolean;
   updated_at?: string;
 }
 

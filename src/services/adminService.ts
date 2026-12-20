@@ -19,6 +19,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   allow_comments: true,
   allow_registrations: true,
   maintenance_notice: '',
+  maintenance_notice_enabled: true,
 };
 
 const ensureDbReady = () => {

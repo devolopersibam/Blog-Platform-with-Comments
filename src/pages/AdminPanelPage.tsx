@@ -1012,10 +1012,43 @@ export const AdminPanelPage: React.FC = () => {
                   />
                 </label>
 
-                <div>
-                  <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
-                    Site-Wide Announcement Banner (Optional)
-                  </label>
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-xs font-semibold text-slate-900">
+                        Site-Wide Announcement Banner
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Toggle whether this banner is visible across the entire site
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={settings.maintenance_notice_enabled !== false}
+                      aria-label="Toggle site-wide announcement banner"
+                      onClick={() =>
+                        setSettings((prev) => ({
+                          ...prev,
+                          maintenance_notice_enabled: prev.maintenance_notice_enabled === false,
+                        }))
+                      }
+                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                        settings.maintenance_notice_enabled !== false
+                          ? 'bg-slate-900'
+                          : 'bg-slate-300'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
+                          settings.maintenance_notice_enabled !== false
+                            ? 'translate-x-6'
+                            : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
                   <input
                     type="text"
                     value={settings.maintenance_notice}
@@ -1023,7 +1056,7 @@ export const AdminPanelPage: React.FC = () => {
                       setSettings((prev) => ({ ...prev, maintenance_notice: e.target.value }))
                     }
                     placeholder="e.g. Scheduled maintenance tonight at 11 PM IST"
-                    className="w-full px-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                    className="w-full px-4 py-2.5 text-xs sm:text-sm bg-white border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                   />
                 </div>
               </div>

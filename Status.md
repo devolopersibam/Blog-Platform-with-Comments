@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Site-Wide Announcement Banner & On/Off Toggle (`AnnouncementBanner.tsx`, `AdminPanelPage.tsx`, `PlatformSettings`)**:
+  - Added `maintenance_notice_enabled` to `PlatformSettings` (`src/types/index.ts`, `adminService.ts`) and a live On/Off switch in `AdminPanelPage.tsx` (Platform Settings tab).
+  - Created `src/components/common/AnnouncementBanner.tsx` subscribing to `settings/platform` via `onSnapshot` and mounted it above `Navbar` in `src/App.tsx` so enabled announcements appear in real time across the entire site.
 - **PWA Support, App Logo & Install Prompt (`manifest.webmanifest`, `sw.js`, `PwaInstallContext.tsx`, `PwaInstallCard.tsx`)**:
   - Generated `public/app-logo.png`, `public/pwa-192x192.png`, `public/pwa-512x512.png`, `public/pwa-maskable-512x512.png`, and `public/apple-touch-icon.png` from the uploaded brand icon and updated `Navbar.tsx`, `Footer.tsx`, and `index.html` to use it as the app logo and favicon.
   - Added `public/manifest.webmanifest`, `public/sw.js` (network-first navigation, stale-while-revalidate static assets, skipping `/api/` and `/__/`), service worker registration in `src/main.tsx`, and `sw.js` / `manifest.webmanifest` headers in `vercel.json`.
