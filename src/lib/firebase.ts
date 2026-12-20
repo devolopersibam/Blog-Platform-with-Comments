@@ -1,8 +1,6 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import { getAuth, Auth } from 'firebase/auth';
 import { initializeFirestore, getFirestore, Firestore } from 'firebase/firestore';
-import { RECAPTCHA_SITE_KEY } from './recaptcha';
 
 const firebaseConfig = {
   apiKey: import.meta.env.FIREBASE_API_KEY || '',
@@ -32,16 +30,6 @@ let db: Firestore | null = null;
 if (isFirebaseConfigured()) {
   const alreadyInitialized = getApps().length > 0;
   app = alreadyInitialized ? getApp() : initializeApp(firebaseConfig);
-  if (typeof window !== 'undefined' && RECAPTCHA_SITE_KEY) {
-    try {
-      initializeAppCheck(app, {
-        provider: new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY),
-        isTokenAutoRefreshEnabled: true,
-      });
-    } catch {
-      // Ignore duplicate App Check initialization during HMR
-    }
-  }
   auth = getAuth(app);
   db = alreadyInitialized
     ? getFirestore(app)
