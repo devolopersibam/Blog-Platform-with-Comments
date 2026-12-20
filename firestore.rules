@@ -166,5 +166,11 @@ service cloud.firestore {
       allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
       allow write: if isAdmin();
     }
+
+    // Site-wide broadcast notifications: readable by everyone, writable by admin only
+    match /notifications/{notifId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
   }
 }

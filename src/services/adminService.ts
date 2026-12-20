@@ -12,7 +12,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
-import { Comment, PlatformSettings, Profile, UnsubscribeRecord } from '../types';
+import { Comment, PlatformSettings, Profile, SiteNotification, UnsubscribeRecord } from '../types';
 
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   require_post_approval: true,
@@ -295,5 +295,41 @@ export const adminService = {
   async deleteUnsubscribe(id: string): Promise<void> {
     ensureDbReady();
     await deleteDoc(doc(db!, 'unsubscribes', id));
+  },
+
+  async getNotifications(): Promise<SiteNotification[]> {
+    if (!db || !isFirebaseConfigured()) return [];
+    const q = query(collection(db, 'notifications'), orderBy('created_at', 'desc'));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() } as SiteNotification));
+  },
+
+  async broadcastNotification(params: {
+    title: string;
+    message: string;
+    link?: string;
+    createdBy: string;
+  }): Promise<SiteNotification> {
+    ensureDbReady();
+    const cleanTitle = params.title.trim();
+    const cleanMessage = params.message.trim();
+    const cleanLink = params.link?.trim() || '';
+    if (!cleanMessage) {
+      throw new Error('Notification message is required.');
+    }
+    const payload = {
+      title: cleanTitle || 'Platform Update',
+      message: cleanMessage,
+      link: cleanLink,
+      created_by: params.createdBy,
+      created_at: new Date().toISOString(),
+    };
+    const ref = await addDoc(collection(db!, 'notifications'), payload);
+    return { id: ref.id, ...payload };
+  },
+
+  async deleteNotification(id: string): Promise<void> {
+    ensureDbReady();
+    await deleteDoc(doc(db!, 'notifications', id));
   },
 };

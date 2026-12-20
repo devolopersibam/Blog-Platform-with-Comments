@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   Ban,
+  Bell,
   CheckCircle2,
   Eye,
   FileText,
@@ -11,6 +12,7 @@ import {
   Mail,
   MailX,
   MessageSquareOff,
+  Send,
   Settings,
   ShieldCheck,
   Trash2,
@@ -25,13 +27,13 @@ import { adminService, DEFAULT_PLATFORM_SETTINGS } from '../services/adminServic
 import { postService } from '../services/postService';
 import { commentService } from '../services/commentService';
 import { buildReporterMailtoUrl, reportService } from '../services/reportService';
-import { BlogPost, Comment, PlatformSettings, Profile, Report, UnsubscribeRecord } from '../types';
+import { BlogPost, Comment, PlatformSettings, Profile, Report, SiteNotification, UnsubscribeRecord } from '../types';
 import { Toast } from '../components/common/Toast';
 import { Reveal } from '../components/common/MotionPrimitives';
 import { AvatarImg } from '../components/common/AvatarImg';
 import { NotFoundPage } from './NotFoundPage';
 
-type AdminTab = 'approvals' | 'deleted' | 'users' | 'comments' | 'reports' | 'unsubscribes' | 'settings';
+type AdminTab = 'approvals' | 'deleted' | 'users' | 'comments' | 'reports' | 'notifications' | 'unsubscribes' | 'settings';
 
 export const AdminPanelPage: React.FC = () => {
   const { isAdmin, user } = useAuth();
@@ -44,6 +46,11 @@ export const AdminPanelPage: React.FC = () => {
   const [comments, setComments] = useState<(Comment & { post_title?: string })[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
   const [unsubscribes, setUnsubscribes] = useState<UnsubscribeRecord[]>([]);
+  const [notifications, setNotifications] = useState<SiteNotification[]>([]);
+  const [notifTitle, setNotifTitle] = useState<string>('');
+  const [notifMessage, setNotifMessage] = useState<string>('');
+  const [notifLink, setNotifLink] = useState<string>('');
+  const [sendingNotif, setSendingNotif] = useState<boolean>(false);
   const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
   const [savingSettings, setSavingSettings] = useState<boolean>(false);
   const [permissionWarning, setPermissionWarning] = useState<boolean>(false);
@@ -58,12 +65,13 @@ export const AdminPanelPage: React.FC = () => {
     setPermissionWarning(false);
     try {
       await adminService.purgeExpiredDeletedPosts().catch(() => 0);
-      const [postsRes, usersRes, commentsRes, reportsRes, unsubRes, settingsRes] = await Promise.allSettled([
+      const [postsRes, usersRes, commentsRes, reportsRes, unsubRes, notifRes, settingsRes] = await Promise.allSettled([
         postService.getAllPostsForAdmin(),
         adminService.getAllUsers(),
         adminService.getAllCommentsForAdmin(),
         reportService.getAllReportsForAdmin(),
         adminService.getUnsubscribes(),
+        adminService.getNotifications(),
         adminService.getPlatformSettings(),
       ]);
 
@@ -76,6 +84,7 @@ export const AdminPanelPage: React.FC = () => {
         setPermissionWarning(true);
       }
       if (unsubRes.status === 'fulfilled') setUnsubscribes(unsubRes.value);
+      if (notifRes.status === 'fulfilled') setNotifications(notifRes.value);
       if (settingsRes.status === 'fulfilled') setSettings(settingsRes.value);
     } catch (err) {
       setToastMessage(err instanceof Error ? err.message : 'Failed to load admin data');
@@ -345,6 +354,17 @@ export const AdminPanelPage: React.FC = () => {
           >
             <Flag className="w-3.5 h-3.5" />
             <span>Reports ({openReports.length} open)</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('notifications')}
+            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
+              activeTab === 'notifications'
+                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Bell className="w-3.5 h-3.5" />
+            <span>Notifications ({notifications.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('unsubscribes')}
@@ -1125,6 +1145,152 @@ export const AdminPanelPage: React.FC = () => {
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* TAB 7: Broadcast Notifications */}
+          {activeTab === 'notifications' && (
+            <div className="space-y-6">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!user || !notifMessage.trim()) return;
+                  setSendingNotif(true);
+                  try {
+                    const created = await adminService.broadcastNotification({
+                      title: notifTitle,
+                      message: notifMessage,
+                      link: notifLink,
+                      createdBy: user.email || user.id,
+                    });
+                    setNotifications((prev) => [created, ...prev]);
+                    setNotifTitle('');
+                    setNotifMessage('');
+                    setNotifLink('');
+                    setToastMessage('Notification sent to everyone');
+                  } catch (err) {
+                    setToastMessage(
+                      err instanceof Error ? err.message : 'Failed to send notification'
+                    );
+                  } finally {
+                    setSendingNotif(false);
+                  }
+                }}
+                className="apple-card p-4 sm:p-6 space-y-4 max-w-2xl"
+              >
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900">
+                    Broadcast Notification to Everyone
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Share an update, notice, or message to every visitor&apos;s notification bell in real time.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Title
+                  </label>
+                  <input
+                    type="text"
+                    value={notifTitle}
+                    onChange={(e) => setNotifTitle(e.target.value)}
+                    placeholder="e.g. Platform Update or New Feature"
+                    className="w-full px-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Message <span className="text-rose-500">*</span>
+                  </label>
+                  <textarea
+                    rows={3}
+                    required
+                    value={notifMessage}
+                    onChange={(e) => setNotifMessage(e.target.value)}
+                    placeholder="Write the message you want to share with everyone..."
+                    className="w-full px-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 resize-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Link (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={notifLink}
+                    onChange={(e) => setNotifLink(e.target.value)}
+                    placeholder="e.g. /blog or https://..."
+                    className="w-full px-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                  />
+                </div>
+
+                <div className="flex justify-end pt-1">
+                  <button
+                    type="submit"
+                    disabled={sendingNotif || !notifMessage.trim()}
+                    className="inline-flex items-center gap-2 px-6 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition disabled:opacity-50 cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{sendingNotif ? 'Sending...' : 'Send to Everyone'}</span>
+                  </button>
+                </div>
+              </form>
+
+              <div className="apple-card p-4 sm:p-6 space-y-4">
+                <div>
+                  <h3 className="text-base font-semibold text-slate-900">
+                    Sent Notifications ({notifications.length})
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Manage previously broadcast messages visible in the navbar bell
+                  </p>
+                </div>
+
+                {notifications.length === 0 ? (
+                  <p className="text-xs text-slate-400 py-6 text-center">
+                    No notifications broadcast yet.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {notifications.map((item) => (
+                      <div
+                        key={item.id}
+                        className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="space-y-0.5 min-w-0">
+                          <p className="text-sm font-semibold text-slate-900">{item.title}</p>
+                          <p className="text-xs text-slate-600 break-words">{item.message}</p>
+                          <p className="text-[11px] text-slate-400">
+                            Sent {new Date(item.created_at).toLocaleString()}
+                            {item.link ? ` • Link: ${item.link}` : ''}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await adminService.deleteNotification(item.id);
+                              setNotifications((prev) => prev.filter((n) => n.id !== item.id));
+                              setToastMessage('Notification deleted');
+                            } catch (err) {
+                              setToastMessage(
+                                err instanceof Error ? err.message : 'Failed to delete notification'
+                              );
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-full transition self-start sm:self-center shrink-0 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>

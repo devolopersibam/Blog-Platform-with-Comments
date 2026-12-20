@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Navbar Notifications Bell & Admin Broadcasts (`NotificationBell.tsx`, `AdminPanelPage.tsx`, `firestore.rules`)**:
+  - Added `SiteNotification` type (`src/types/index.ts`), `notifications` Firestore rules (`allow read: if true; allow create, update, delete: if isAdmin();`), and `getNotifications()` / `broadcastNotification()` / `deleteNotification()` in `adminService.ts`.
+  - Created `src/components/common/NotificationBell.tsx` (live `onSnapshot` listener, unread count badge, `localStorage` read tracking, safe link navigation) and placed it beside the **Help** button in `Navbar.tsx` (desktop & mobile).
+  - Added the **Notifications** tab in `AdminPanelPage.tsx` so admins can broadcast messages to everyone and manage sent notifications.
 - **Site-Wide Announcement Banner & On/Off Toggle (`AnnouncementBanner.tsx`, `AdminPanelPage.tsx`, `PlatformSettings`)**:
   - Added `maintenance_notice_enabled` to `PlatformSettings` (`src/types/index.ts`, `adminService.ts`) and a live On/Off switch in `AdminPanelPage.tsx` (Platform Settings tab).
   - Created `src/components/common/AnnouncementBanner.tsx` subscribing to `settings/platform` via `onSnapshot` and mounted it above `Navbar` in `src/App.tsx` so enabled announcements appear in real time across the entire site.

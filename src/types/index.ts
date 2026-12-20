@@ -146,3 +146,12 @@ export interface AuthState {
   profile: Profile | null;
   loading: boolean;
 }
+
+export interface SiteNotification {
+  id: string;
+  title: string;
+  message: string;
+  link?: string;
+  created_by: string;
+  created_at: string;
+}

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { AvatarImg } from './AvatarImg';
+import { NotificationBell } from './NotificationBell';
 import {
   PenSquare,
   LayoutDashboard,
@@ -129,6 +130,8 @@ export const Navbar: React.FC = () => {
 
           {/* Right Action Bar */}
           <div className="hidden md:flex items-center gap-2.5">
+            <NotificationBell />
+
             <Link
               to="/help"
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
@@ -227,6 +230,7 @@ export const Navbar: React.FC = () => {
 
           {/* Mobile Menu Toggle Button */}
           <div className="flex md:hidden items-center gap-2">
+            <NotificationBell />
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
