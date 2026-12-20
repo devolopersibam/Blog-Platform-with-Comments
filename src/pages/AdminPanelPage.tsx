@@ -1174,7 +1174,8 @@ export const AdminPanelPage: React.FC = () => {
                     try {
                       const res = await adminService.deleteUserAndData(
                         deleteUserTarget.id,
-                        deleteAllBlogsData
+                        deleteAllBlogsData,
+                        deleteUserTarget.email
                       );
                       setToastMessage(
                         res.authDeleted

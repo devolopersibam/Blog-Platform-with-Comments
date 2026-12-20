@@ -74,10 +74,26 @@ export const adminService = {
 
   async deleteUserAndData(
     userId: string,
-    includeBlogsData = true
+    includeBlogsData = true,
+    deletedEmail?: string
   ): Promise<{ authDeleted: boolean; authError?: string }> {
     ensureDbReady();
+
+    let resolvedEmail = (deletedEmail || '').trim().toLowerCase();
+    if (!resolvedEmail) {
+      try {
+        const profileSnap = await getDoc(doc(db!, 'profiles', userId));
+        if (profileSnap.exists()) {
+          const data = profileSnap.data() as Partial<Profile>;
+          resolvedEmail = (data.email || '').trim().toLowerCase();
+        }
+      } catch {
+        // Ignore lookup error and continue deletion
+      }
+    }
+
     const tombstonePayload = {
+      email: resolvedEmail,
       deleted_at: new Date().toISOString(),
       deleted_by: auth?.currentUser?.uid || 'admin',
       purged_all_data: includeBlogsData,

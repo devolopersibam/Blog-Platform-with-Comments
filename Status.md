@@ -14,7 +14,7 @@
   - Added a verified confirmation banner on `LoginPage.tsx` when `?verified=1` is present, and updated `ResetPasswordPage.tsx` to also handle `?verified=1` / `mode=verifyEmail` without `oobCode` gracefully instead of showing an invalid-code error.
 - **Complete User Deletion & Firebase Auth Purge (`deleted_users`, `/api/admin/delete-user`)**:
   - Fixed a logic bug where deleting a user in `AdminPanelPage` only removed Firestore docs while leaving Firebase Authentication intact, allowing `fetchFirestoreProfile()` to recreate the deleted profile on next login.
-  - Added `deleted_users/{userId}` tombstone collection in `firestore.rules` (blocking `profiles/{userId}` recreation) and `adminService.deleteUserAndData()`.
+  - Added `deleted_users/{userId}` tombstone collection in `firestore.rules` (blocking `profiles/{userId}` recreation) and `adminService.deleteUserAndData()` (also storing the deleted user's `email`).
   - Added `assertNotDeletedUser()` in `authService.ts` to delete `auth.currentUser` via `deleteUser()` (or sign out) and block deleted accounts from signing back in.
   - Fixed `api/admin/delete-user.ts` 404/type issue by removing the uninstalled `@vercel/node` import, excluding `/api/*` from the SPA catch-all rewrite in `vercel.json` (`/((?!api/).*)`), and surfacing `404` guidance in `adminService.ts`.
 - **Fast Google Auth First + Collapsible Email Auth Form (`LoginPage.tsx`, `RegisterPage.tsx`)**:
