@@ -16,13 +16,30 @@ const base64Url = (input: Buffer | string): string =>
     .replace(/\+/g, '-')
     .replace(/\//g, '_');
 
+const parseServiceAccount = (raw: string): ServiceAccount => {
+  const trimmed = raw.trim();
+  const jsonStr = trimmed.startsWith('{')
+    ? trimmed
+    : Buffer.from(trimmed, 'base64').toString('utf8');
+  const parsed = JSON.parse(jsonStr) as Partial<ServiceAccount>;
+  if (!parsed.project_id || !parsed.client_email || !parsed.private_key) {
+    throw new Error('Invalid FIREBASE_SERVICE_ACCOUNT_JSON');
+  }
+  return {
+    project_id: parsed.project_id,
+    client_email: parsed.client_email,
+    private_key: parsed.private_key.replace(/\\n/g, '\n'),
+  };
+};
+
 const getGoogleAccessToken = async (sa: ServiceAccount): Promise<string> => {
   const now = Math.floor(Date.now() / 1000);
   const header = base64Url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
   const payload = base64Url(
     JSON.stringify({
       iss: sa.client_email,
-      scope: 'https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/datastore',
+      scope:
+        'https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/datastore',
       aud: 'https://oauth2.googleapis.com/token',
       iat: now,
       exp: now + 3600,
@@ -43,7 +60,8 @@ const getGoogleAccessToken = async (sa: ServiceAccount): Promise<string> => {
     }),
   });
   if (!tokenRes.ok) {
-    throw new Error('Failed to obtain Google OAuth access token');
+    const errBody = await tokenRes.text();
+    throw new Error(`Google OAuth token error: ${errBody}`);
   }
   const tokenJson = (await tokenRes.json()) as { access_token?: string };
   if (!tokenJson.access_token) {
@@ -59,45 +77,51 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const rawSa = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  const apiKey = process.env.FIREBASE_API_KEY;
-  if (!rawSa || !apiKey) {
-    return res.status(200).json({ authDeleted: false, configured: false });
+  if (!rawSa) {
+    return res.status(200).json({
+      authDeleted: false,
+      configured: false,
+      error: 'FIREBASE_SERVICE_ACCOUNT_JSON is not set in Vercel Environment Variables.',
+    });
   }
 
   const authHeader = req.headers.authorization || '';
   const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   if (!idToken) {
-    return res.status(401).json({ error: 'Missing Authorization bearer token' });
+    return res.status(401).json({ authDeleted: false, error: 'Missing Authorization bearer token' });
   }
 
   const uid = typeof req.body?.uid === 'string' ? req.body.uid.trim() : '';
   if (!uid || uid.length > 128) {
-    return res.status(400).json({ error: 'Invalid target uid' });
+    return res.status(400).json({ authDeleted: false, error: 'Invalid target uid' });
   }
 
   try {
-    // 1. Verify caller ID token via Firebase Auth REST lookup
+    const sa = parseServiceAccount(rawSa);
+    const accessToken = await getGoogleAccessToken(sa);
+
+    // 1. Verify caller ID token using Identity Toolkit project endpoint + service account token
     const lookupRes = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+      `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(sa.project_id)}/accounts:lookup`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
         body: JSON.stringify({ idToken }),
       }
     );
     if (!lookupRes.ok) {
-      return res.status(401).json({ error: 'Invalid or expired ID token' });
+      return res.status(401).json({ authDeleted: false, error: 'Invalid or expired ID token' });
     }
     const lookupData = (await lookupRes.json()) as {
       users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
     };
     const caller = lookupData.users?.[0];
     if (!caller?.localId || !caller.emailVerified) {
-      return res.status(403).json({ error: 'Verified admin account required' });
+      return res.status(403).json({ authDeleted: false, error: 'Verified admin account required' });
     }
-
-    const sa = JSON.parse(rawSa) as ServiceAccount;
-    const accessToken = await getGoogleAccessToken(sa);
 
     // 2. Verify caller is admin (primary admin email or Firestore profiles/{uid}.role == 'admin')
     let isCallerAdmin = caller.email?.toLowerCase() === ADMIN_EMAIL;
@@ -117,11 +141,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (!isCallerAdmin) {
-      return res.status(403).json({ error: 'Admin privileges required' });
+      return res.status(403).json({ authDeleted: false, error: 'Admin privileges required' });
     }
 
     if (uid === caller.localId) {
-      return res.status(400).json({ error: 'Cannot delete your own admin account' });
+      return res.status(400).json({ authDeleted: false, error: 'Cannot delete your own admin account' });
     }
 
     // 3. Delete target user from Firebase Authentication
@@ -133,7 +157,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${accessToken}`,
         },
-        body: JSON.stringify({ localId: uid }),
+        body: JSON.stringify({
+          localId: uid,
+          targetProjectId: sa.project_id,
+        }),
       }
     );
 

@@ -1181,9 +1181,7 @@ export const AdminPanelPage: React.FC = () => {
                           ? deleteAllBlogsData
                             ? `Deleted ${deleteUserTarget.display_name}, all blogs & data, and Firebase Auth`
                             : `Deleted ${deleteUserTarget.display_name} profile and Firebase Auth`
-                          : deleteAllBlogsData
-                            ? `Deleted ${deleteUserTarget.display_name} and all blogs & data from Firestore`
-                            : `Deleted ${deleteUserTarget.display_name} profile from Firestore`
+                          : `Firestore data deleted, but Firebase Auth was not removed (${res.authError || 'configure FIREBASE_SERVICE_ACCOUNT_JSON in Vercel'})`
                       );
                       setDeleteUserTarget(null);
                       void loadAdminData();

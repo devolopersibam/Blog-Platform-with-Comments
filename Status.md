@@ -16,7 +16,7 @@
   - Fixed a logic bug where deleting a user in `AdminPanelPage` only removed Firestore docs while leaving Firebase Authentication intact, allowing `fetchFirestoreProfile()` to recreate the deleted profile on next login.
   - Added `deleted_users/{userId}` tombstone collection in `firestore.rules` (blocking `profiles/{userId}` recreation) and `adminService.deleteUserAndData()`.
   - Added `assertNotDeletedUser()` in `authService.ts` to delete `auth.currentUser` via `deleteUser()` (or sign out) and block deleted accounts from signing back in.
-  - Added `api/admin/delete-user.ts` Vercel endpoint to delete target users directly from Firebase Authentication when `FIREBASE_SERVICE_ACCOUNT_JSON` is configured.
+  - Hardened `api/admin/delete-user.ts` to verify ID tokens and call Google Identity Toolkit `accounts:delete` using only `FIREBASE_SERVICE_ACCOUNT_JSON` (no `FIREBASE_API_KEY` needed, supports raw JSON or base64), and surfaced `authError` in `AdminPanelPage.tsx` toast feedback.
 - **Fast Google Auth First + Collapsible Email Auth Form (`LoginPage.tsx`, `RegisterPage.tsx`)**:
   - Prioritized **Continue with Google** (with `Fast` badge) as the primary auth action on both Sign In and Register pages, followed by `PolicyConsentBox`, an `or` divider, and a **Sign in with Email** / **Register with Email** button that reveals the email/password form on click.
 - **Google OAuth COOP Header & Redirect Fallback (`bjournal.us.ci`)**:

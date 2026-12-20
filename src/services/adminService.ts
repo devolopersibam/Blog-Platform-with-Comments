@@ -75,7 +75,7 @@ export const adminService = {
   async deleteUserAndData(
     userId: string,
     includeBlogsData = true
-  ): Promise<{ authDeleted: boolean }> {
+  ): Promise<{ authDeleted: boolean; authError?: string }> {
     ensureDbReady();
     const tombstonePayload = {
       deleted_at: new Date().toISOString(),
@@ -118,6 +118,7 @@ export const adminService = {
 
     // Attempt server-side Firebase Auth deletion if /api/admin/delete-user is configured
     let authDeleted = false;
+    let authError: string | undefined;
     try {
       const idToken = await auth?.currentUser?.getIdToken();
       if (idToken) {
@@ -129,16 +130,22 @@ export const adminService = {
           },
           body: JSON.stringify({ uid: userId }),
         });
+        const data = (await res.json().catch(() => ({}))) as {
+          authDeleted?: boolean;
+          error?: string;
+        };
         if (res.ok) {
-          const data = (await res.json()) as { authDeleted?: boolean };
           authDeleted = Boolean(data.authDeleted);
+          authError = data.error;
+        } else {
+          authError = data.error || `HTTP ${res.status}`;
         }
       }
-    } catch {
-      // Fallback: deleted_users tombstone still prevents profile recreation and purges Auth on next sign-in
+    } catch (err) {
+      authError = err instanceof Error ? err.message : 'Network error';
     }
 
-    return { authDeleted };
+    return { authDeleted, authError };
   },
 
   async getAllCommentsForAdmin(): Promise<(Comment & { post_title?: string })[]> {
