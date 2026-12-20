@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Email Verification Gate, Trusted Mail Providers & Brute-Force Protection**:
+  - Created `src/lib/emailSecurity.ts` enforcing a disposable/temp-mail domain blocklist (`DISPOSABLE_EMAIL_DOMAINS` + pattern checks), trusted mail provider allowlist (**Google, Microsoft, Zoho, Apple**), and layered brute-force/rate-limit lockouts (`checkAuthRateLimit`, `recordAuthFailure`, `checkActionCooldown`).
+  - Updated `authService.ts` and `AuthContext.tsx` to require `emailVerified` before signing in or keeping an active session, send `sendEmailVerification` on signup/unverified login, and immediately sign out unverified sessions.
+  - Updated `RegisterPage.tsx`, `LoginPage.tsx`, and `firestore.rules` (`email_verified == true` + `isTrustedEmailToken()`).
 - **Support Email (`support@bjournal.us.ci`) in Policy Pages, Help Page & Footer**:
   - Updated `PolicyPages.tsx` (Privacy Policy, Copyright & DMCA Policy, Moderation & Grievance Policy) and `HelpPage.tsx` (`HELP_EMAIL`) to `support@bjournal.us.ci`, and added `support@bjournal.us.ci` to `Footer.tsx`.
 - **Admin User Deletion UI Popup with All Blogs & Data Toggle**:

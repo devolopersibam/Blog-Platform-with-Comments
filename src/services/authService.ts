@@ -15,6 +15,7 @@ import {
   verifyPasswordResetCode,
   confirmPasswordReset,
   applyActionCode,
+  sendEmailVerification,
   User as FirebaseUser,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -22,6 +23,21 @@ import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 import { adminService } from './adminService';
 import { Profile, User, UserRole } from '../types';
 import { getAvatarUrl } from '../lib/media';
+import {
+  assertTrustedEmail,
+  checkActionCooldown,
+  checkAuthRateLimit,
+  clearAuthRateLimit,
+  recordActionCooldown,
+  recordAuthFailure,
+} from '../lib/emailSecurity';
+
+export class EmailVerificationRequiredError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'EmailVerificationRequiredError';
+  }
+}
 
 export const ADMIN_EMAIL = 'sibambijali@gmail.com';
 
@@ -101,6 +117,10 @@ export const authService = {
       await auth.authStateReady();
       const fbUser = auth.currentUser;
       if (!fbUser) return { user: null, profile: null };
+      if (!fbUser.emailVerified) {
+        await signOut(auth);
+        return { user: null, profile: null };
+      }
 
       const user = mapFirebaseUser(fbUser);
       const profile = await fetchFirestoreProfile(user);
@@ -114,22 +134,61 @@ export const authService = {
   // Login
   async login(email: string, password: string): Promise<{ user: User; profile: Profile }> {
     ensureFirebaseReady();
-    const cred = await signInWithEmailAndPassword(auth!, email, password);
+    const cleanEmail = assertTrustedEmail(email);
+    checkAuthRateLimit('login', cleanEmail);
+
+    let cred;
+    try {
+      cred = await signInWithEmailAndPassword(auth!, cleanEmail, password);
+    } catch (err) {
+      recordAuthFailure('login', cleanEmail);
+      throw err;
+    }
+
+    if (!cred.user.emailVerified) {
+      let resent = false;
+      if (checkActionCooldown('verify_email', cleanEmail)) {
+        try {
+          await sendEmailVerification(cred.user, {
+            url: `${window.location.origin}/reset-password`,
+          });
+          recordActionCooldown('verify_email', cleanEmail);
+          resent = true;
+        } catch {
+          // Ignore rate limit errors from Firebase
+        }
+      }
+      await signOut(auth!);
+      throw new EmailVerificationRequiredError(
+        resent
+          ? 'Email verification is required before signing in. We sent a fresh verification link to your inbox.'
+          : 'Email verification is required before signing in. Please check your inbox (and spam folder) for your verification link.'
+      );
+    }
+
+    clearAuthRateLimit('login', cleanEmail);
     const user = mapFirebaseUser(cred.user);
     const profile = await fetchFirestoreProfile(user);
     return { user, profile };
   },
 
-  // Register
-  async register(email: string, displayName: string, password: string): Promise<{ user: User; profile: Profile }> {
+  // Register (requires email verification before account can be opened)
+  async register(
+    email: string,
+    displayName: string,
+    password: string
+  ): Promise<{ user: User; profile: Profile; verificationRequired: boolean }> {
     ensureFirebaseReady();
-    if (email.trim().toLowerCase() !== ADMIN_EMAIL) {
+    const cleanEmail = assertTrustedEmail(email);
+    checkAuthRateLimit('register', cleanEmail);
+
+    if (cleanEmail !== ADMIN_EMAIL) {
       const settings = await adminService.getPlatformSettings();
       if (!settings.allow_registrations) {
         throw new Error('New account registrations are currently paused by the administrator.');
       }
     }
-    const cred = await createUserWithEmailAndPassword(auth!, email, password);
+    const cred = await createUserWithEmailAndPassword(auth!, cleanEmail, password);
     const avatarUrl = getAvatarUrl(displayName);
     await updateFirebaseAuthProfile(cred.user, {
       displayName,
@@ -152,7 +211,13 @@ export const authService = {
     };
 
     await setDoc(doc(db!, 'profiles', user.id), profile);
-    return { user, profile };
+    await sendEmailVerification(cred.user, {
+      url: `${window.location.origin}/reset-password`,
+    });
+    recordActionCooldown('verify_email', cleanEmail);
+    await signOut(auth!);
+
+    return { user, profile, verificationRequired: true };
   },
 
   // Google Sign-In
@@ -167,6 +232,12 @@ export const authService = {
 
     const cred = await signInWithPopup(auth!, provider);
     const user = mapFirebaseUser(cred.user);
+    try {
+      assertTrustedEmail(user.email);
+    } catch (err) {
+      await signOut(auth!);
+      throw err;
+    }
 
     const profileRef = doc(db!, 'profiles', user.id);
     const snap = await getDoc(profileRef);
@@ -265,7 +336,12 @@ export const authService = {
   // Send password reset email
   async sendPasswordReset(email: string): Promise<void> {
     ensureFirebaseReady();
-    await sendPasswordResetEmail(auth!, email);
+    const cleanEmail = assertTrustedEmail(email);
+    if (!checkActionCooldown('reset', cleanEmail)) {
+      throw new Error('Please wait 60 seconds before requesting another password reset email.');
+    }
+    await sendPasswordResetEmail(auth!, cleanEmail);
+    recordActionCooldown('reset', cleanEmail);
   },
 
   // Verify Firebase password reset oobCode from Action URL

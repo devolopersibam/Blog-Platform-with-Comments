@@ -3,7 +3,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isSignedIn() {
-      return request.auth != null;
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isTrustedEmailToken() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email.lower().matches('^[^@\\s]+@(gmail\\.com|googlemail\\.com|outlook\\.com|hotmail\\.com|live\\.com|msn\\.com|outlook\\.in|zoho\\.com|zohomail\\.com|zohomail\\.in|icloud\\.com|me\\.com|mac\\.com)$');
     }
 
     function isAdmin() {
@@ -36,8 +42,9 @@ service cloud.firestore {
     // Profiles: readable by everyone; users can create/update their own profile; admins can moderate any profile
     match /profiles/{userId} {
       allow read: if true;
-      allow create: if isSignedIn()
+      allow create: if request.auth != null
         && request.auth.uid == userId
+        && isTrustedEmailToken()
         && (
           !('linkedin_url' in request.resource.data)
           || request.resource.data.linkedin_url == ''

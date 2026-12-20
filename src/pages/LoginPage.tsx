@@ -6,7 +6,9 @@ import { GoogleRegisterModal } from '../components/common/GoogleRegisterModal';
 import { ForgotPasswordModal } from '../components/common/ForgotPasswordModal';
 import { PolicyConsentBox } from '../components/common/PolicyConsentBox';
 import { Profile, User } from '../types';
-import { Lock, Mail } from 'lucide-react';
+import { EmailVerificationRequiredError } from '../services/authService';
+import { validateTrustedEmail } from '../lib/emailSecurity';
+import { Lock, Mail, ShieldAlert } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const { login, loginWithGoogle, completeGoogleRegistration, logout } = useAuth();
@@ -23,9 +25,18 @@ export const LoginPage: React.FC = () => {
   const [termsAccepted, setTermsAccepted] = useState<boolean>(false);
   const [highlightConsent, setHighlightConsent] = useState<boolean>(false);
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState<boolean>(false);
+  const [verificationNotice, setVerificationNotice] = useState<string | null>(null);
+
+  const emailCheck = email.trim() ? validateTrustedEmail(email) : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setVerificationNotice(null);
+    const emailValidation = validateTrustedEmail(email);
+    if (!emailValidation.valid) {
+      setToastMessage(emailValidation.error || 'Please use a trusted email provider.');
+      return;
+    }
     if (!privacyAccepted || !termsAccepted) {
       setHighlightConsent(true);
       setToastMessage('Please accept the Privacy Policy and Terms of Service to continue.');
@@ -33,10 +44,13 @@ export const LoginPage: React.FC = () => {
     }
     setSubmitting(true);
     try {
-      await login(email, password);
+      await login(emailValidation.normalizedEmail, password);
       setToastMessage('Signed in successfully');
       setTimeout(() => navigate(from, { replace: true }), 500);
     } catch (err: any) {
+      if (err instanceof EmailVerificationRequiredError) {
+        setVerificationNotice(err.message);
+      }
       setToastMessage(err.message || 'Login failed. Please check credentials.');
     } finally {
       setSubmitting(false);
@@ -88,6 +102,13 @@ export const LoginPage: React.FC = () => {
           </p>
         </div>
 
+        {verificationNotice && (
+          <div className="mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-900">
+            <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <p className="leading-relaxed">{verificationNotice}</p>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">
@@ -99,11 +120,25 @@ export const LoginPage: React.FC = () => {
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                placeholder="name@domain.com"
+                placeholder="name@gmail.com"
                 required
-                className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition"
+                className={`w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border rounded-xl focus:outline-none focus:ring-2 transition ${
+                  emailCheck && !emailCheck.valid
+                    ? 'border-rose-300 focus:ring-rose-500/15 focus:border-rose-400'
+                    : 'border-slate-200/80 focus:ring-slate-900/10 focus:border-slate-400'
+                }`}
               />
             </div>
+            {emailCheck && !emailCheck.valid ? (
+              <p className="text-[11px] text-rose-600 mt-1 flex items-start gap-1">
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span>{emailCheck.error}</span>
+              </p>
+            ) : (
+              <p className="text-[11px] text-slate-400 mt-1">
+                Google, Microsoft, Zoho, or Apple mail only. Temporary emails are blocked.
+              </p>
+            )}
           </div>
 
           <div>

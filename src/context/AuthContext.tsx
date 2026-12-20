@@ -8,7 +8,11 @@ interface AuthContextType {
   isAdmin: boolean;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, displayName: string, password: string) => Promise<void>;
+  register: (
+    email: string,
+    displayName: string,
+    password: string
+  ) => Promise<{ verificationRequired: boolean }>;
   loginWithGoogle: () => Promise<{ user: User; profile: Profile; isNewRegistration: boolean }>;
   completeGoogleRegistration: (
     user: User,
@@ -65,9 +69,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const register = async (email: string, displayName: string, password: string) => {
     setLoading(true);
     try {
-      const { user: u, profile: p } = await authService.register(email, displayName, password);
-      setUser(u);
-      setProfile(p);
+      const { user: u, profile: p, verificationRequired } = await authService.register(
+        email,
+        displayName,
+        password
+      );
+      if (!verificationRequired) {
+        setUser(u);
+        setProfile(p);
+      } else {
+        setUser(null);
+        setProfile(null);
+      }
+      return { verificationRequired };
     } finally {
       setLoading(false);
     }
