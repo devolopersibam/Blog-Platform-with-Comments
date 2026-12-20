@@ -295,7 +295,7 @@ export const NotificationBell: React.FC = () => {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] bg-white/95 backdrop-blur-2xl rounded-2xl shadow-xl border border-slate-200/80 z-50 origin-top-right journal-modal-enter overflow-hidden">
+        <div className="fixed inset-x-4 top-[72px] sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200/90 z-50 origin-top sm:origin-top-right journal-modal-enter overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold text-slate-900">Notifications</h3>
