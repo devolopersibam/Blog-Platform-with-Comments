@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   Ban,
@@ -29,17 +29,24 @@ import { postService } from '../services/postService';
 import { commentService } from '../services/commentService';
 import { buildReporterMailtoUrl, reportService } from '../services/reportService';
 import { ticketService } from '../services/ticketService';
-import { BlogPost, Comment, PlatformSettings, Profile, Report, SiteNotification, SupportTicket, UnsubscribeRecord } from '../types';
+import { contactService } from '../services/contactService';
+import { BlogPost, Comment, ContactMessage, PlatformSettings, Profile, Report, SiteNotification, SupportTicket, UnsubscribeRecord } from '../types';
 import { Toast } from '../components/common/Toast';
 import { Reveal } from '../components/common/MotionPrimitives';
 import { AvatarImg } from '../components/common/AvatarImg';
 import { NotFoundPage } from './NotFoundPage';
 
-type AdminTab = 'approvals' | 'deleted' | 'users' | 'comments' | 'reports' | 'tickets' | 'notifications' | 'unsubscribes' | 'settings';
+type AdminTab = 'approvals' | 'deleted' | 'users' | 'comments' | 'reports' | 'tickets' | 'contacts' | 'notifications' | 'unsubscribes' | 'settings';
+
+const VALID_ADMIN_TABS: AdminTab[] = ['approvals', 'deleted', 'users', 'comments', 'reports', 'tickets', 'contacts', 'notifications', 'unsubscribes', 'settings'];
 
 export const AdminPanelPage: React.FC = () => {
   const { isAdmin, user } = useAuth();
-  const [activeTab, setActiveTab] = useState<AdminTab>('approvals');
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab') as AdminTab | null;
+  const [activeTab, setActiveTab] = useState<AdminTab>(
+    tabParam && VALID_ADMIN_TABS.includes(tabParam) ? tabParam : 'approvals'
+  );
   const [loading, setLoading] = useState<boolean>(true);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -49,6 +56,8 @@ export const AdminPanelPage: React.FC = () => {
   const [reports, setReports] = useState<Report[]>([]);
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [ticketReplies, setTicketReplies] = useState<Record<string, string>>({});
+  const [contactMessages, setContactMessages] = useState<ContactMessage[]>([]);
+  const [contactReplies, setContactReplies] = useState<Record<string, string>>({});
   const [unsubscribes, setUnsubscribes] = useState<UnsubscribeRecord[]>([]);
   const [notifications, setNotifications] = useState<SiteNotification[]>([]);
   const [notifTitle, setNotifTitle] = useState<string>('');
@@ -69,12 +78,13 @@ export const AdminPanelPage: React.FC = () => {
     setPermissionWarning(false);
     try {
       await adminService.purgeExpiredDeletedPosts().catch(() => 0);
-      const [postsRes, usersRes, commentsRes, reportsRes, ticketsRes, unsubRes, notifRes, settingsRes] = await Promise.allSettled([
+      const [postsRes, usersRes, commentsRes, reportsRes, ticketsRes, contactsRes, unsubRes, notifRes, settingsRes] = await Promise.allSettled([
         postService.getAllPostsForAdmin(),
         adminService.getAllUsers(),
         adminService.getAllCommentsForAdmin(),
         reportService.getAllReportsForAdmin(),
         ticketService.getAllTicketsForAdmin(),
+        contactService.getAllMessagesForAdmin(),
         adminService.getUnsubscribes(),
         adminService.getNotifications(),
         adminService.getPlatformSettings(),
@@ -89,6 +99,7 @@ export const AdminPanelPage: React.FC = () => {
         setPermissionWarning(true);
       }
       if (ticketsRes.status === 'fulfilled') setTickets(ticketsRes.value);
+      if (contactsRes.status === 'fulfilled') setContactMessages(contactsRes.value);
       if (unsubRes.status === 'fulfilled') setUnsubscribes(unsubRes.value);
       if (notifRes.status === 'fulfilled') setNotifications(notifRes.value);
       if (settingsRes.status === 'fulfilled') setSettings(settingsRes.value);
@@ -103,6 +114,12 @@ export const AdminPanelPage: React.FC = () => {
     void loadAdminData();
   }, [loadAdminData]);
 
+  useEffect(() => {
+    if (tabParam && VALID_ADMIN_TABS.includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
+
   if (!isAdmin) {
     return <NotFoundPage />;
   }
@@ -112,6 +129,7 @@ export const AdminPanelPage: React.FC = () => {
   const pendingPosts = activePosts.filter((p) => p.moderation_status === 'pending');
   const openReports = reports.filter((r) => r.status === 'open');
   const openTickets = tickets.filter((t) => t.status !== 'solved');
+  const unreadContacts = contactMessages.filter((c) => c.status === 'unread');
 
   const handleResolveReport = async (
     report: Report,
@@ -372,6 +390,17 @@ export const AdminPanelPage: React.FC = () => {
           >
             <Ticket className="w-3.5 h-3.5" />
             <span>Tickets ({openTickets.length} open)</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('contacts')}
+            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
+              activeTab === 'contacts'
+                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Mail className="w-3.5 h-3.5" />
+            <span>Contacts ({unreadContacts.length} new)</span>
           </button>
           <button
             onClick={() => setActiveTab('notifications')}
@@ -1320,6 +1349,134 @@ export const AdminPanelPage: React.FC = () => {
                                 } catch (err) {
                                   setToastMessage(
                                     err instanceof Error ? err.message : 'Failed to delete ticket'
+                                  );
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-full transition cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB: Contact Us Messages */}
+          {activeTab === 'contacts' && (
+            <div className="apple-card p-4 sm:p-6 space-y-4">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">
+                  Contact Messages ({contactMessages.length})
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Messages sent from the Contact Us page. Save a reply to store it in the database and notify signed-in senders.
+                </p>
+              </div>
+
+              {contactMessages.length === 0 ? (
+                <p className="text-xs text-slate-400 py-6 text-center">
+                  No contact messages received yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {contactMessages.map((msg) => {
+                    const replyValue =
+                      contactReplies[msg.id] !== undefined
+                        ? contactReplies[msg.id]
+                        : msg.admin_reply || '';
+                    return (
+                      <div key={msg.id} className="py-4 space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold text-slate-900">
+                              {msg.subject}
+                            </span>
+                            <span
+                              className={`px-2.5 py-0.5 text-[11px] font-medium rounded-full border ${
+                                msg.status === 'replied'
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                                  : 'bg-amber-50 text-amber-700 border-amber-200/80'
+                              }`}
+                            >
+                              {msg.status === 'replied' ? 'Replied' : 'New'}
+                            </span>
+                          </div>
+                          <span className="text-[11px] text-slate-400">
+                            {new Date(msg.created_at).toLocaleString()}
+                          </span>
+                        </div>
+
+                        <div className="space-y-1">
+                          <p className="text-xs text-slate-600 leading-relaxed">{msg.message}</p>
+                          <p className="text-[11px] text-slate-500">
+                            From: <span className="font-medium text-slate-700">{msg.name}</span> ({msg.email})
+                          </p>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <input
+                            type="text"
+                            value={replyValue}
+                            onChange={(e) =>
+                              setContactReplies((prev) => ({
+                                ...prev,
+                                [msg.id]: e.target.value,
+                              }))
+                            }
+                            placeholder="Write reply to store in database..."
+                            className="flex-1 px-3.5 py-2 text-xs bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                          />
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await contactService.replyToMessage(msg, replyValue);
+                                  setContactMessages((prev) =>
+                                    prev.map((c) =>
+                                      c.id === msg.id
+                                        ? { ...c, status: 'replied', admin_reply: replyValue }
+                                        : c
+                                    )
+                                  );
+                                  setToastMessage('Contact reply saved');
+                                } catch (err) {
+                                  setToastMessage(
+                                    err instanceof Error ? err.message : 'Failed to save reply'
+                                  );
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-full transition cursor-pointer"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Save Reply</span>
+                            </button>
+                            <a
+                              href={`mailto:${encodeURIComponent(msg.email)}?subject=${encodeURIComponent(
+                                `Re: ${msg.subject}`
+                              )}&body=${encodeURIComponent(replyValue || '')}`}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full transition"
+                            >
+                              <Mail className="w-3.5 h-3.5" />
+                              <span>Reply Mail</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await contactService.deleteMessage(msg.id);
+                                  setContactMessages((prev) =>
+                                    prev.filter((c) => c.id !== msg.id)
+                                  );
+                                  setToastMessage('Contact message deleted');
+                                } catch (err) {
+                                  setToastMessage(
+                                    err instanceof Error ? err.message : 'Failed to delete message'
                                   );
                                 }
                               }}

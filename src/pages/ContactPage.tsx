@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -14,19 +14,33 @@ import {
 } from 'lucide-react';
 import { Reveal } from '../components/common/MotionPrimitives';
 import { Toast } from '../components/common/Toast';
+import { useAuth } from '../context/AuthContext';
+import { contactService } from '../services/contactService';
 
-const CONTACT_EMAIL = 'sibam.bijali.business@gmail.com';
+const CONTACT_EMAIL = 'support@bjournal.us.ci';
 const LINKEDIN_URL = 'https://www.linkedin.com/in/sibambijali/';
 const GITHUB_URL = 'https://github.com/devolopersibam';
 const RAZORPAY_SUPPORT_URL = 'https://razorpay.me/@editingstudio';
 
 export const ContactPage: React.FC = () => {
+  const { user, profile } = useAuth();
   const [name, setName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
   const [subject, setSubject] = useState('General Inquiry');
   const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sentSuccess, setSentSuccess] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (profile?.display_name && !name) {
+      setName(profile.display_name);
+    }
+    if (user?.email && !senderEmail) {
+      setSenderEmail(user.email);
+    }
+  }, [profile?.display_name, user?.email, name, senderEmail]);
 
   const handleCopyEmail = async () => {
     try {
@@ -39,14 +53,25 @@ export const ContactPage: React.FC = () => {
     }
   };
 
-  const handleSendMail = (e: React.FormEvent) => {
+  const handleSendMail = async (e: React.FormEvent) => {
     e.preventDefault();
-    const mailSubject = encodeURIComponent(`[Journal] ${subject}${name ? ` — ${name}` : ''}`);
-    const mailBody = encodeURIComponent(
-      `Name: ${name || 'Reader'}\nReply-To: ${senderEmail || 'Not provided'}\n\n${message}`
-    );
-    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${mailSubject}&body=${mailBody}`;
-    setToastMessage('Opening your email client to send the message');
+    setSending(true);
+    try {
+      await contactService.submitMessage({
+        name,
+        email: senderEmail,
+        user_id: user?.id,
+        subject,
+        message,
+      });
+      setSentSuccess(true);
+      setMessage('');
+      setToastMessage('Message sent! Our team has been notified.');
+    } catch (err) {
+      setToastMessage(err instanceof Error ? err.message : 'Failed to send message');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -199,9 +224,15 @@ export const ContactPage: React.FC = () => {
               <div>
                 <h2 className="text-base font-semibold text-slate-900">Send a Message</h2>
                 <p className="text-xs text-slate-500 mt-1">
-                  Fill out the details below to compose a direct email to {CONTACT_EMAIL}.
+                  Send your message directly to our team ({CONTACT_EMAIL}) — it will appear in our inbox right away.
                 </p>
               </div>
+
+              {sentSuccess && (
+                <div className="rounded-xl bg-emerald-50/80 border border-emerald-200/80 px-4 py-3 text-xs text-emerald-900">
+                  Your message has been delivered to our team. Thank you for reaching out!
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -266,10 +297,11 @@ export const ContactPage: React.FC = () => {
               <div className="flex justify-end pt-2">
                 <button
                   type="submit"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-[background-color,transform] duration-150 shadow-sm active:scale-[0.98]"
+                  disabled={sending}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-[background-color,transform] duration-150 shadow-sm active:scale-[0.98] disabled:opacity-50 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Send Message</span>
+                  <span>{sending ? 'Sending...' : 'Send Message'}</span>
                 </button>
               </div>
             </form>

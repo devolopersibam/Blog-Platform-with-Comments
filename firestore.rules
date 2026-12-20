@@ -180,6 +180,36 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // Contact Us messages: anyone can submit; admin can read/reply/delete
+    match /contact_messages/{msgId} {
+      allow create: if request.resource.data.status == 'unread'
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 3
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() > 0
+        && request.resource.data.subject.size() <= 200
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 3000;
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.user_id == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    // Admin alerts (e.g., new contact message): anyone can trigger bounded alert; admin only reads/manages
+    match /admin_notifications/{notifId} {
+      allow create: if request.resource.data.keys().hasOnly(['title', 'message', 'link', 'created_at'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 160
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 500;
+      allow read, update, delete: if isAdmin();
+    }
+
     // Help & Support Tickets: anyone can create; owner or admin can read; admin can solve/update/delete
     match /support_tickets/{ticketId} {
       allow create: if request.resource.data.status == 'open'

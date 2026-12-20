@@ -181,3 +181,19 @@ export interface SupportTicket {
   created_at: string;
   updated_at?: string;
 }
+
+export type ContactMessageStatus = 'unread' | 'replied';
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  user_id?: string;
+  subject: string;
+  message: string;
+  status: ContactMessageStatus;
+  admin_reply?: string;
+  replied_at?: string;
+  created_at: string;
+  updated_at?: string;
+}

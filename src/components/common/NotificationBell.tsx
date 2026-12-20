@@ -1,9 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, ExternalLink } from 'lucide-react';
+import { Bell, CheckCheck, ExternalLink, Smartphone } from 'lucide-react';
 import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../../lib/firebase';
 import { useAuth } from '../../context/AuthContext';
+import {
+  getAlreadyNotifiedIds,
+  getPhoneNotificationsEnabled,
+  isPhoneNotificationSupported,
+  markIdsAsPhoneNotified,
+  showPwaPhoneNotification,
+  togglePhoneNotifications,
+} from '../../lib/pwaNotifications';
 import { SiteNotification } from '../../types';
 
 const READ_STORAGE_KEY = 'journal_read_notification_ids';
@@ -60,12 +68,18 @@ function formatRelativeTime(iso: string): string {
 
 export const NotificationBell: React.FC = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [open, setOpen] = useState(false);
   const [broadcasts, setBroadcasts] = useState<SiteNotification[]>([]);
   const [userNotifs, setUserNotifs] = useState<SiteNotification[]>([]);
+  const [adminNotifs, setAdminNotifs] = useState<SiteNotification[]>([]);
   const [readIds, setReadIds] = useState<string[]>(loadReadIds);
+  const [phoneEnabled, setPhoneEnabled] = useState<boolean>(getPhoneNotificationsEnabled);
+  const [phoneNotice, setPhoneNotice] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const hasSeededNotifiedRef = useRef<boolean>(false);
+
+  const phoneSupported = isPhoneNotificationSupported();
 
   useEffect(() => {
     if (!db || !isFirebaseConfigured()) return;
@@ -91,10 +105,7 @@ export const NotificationBell: React.FC = () => {
       return;
     }
 
-    const q = query(
-      collection(db, 'user_notifications'),
-      where('user_id', '==', user.id)
-    );
+    const q = query(collection(db, 'user_notifications'), where('user_id', '==', user.id));
     const unsubscribe = onSnapshot(
       q,
       (snap) => {
@@ -116,11 +127,76 @@ export const NotificationBell: React.FC = () => {
     return () => unsubscribe();
   }, [user?.id]);
 
+  useEffect(() => {
+    if (!db || !isFirebaseConfigured() || !isAdmin) {
+      setAdminNotifs([]);
+      return;
+    }
+
+    const q = query(
+      collection(db, 'admin_notifications'),
+      orderBy('created_at', 'desc'),
+      limit(20)
+    );
+    const unsubscribe = onSnapshot(
+      q,
+      (snap) => {
+        const items = snap.docs.map(
+          (d) =>
+            ({
+              id: `admin_${d.id}`,
+              created_by: 'contact',
+              ...(d.data() as Omit<SiteNotification, 'id' | 'created_by'>),
+            }) as SiteNotification
+        );
+        setAdminNotifs(items);
+      },
+      (err) => {
+        console.warn('Unable to listen to admin notifications:', err);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [isAdmin]);
+
   const notifications = useMemo(() => {
-    return [...userNotifs, ...broadcasts].sort(
+    return [...adminNotifs, ...userNotifs, ...broadcasts].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
-  }, [userNotifs, broadcasts]);
+  }, [adminNotifs, userNotifs, broadcasts]);
+
+  // Send native phone/PWA notifications for newly arrived items when enabled
+  useEffect(() => {
+    if (notifications.length === 0) return;
+
+    const alreadyNotified = getAlreadyNotifiedIds();
+    if (!hasSeededNotifiedRef.current) {
+      hasSeededNotifiedRef.current = true;
+      if (alreadyNotified.length === 0) {
+        markIdsAsPhoneNotified(notifications.map((n) => n.id));
+        return;
+      }
+    }
+
+    const freshItems = notifications.filter(
+      (n) => !alreadyNotified.includes(n.id) && !readIds.includes(n.id)
+    );
+    if (freshItems.length === 0) return;
+
+    markIdsAsPhoneNotified(freshItems.map((n) => n.id));
+
+    if (!phoneEnabled) return;
+
+    for (const item of freshItems.slice(0, 3)) {
+      const safeLink = getSafeNotificationLink(item.link);
+      void showPwaPhoneNotification({
+        title: item.title,
+        body: item.message,
+        url: safeLink?.type === 'internal' ? safeLink.href : '/',
+        tag: item.id,
+      });
+    }
+  }, [notifications, phoneEnabled, readIds]);
 
   useEffect(() => {
     if (!open) return;
@@ -157,6 +233,29 @@ export const NotificationBell: React.FC = () => {
     const allIds = notifications.map((n) => n.id);
     setReadIds(allIds);
     saveReadIds(allIds);
+  };
+
+  const handleTogglePhone = async () => {
+    const nextTarget = !phoneEnabled;
+    const result = await togglePhoneNotifications(nextTarget);
+    setPhoneEnabled(result.enabled);
+
+    if (nextTarget && result.enabled) {
+      setPhoneNotice('Phone alerts enabled');
+      markIdsAsPhoneNotified(notifications.map((n) => n.id));
+      void showPwaPhoneNotification({
+        title: 'Journal Notifications Enabled',
+        body: 'You will now receive updates in your notification panel.',
+        url: '/help#my-tickets',
+        tag: 'journal-phone-optin',
+      });
+    } else if (nextTarget && result.permission === 'denied') {
+      setPhoneNotice('Blocked in browser settings');
+    } else if (!nextTarget) {
+      setPhoneNotice('Phone alerts turned off');
+    }
+
+    window.setTimeout(() => setPhoneNotice(null), 3000);
   };
 
   const handleNotificationClick = (item: SiteNotification) => {
@@ -199,19 +298,51 @@ export const NotificationBell: React.FC = () => {
             <div>
               <h3 className="text-sm font-semibold text-slate-900">Notifications</h3>
               <p className="text-[11px] text-slate-500">
-                {unreadCount > 0 ? `${unreadCount} unread updates` : 'All caught up'}
+                {phoneNotice
+                  ? phoneNotice
+                  : unreadCount > 0
+                    ? `${unreadCount} unread updates`
+                    : 'All caught up'}
               </p>
             </div>
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={markAllRead}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
-              >
-                <CheckCheck className="w-3.5 h-3.5" />
-                <span>Mark all read</span>
-              </button>
-            )}
+
+            <div className="flex items-center gap-2 shrink-0">
+              {phoneSupported && (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={phoneEnabled}
+                  aria-label="Toggle phone push notifications"
+                  onClick={() => void handleTogglePhone()}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200/80 transition-colors cursor-pointer"
+                >
+                  <Smartphone className="w-3 h-3 text-slate-600" />
+                  <span className="text-[11px] font-medium text-slate-700">Phone</span>
+                  <span
+                    className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+                      phoneEnabled ? 'bg-slate-900' : 'bg-slate-300'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-2xs transition-transform ${
+                        phoneEnabled ? 'translate-x-3.5' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </span>
+                </button>
+              )}
+
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={markAllRead}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-slate-900 px-2 py-1 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
+                >
+                  <CheckCheck className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Mark all read</span>
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
@@ -251,7 +382,13 @@ export const NotificationBell: React.FC = () => {
                     </p>
                     {safeLink && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-900 mt-1.5">
-                        <span>{safeLink.href.startsWith('/help') ? 'View reply' : 'Open link'}</span>
+                        <span>
+                          {safeLink.href.startsWith('/help')
+                            ? 'View reply'
+                            : safeLink.href.startsWith('/editorial-console')
+                              ? 'Open in Admin Panel'
+                              : 'Open link'}
+                        </span>
                         <ExternalLink className="w-3 h-3" />
                       </span>
                     )}
