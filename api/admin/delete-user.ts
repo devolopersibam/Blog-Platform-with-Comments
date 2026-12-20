@@ -1,5 +1,15 @@
 import crypto from 'node:crypto';
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+
+interface ApiRequest {
+  method?: string;
+  headers: Record<string, string | string[] | undefined>;
+  body?: { uid?: unknown };
+}
+
+interface ApiResponse {
+  setHeader: (name: string, value: string) => void;
+  status: (code: number) => { json: (body: unknown) => unknown };
+}
 
 interface ServiceAccount {
   project_id: string;
@@ -70,7 +80,7 @@ const getGoogleAccessToken = async (sa: ServiceAccount): Promise<string> => {
   return tokenJson.access_token;
 };
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed' });
@@ -85,7 +95,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
-  const authHeader = req.headers.authorization || '';
+  const rawAuth = req.headers.authorization;
+  const authHeader = typeof rawAuth === 'string' ? rawAuth : '';
   const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   if (!idToken) {
     return res.status(401).json({ authDeleted: false, error: 'Missing Authorization bearer token' });

@@ -24,7 +24,7 @@
       "destination": "/api/post-preview?slug=:slug"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ]

@@ -137,6 +137,8 @@ export const adminService = {
         if (res.ok) {
           authDeleted = Boolean(data.authDeleted);
           authError = data.error;
+        } else if (res.status === 404) {
+          authError = 'API route /api/admin/delete-user not found (deploy to Vercel or run vercel dev)';
         } else {
           authError = data.error || `HTTP ${res.status}`;
         }
