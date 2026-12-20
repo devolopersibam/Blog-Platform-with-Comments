@@ -311,7 +311,7 @@ export const AdminPanelPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 sm:py-10 space-y-6 sm:space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 sm:py-10 space-y-6 sm:space-y-8">
       {toastMessage && (
         <Toast message={toastMessage} type="info" onClose={() => setToastMessage(null)} />
       )}
@@ -1858,11 +1858,11 @@ export const AdminPanelPage: React.FC = () => {
         createPortal(
           <nav
             aria-label="Admin section navigation"
-            className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-2xl border-t border-slate-200/80 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] pb-[env(safe-area-inset-bottom)]"
+            className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-2xl border-t border-slate-200/80 shadow-[0_-4px_16px_rgba(15,23,42,0.05)] pb-[env(safe-area-inset-bottom)]"
           >
             <div
               ref={mobileNavRef}
-              className="flex items-center gap-1.5 px-3 py-2 overflow-x-auto scrollbar-none scroll-smooth touch-pan-x"
+              className="flex items-center gap-2 px-3 py-3 overflow-x-auto scrollbar-none scroll-smooth touch-pan-x"
             >
               {adminTabs.map((tab) => {
                 const isSelected = activeTab === tab.id;
@@ -1872,10 +1872,10 @@ export const AdminPanelPage: React.FC = () => {
                     type="button"
                     data-admin-tab={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`px-3 py-2 rounded-xl text-xs font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.97] flex items-center gap-1.5 shrink-0 tabular-nums cursor-pointer ${
+                    className={`h-11 px-4 rounded-xl text-xs font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.97] flex items-center gap-2 shrink-0 tabular-nums cursor-pointer ${
                       isSelected
-                        ? 'bg-slate-900 text-white font-semibold shadow-xs'
-                        : 'bg-slate-100/80 text-slate-600 hover:text-slate-900'
+                        ? 'bg-slate-900 text-white font-semibold'
+                        : 'bg-slate-100 text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     {tab.icon}
