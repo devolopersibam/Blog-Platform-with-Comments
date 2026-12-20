@@ -126,26 +126,26 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div
         className="fixed inset-0 bg-black/35 backdrop-blur-sm journal-backdrop-enter"
         onClick={onClose}
       />
 
-      <div className="relative w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white/95 backdrop-blur-2xl rounded-2xl p-6 shadow-2xl border border-slate-200/80 journal-modal-enter">
-        <div className="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-slate-900 text-white flex items-center justify-center">
+      <div className="relative w-full max-w-2xl max-h-[92vh] sm:max-h-[88vh] overflow-y-auto bg-white/95 backdrop-blur-2xl rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 shadow-2xl border border-slate-200/80 journal-modal-enter pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="flex items-center justify-between pb-4 mb-5 border-b border-slate-100 gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
               <ImageIcon className="w-4 h-4" />
             </div>
-            <div>
-              <h3 className="text-base font-semibold text-slate-900">
+            <div className="min-w-0">
+              <h3 className="text-base font-semibold text-slate-900 truncate">
                 {isAvatar ? 'Choose Profile Picture' : 'Choose Cover Image'}
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 truncate">
                 {isAvatar
                   ? 'Search Unsplash, pick an avatar, or paste a URL'
-                  : 'Search Unsplash, pick a cover, upload, or paste a URL'}
+                  : 'Search Unsplash, pick a cover, or paste a URL'}
               </p>
             </div>
           </div>
@@ -153,7 +153,8 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition"
+            aria-label="Close modal"
+            className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -161,43 +162,45 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
 
         {/* Unsplash Search */}
         <div className="mb-6">
-          <form onSubmit={handleSearchSubmit} className="flex gap-2">
+          <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search Unsplash photos..."
-                className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                placeholder="Search Unsplash"
+                className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
               />
             </div>
-            <button
-              type="submit"
-              disabled={searching}
-              className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-xl transition disabled:opacity-50 shrink-0"
-            >
-              {searching ? 'Searching...' : 'Search'}
-            </button>
-            {hasSearched && (
+            <div className="flex items-center gap-2 shrink-0">
               <button
-                type="button"
-                onClick={handleClearSearch}
-                className="px-3 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition shrink-0"
+                type="submit"
+                disabled={searching}
+                className="flex-1 sm:flex-none px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
               >
-                Clear
+                {searching ? 'Searching...' : 'Search'}
               </button>
-            )}
+              {hasSearched && (
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  className="px-3.5 py-2.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
           </form>
 
-          <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
-            <span className="text-[11px] text-slate-400 font-medium mr-1">Unsplash tags:</span>
+          <div className="flex flex-wrap items-center gap-1.5 mt-3">
+            <span className="text-[11px] text-slate-400 font-medium mr-1">Tags:</span>
             {quickTags.map((tag) => (
               <button
                 key={tag}
                 type="button"
                 onClick={() => void runUnsplashSearch(tag)}
-                className="px-2.5 py-1 text-[11px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-full transition capitalize"
+                className="px-2.5 py-1 text-[11px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-full transition-colors capitalize cursor-pointer"
               >
                 {tag}
               </button>
@@ -259,7 +262,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                       <img
                         src={img.thumbnail}
                         alt={img.title}
-                        className="w-full h-24 object-cover bg-slate-100 group-hover:scale-105 transition duration-300"
+                        className="w-full h-24 object-cover bg-slate-100"
                       />
                       <div className="px-2.5 py-1.5 bg-white">
                         <div className="text-[11px] font-medium text-slate-700 truncate">
@@ -313,7 +316,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
               {lastGooglePhoto && (
                 <button
                   type="button"
@@ -321,7 +324,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                     onSelect(lastGooglePhoto);
                     onClose();
                   }}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-full transition"
+                  className="flex-1 sm:flex-none px-3.5 py-2 sm:py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-full transition-colors text-center cursor-pointer"
                 >
                   Use Last Photo
                 </button>
@@ -330,7 +333,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                 type="button"
                 disabled={fetchingGoogle}
                 onClick={() => void handleFetchGooglePhoto()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition disabled:opacity-50"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-colors disabled:opacity-50 cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${fetchingGoogle ? 'animate-spin' : ''}`} />
                 <span>{fetchingGoogle ? 'Fetching...' : 'Fetch Google Photo'}</span>
@@ -346,7 +349,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
           </p>
 
           {isAvatar ? (
-            <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-3">
               {OPEN_SOURCE_AVATAR_SEEDS.map((seed) => {
                 const url = getAvatarUrl(seed);
                 const selected = currentUrl === url;
@@ -358,7 +361,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                       onSelect(url);
                       onClose();
                     }}
-                    className={`relative p-2 rounded-2xl border transition flex flex-col items-center gap-1.5 ${
+                    className={`relative p-2.5 rounded-2xl border transition-colors flex flex-col items-center gap-1.5 cursor-pointer ${
                       selected
                         ? 'border-slate-900 bg-slate-100 ring-2 ring-slate-900/15'
                         : 'border-slate-200/80 hover:border-slate-400 bg-white'
@@ -402,7 +405,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                     <img
                       src={item.url}
                       alt={item.label}
-                      className="w-full h-24 object-cover group-hover:scale-105 transition duration-300"
+                      className="w-full h-24 object-cover"
                     />
                     <div className="px-2.5 py-1.5 bg-white text-[11px] font-medium text-slate-700 flex items-center justify-between">
                       <span className="truncate">{item.label}</span>
@@ -417,7 +420,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
 
         {/* Paste Custom URL */}
         <form onSubmit={handleApplyUrl} className="pt-4 border-t border-slate-100 space-y-2">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 sm:gap-2">
             <label className="block text-xs font-medium text-slate-600">
               Or Paste Trusted Drive Image URL
             </label>
@@ -425,7 +428,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
               Google, Microsoft, Apple, Jio, Zoho
             </span>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="url"
               value={customUrl}
@@ -434,11 +437,11 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                 if (error) setError(null);
               }}
               placeholder="https://drive.google.com/... or OneDrive / iCloud / Jio / Zoho"
-              className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+              className="flex-1 px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
             />
             <button
               type="submit"
-              className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition shrink-0"
+              className="w-full sm:w-auto px-4 py-2.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors shrink-0 cursor-pointer"
             >
               Apply URL
             </button>
