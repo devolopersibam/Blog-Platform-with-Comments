@@ -1,12 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { usePwaInstall } from '../../context/PwaInstallContext';
 
 export const Footer: React.FC = () => {
+  const { isStandalone, isInstalled } = usePwaInstall();
+  const isPwaMode = isStandalone || isInstalled;
 
   return (
     <footer className="w-full border-t border-slate-200/60 bg-white/50 backdrop-blur-md mt-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+      <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${isPwaMode ? 'py-6' : 'py-12'}`}>
+        {!isPwaMode && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
           {/* Brand Col */}
           <div className="space-y-3 md:col-span-2">
             <div className="flex items-center gap-2">
@@ -67,9 +71,14 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
         </div>
+        )}
 
         {/* Bottom Bar */}
-        <div className="pt-6 border-t border-slate-200/40 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-4">
+        <div
+          className={`flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-4 ${
+            isPwaMode ? '' : 'pt-6 border-t border-slate-200/40'
+          }`}
+        >
           <p>© {new Date().getFullYear()} Journal Publishing Inc.</p>
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
             <Link to="/privacy-policy" className="hover:text-slate-700 transition">
