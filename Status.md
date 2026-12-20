@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Fast Google Auth First + Collapsible Email Auth Form (`LoginPage.tsx`, `RegisterPage.tsx`)**:
+  - Prioritized **Continue with Google** (with `Fast` badge) as the primary auth action on both Sign In and Register pages, followed by `PolicyConsentBox`, an `or` divider, and a **Sign in with Email** / **Register with Email** button that reveals the email/password form on click.
 - **Google OAuth COOP Header & Redirect Fallback (`bjournal.us.ci`)**:
   - Added `Cross-Origin-Opener-Policy: same-origin-allow-popups` in `vercel.json` so Google Sign-In popups do not get blocked on `window.closed` checks.
   - Added `signInWithRedirect` / `getRedirectResult` fallback and clearer `auth/unauthorized-domain` / `auth/network-request-failed` error messages in `authService.ts`.
