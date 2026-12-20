@@ -8,6 +8,7 @@ export const ResetPasswordPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const mode = searchParams.get('mode') || 'resetPassword';
   const oobCode = searchParams.get('oobCode') || '';
+  const verifiedParam = searchParams.get('verified') === '1';
 
   const [verifying, setVerifying] = useState<boolean>(true);
   const [email, setEmail] = useState<string>('');
@@ -24,6 +25,14 @@ export const ResetPasswordPage: React.FC = () => {
     let active = true;
     const verify = async () => {
       if (!oobCode) {
+        if (verifiedParam || mode === 'verifyEmail') {
+          if (active) {
+            setVerifiedEmailMode(true);
+            setSuccess(true);
+            setVerifying(false);
+          }
+          return;
+        }
         if (active) {
           setCodeError('Missing or invalid reset code. Please request a new password reset email.');
           setVerifying(false);
@@ -63,7 +72,7 @@ export const ResetPasswordPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [mode, oobCode]);
+  }, [mode, oobCode, verifiedParam]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Fixed Email Verification Redirect (`authService.ts`, `LoginPage.tsx`, `ResetPasswordPage.tsx`)**:
+  - Updated `sendEmailVerification` `continueUrl` in `authService.ts` from `/reset-password` to `/login?verified=1` because Firebase's hosted `/__/auth/action` page already verifies the email and redirects without an `oobCode`.
+  - Added a verified confirmation banner on `LoginPage.tsx` when `?verified=1` is present, and updated `ResetPasswordPage.tsx` to also handle `?verified=1` / `mode=verifyEmail` without `oobCode` gracefully instead of showing an invalid-code error.
 - **Complete User Deletion & Firebase Auth Purge (`deleted_users`, `/api/admin/delete-user`)**:
   - Fixed a logic bug where deleting a user in `AdminPanelPage` only removed Firestore docs while leaving Firebase Authentication intact, allowing `fetchFirestoreProfile()` to recreate the deleted profile on next login.
   - Added `deleted_users/{userId}` tombstone collection in `firestore.rules` (blocking `profiles/{userId}` recreation) and `adminService.deleteUserAndData()`.

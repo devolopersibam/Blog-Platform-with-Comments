@@ -188,7 +188,7 @@ export const authService = {
       if (checkActionCooldown('verify_email', cleanEmail)) {
         try {
           await sendEmailVerification(cred.user, {
-            url: `${window.location.origin}/reset-password`,
+            url: `${window.location.origin}/login?verified=1`,
           });
           recordActionCooldown('verify_email', cleanEmail);
           resent = true;
@@ -251,7 +251,7 @@ export const authService = {
 
     await setDoc(doc(db!, 'profiles', user.id), profile);
     await sendEmailVerification(cred.user, {
-      url: `${window.location.origin}/reset-password`,
+      url: `${window.location.origin}/login?verified=1`,
     });
     recordActionCooldown('verify_email', cleanEmail);
     await signOut(auth!);

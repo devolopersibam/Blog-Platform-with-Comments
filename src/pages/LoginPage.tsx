@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Toast } from '../components/common/Toast';
 import { GoogleRegisterModal } from '../components/common/GoogleRegisterModal';
@@ -8,12 +8,14 @@ import { PolicyConsentBox } from '../components/common/PolicyConsentBox';
 import { Profile, User } from '../types';
 import { EmailVerificationRequiredError } from '../services/authService';
 import { validateTrustedEmail } from '../lib/emailSecurity';
-import { Lock, Mail, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, Lock, Mail, ShieldAlert } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const { login, loginWithGoogle, completeGoogleRegistration, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const emailVerifiedRedirect = searchParams.get('verified') === '1';
   const from = (location.state as any)?.from?.pathname || '/dashboard';
 
   const [email, setEmail] = useState<string>('');
@@ -102,6 +104,15 @@ export const LoginPage: React.FC = () => {
             Sign in to write essays, comment, and manage your dashboard
           </p>
         </div>
+
+        {emailVerifiedRedirect && (
+          <div className="mb-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5 text-xs text-emerald-900">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              Your email has been verified! You can now sign in to your account.
+            </p>
+          </div>
+        )}
 
         {verificationNotice && (
           <div className="mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-900">
