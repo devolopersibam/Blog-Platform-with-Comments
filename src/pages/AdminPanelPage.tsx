@@ -1172,11 +1172,18 @@ export const AdminPanelPage: React.FC = () => {
                   onClick={async () => {
                     setDeletingUser(true);
                     try {
-                      await adminService.deleteUserAndData(deleteUserTarget.id, deleteAllBlogsData);
-                      setToastMessage(
+                      const res = await adminService.deleteUserAndData(
+                        deleteUserTarget.id,
                         deleteAllBlogsData
-                          ? `Deleted ${deleteUserTarget.display_name} and all blogs & data`
-                          : `Deleted ${deleteUserTarget.display_name} profile`
+                      );
+                      setToastMessage(
+                        res.authDeleted
+                          ? deleteAllBlogsData
+                            ? `Deleted ${deleteUserTarget.display_name}, all blogs & data, and Firebase Auth`
+                            : `Deleted ${deleteUserTarget.display_name} profile and Firebase Auth`
+                          : deleteAllBlogsData
+                            ? `Deleted ${deleteUserTarget.display_name} and all blogs & data from Firestore`
+                            : `Deleted ${deleteUserTarget.display_name} profile from Firestore`
                       );
                       setDeleteUserTarget(null);
                       void loadAdminData();

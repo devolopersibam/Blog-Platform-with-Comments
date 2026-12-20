@@ -11,7 +11,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { db, isFirebaseConfigured } from '../lib/firebase';
+import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 import { Comment, PlatformSettings, Profile, UnsubscribeRecord } from '../types';
 
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
@@ -72,37 +72,73 @@ export const adminService = {
     });
   },
 
-  async deleteUserAndData(userId: string, includeBlogsData = true): Promise<void> {
+  async deleteUserAndData(
+    userId: string,
+    includeBlogsData = true
+  ): Promise<{ authDeleted: boolean }> {
     ensureDbReady();
+    const tombstonePayload = {
+      deleted_at: new Date().toISOString(),
+      deleted_by: auth?.currentUser?.uid || 'admin',
+      purged_all_data: includeBlogsData,
+    };
+
     if (!includeBlogsData) {
-      await deleteDoc(doc(db!, 'profiles', userId));
-      return;
+      await Promise.all([
+        setDoc(doc(db!, 'deleted_users', userId), tombstonePayload),
+        deleteDoc(doc(db!, 'profiles', userId)),
+      ]);
+    } else {
+      const [postsSnap, commentsSnap, reportsSnap] = await Promise.all([
+        getDocs(query(collection(db!, 'posts'), where('author_id', '==', userId))),
+        getDocs(query(collection(db!, 'comments'), where('user_id', '==', userId))),
+        getDocs(query(collection(db!, 'reports'), where('reporter_id', '==', userId))),
+      ]);
+
+      const postCommentSnaps = await Promise.all(
+        postsSnap.docs.map((p) =>
+          getDocs(query(collection(db!, 'comments'), where('post_id', '==', p.id)))
+        )
+      );
+
+      const commentIdsToDelete = new Set<string>();
+      for (const c of commentsSnap.docs) commentIdsToDelete.add(c.id);
+      for (const snap of postCommentSnaps) {
+        for (const c of snap.docs) commentIdsToDelete.add(c.id);
+      }
+
+      await Promise.all([
+        setDoc(doc(db!, 'deleted_users', userId), tombstonePayload),
+        ...postsSnap.docs.map((d) => deleteDoc(doc(db!, 'posts', d.id))),
+        ...Array.from(commentIdsToDelete).map((cid) => deleteDoc(doc(db!, 'comments', cid))),
+        ...reportsSnap.docs.map((d) => deleteDoc(doc(db!, 'reports', d.id))),
+        deleteDoc(doc(db!, 'profiles', userId)),
+      ]);
     }
 
-    const [postsSnap, commentsSnap, reportsSnap] = await Promise.all([
-      getDocs(query(collection(db!, 'posts'), where('author_id', '==', userId))),
-      getDocs(query(collection(db!, 'comments'), where('user_id', '==', userId))),
-      getDocs(query(collection(db!, 'reports'), where('reporter_id', '==', userId))),
-    ]);
-
-    const postCommentSnaps = await Promise.all(
-      postsSnap.docs.map((p) =>
-        getDocs(query(collection(db!, 'comments'), where('post_id', '==', p.id)))
-      )
-    );
-
-    const commentIdsToDelete = new Set<string>();
-    for (const c of commentsSnap.docs) commentIdsToDelete.add(c.id);
-    for (const snap of postCommentSnaps) {
-      for (const c of snap.docs) commentIdsToDelete.add(c.id);
+    // Attempt server-side Firebase Auth deletion if /api/admin/delete-user is configured
+    let authDeleted = false;
+    try {
+      const idToken = await auth?.currentUser?.getIdToken();
+      if (idToken) {
+        const res = await fetch('/api/admin/delete-user', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({ uid: userId }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { authDeleted?: boolean };
+          authDeleted = Boolean(data.authDeleted);
+        }
+      }
+    } catch {
+      // Fallback: deleted_users tombstone still prevents profile recreation and purges Auth on next sign-in
     }
 
-    await Promise.all([
-      ...postsSnap.docs.map((d) => deleteDoc(doc(db!, 'posts', d.id))),
-      ...Array.from(commentIdsToDelete).map((cid) => deleteDoc(doc(db!, 'comments', cid))),
-      ...reportsSnap.docs.map((d) => deleteDoc(doc(db!, 'reports', d.id))),
-      deleteDoc(doc(db!, 'profiles', userId)),
-    ]);
+    return { authDeleted };
   },
 
   async getAllCommentsForAdmin(): Promise<(Comment & { post_title?: string })[]> {

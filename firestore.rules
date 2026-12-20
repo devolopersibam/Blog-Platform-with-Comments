@@ -45,6 +45,7 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.auth.uid == userId
         && isTrustedEmailToken()
+        && !exists(/databases/$(database)/documents/deleted_users/$(userId))
         && (
           !('linkedin_url' in request.resource.data)
           || request.resource.data.linkedin_url == ''
@@ -158,6 +159,12 @@ service cloud.firestore {
         && (!('reason' in request.resource.data) || (request.resource.data.reason is string && request.resource.data.reason.size() <= 200))
         && (!('source' in request.resource.data) || (request.resource.data.source is string && request.resource.data.source.size() <= 50));
       allow read, delete: if isAdmin();
+    }
+
+    // Deleted users tombstone: prevents deleted Firebase Auth users from recreating profiles
+    match /deleted_users/{userId} {
+      allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
+      allow write: if isAdmin();
     }
   }
 }

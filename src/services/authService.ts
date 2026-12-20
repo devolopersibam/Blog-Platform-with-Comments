@@ -18,6 +18,7 @@ import {
   confirmPasswordReset,
   applyActionCode,
   sendEmailVerification,
+  deleteUser,
   User as FirebaseUser,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -69,8 +70,25 @@ const buildFallbackProfile = (user: User, displayName?: string): Profile => ({
   created_at: new Date().toISOString(),
 });
 
+const assertNotDeletedUser = async (fbUser: FirebaseUser): Promise<void> => {
+  if (!db || !auth) return;
+  const deletedSnap = await getDoc(doc(db, 'deleted_users', fbUser.uid));
+  if (deletedSnap.exists()) {
+    try {
+      await deleteUser(fbUser);
+    } catch {
+      await signOut(auth);
+    }
+    throw new Error('This account was deleted by an administrator.');
+  }
+};
+
 const fetchFirestoreProfile = async (user: User): Promise<Profile> => {
   if (!db) return buildFallbackProfile(user);
+  const deletedSnap = await getDoc(doc(db, 'deleted_users', user.id));
+  if (deletedSnap.exists()) {
+    throw new Error('This account was deleted by an administrator.');
+  }
   const profileRef = doc(db, 'profiles', user.id);
   const snap = await getDoc(profileRef);
 
@@ -134,6 +152,7 @@ export const authService = {
 
       const fbUser = auth.currentUser;
       if (!fbUser) return { user: null, profile: null };
+      await assertNotDeletedUser(fbUser);
       if (!fbUser.emailVerified) {
         await signOut(auth);
         return { user: null, profile: null };
@@ -161,6 +180,8 @@ export const authService = {
       recordAuthFailure('login', cleanEmail);
       throw err;
     }
+
+    await assertNotDeletedUser(cred.user);
 
     if (!cred.user.emailVerified) {
       let resent = false;
@@ -212,6 +233,7 @@ export const authService = {
       photoURL: avatarUrl,
     });
 
+    await assertNotDeletedUser(cred.user);
     const user = mapFirebaseUser(cred.user);
     const profile: Profile = {
       id: user.id,
@@ -268,6 +290,7 @@ export const authService = {
         throw err;
       }
     })();
+    await assertNotDeletedUser(cred.user);
     const user = mapFirebaseUser(cred.user);
     try {
       assertTrustedEmail(user.email);
