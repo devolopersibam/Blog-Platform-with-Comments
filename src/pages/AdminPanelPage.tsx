@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -71,6 +71,7 @@ export const AdminPanelPage: React.FC = () => {
   const [deleteUserTarget, setDeleteUserTarget] = useState<Profile | null>(null);
   const [deleteAllBlogsData, setDeleteAllBlogsData] = useState<boolean>(true);
   const [deletingUser, setDeletingUser] = useState<boolean>(false);
+  const mobileNavRef = useRef<HTMLDivElement | null>(null);
 
   const loadAdminData = useCallback(async () => {
     if (!isAdmin) return;
@@ -120,6 +121,13 @@ export const AdminPanelPage: React.FC = () => {
     }
   }, [tabParam]);
 
+  useEffect(() => {
+    const activeBtn = mobileNavRef.current?.querySelector<HTMLButtonElement>(
+      `[data-admin-tab="${activeTab}"]`
+    );
+    activeBtn?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [activeTab]);
+
   if (!isAdmin) {
     return <NotFoundPage />;
   }
@@ -130,6 +138,24 @@ export const AdminPanelPage: React.FC = () => {
   const openReports = reports.filter((r) => r.status === 'open');
   const openTickets = tickets.filter((t) => t.status !== 'solved');
   const unreadContacts = contactMessages.filter((c) => c.status === 'unread');
+
+  const adminTabs: Array<{
+    id: AdminTab;
+    label: string;
+    count?: number;
+    icon: React.ReactNode;
+  }> = [
+    { id: 'approvals', label: 'Articles', count: pendingPosts.length, icon: <FileText className="w-3.5 h-3.5" /> },
+    { id: 'deleted', label: 'Deleted', count: deletedPosts.length, icon: <Trash2 className="w-3.5 h-3.5" /> },
+    { id: 'users', label: 'Users', count: users.length, icon: <Users className="w-3.5 h-3.5" /> },
+    { id: 'comments', label: 'Comments', count: comments.length, icon: <MessageSquareOff className="w-3.5 h-3.5" /> },
+    { id: 'reports', label: 'Reports', count: openReports.length, icon: <Flag className="w-3.5 h-3.5" /> },
+    { id: 'tickets', label: 'Tickets', count: openTickets.length, icon: <Ticket className="w-3.5 h-3.5" /> },
+    { id: 'contacts', label: 'Contacts', count: unreadContacts.length, icon: <Mail className="w-3.5 h-3.5" /> },
+    { id: 'notifications', label: 'Notifications', count: notifications.length, icon: <Bell className="w-3.5 h-3.5" /> },
+    { id: 'unsubscribes', label: 'Unsubscribes', count: unsubscribes.length, icon: <MailX className="w-3.5 h-3.5" /> },
+    { id: 'settings', label: 'Settings', icon: <Settings className="w-3.5 h-3.5" /> },
+  ];
 
   const handleResolveReport = async (
     report: Report,
@@ -285,7 +311,7 @@ export const AdminPanelPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 sm:py-10 space-y-6 sm:space-y-8">
       {toastMessage && (
         <Toast message={toastMessage} type="info" onClose={() => setToastMessage(null)} />
       )}
@@ -323,127 +349,25 @@ export const AdminPanelPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1.5 rounded-2xl text-xs font-medium">
-          <button
-            onClick={() => setActiveTab('approvals')}
-            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
-              activeTab === 'approvals'
-                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-            }`}
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>Articles</span>
-            <span className="text-[11px] text-slate-400">({pendingPosts.length})</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('deleted')}
-            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
-              activeTab === 'deleted'
-                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-            }`}
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>Deleted</span>
-            <span className="text-[11px] text-slate-400">({deletedPosts.length})</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('users')}
-            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
-              activeTab === 'users'
-                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-            }`}
-          >
-            <Users className="w-3.5 h-3.5" />
-            <span>Users</span>
-            <span className="text-[11px] text-slate-400">({users.length})</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('comments')}
-            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
-              activeTab === 'comments'
-                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-            }`}
-          >
-            <MessageSquareOff className="w-3.5 h-3.5" />
-            <span>Comments</span>
-            <span className="text-[11px] text-slate-400">({comments.length})</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('reports')}
-            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
-              activeTab === 'reports'
-                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-            }`}
-          >
-            <Flag className="w-3.5 h-3.5" />
-            <span>Reports</span>
-            <span className="text-[11px] text-slate-400">({openReports.length})</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('tickets')}
-            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
-              activeTab === 'tickets'
-                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-            }`}
-          >
-            <Ticket className="w-3.5 h-3.5" />
-            <span>Tickets</span>
-            <span className="text-[11px] text-slate-400">({openTickets.length})</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('contacts')}
-            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
-              activeTab === 'contacts'
-                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-            }`}
-          >
-            <Mail className="w-3.5 h-3.5" />
-            <span>Contacts</span>
-            <span className="text-[11px] text-slate-400">({unreadContacts.length})</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('notifications')}
-            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
-              activeTab === 'notifications'
-                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-            }`}
-          >
-            <Bell className="w-3.5 h-3.5" />
-            <span>Notifications</span>
-            <span className="text-[11px] text-slate-400">({notifications.length})</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('unsubscribes')}
-            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
-              activeTab === 'unsubscribes'
-                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-            }`}
-          >
-            <MailX className="w-3.5 h-3.5" />
-            <span>Unsubscribes</span>
-            <span className="text-[11px] text-slate-400">({unsubscribes.length})</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('settings')}
-            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 ${
-              activeTab === 'settings'
-                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-            }`}
-          >
-            <Settings className="w-3.5 h-3.5" />
-            <span>Settings</span>
-          </button>
+        {/* Desktop Navigation Tabs (hidden on mobile; mobile uses bottom scrollable nav) */}
+        <div className="hidden sm:flex flex-wrap items-center gap-1.5 bg-slate-100 p-1.5 rounded-2xl text-xs font-medium">
+          {adminTabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums cursor-pointer ${
+                activeTab === tab.id
+                  ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+              }`}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+              {tab.count !== undefined && (
+                <span className="text-[11px] text-slate-400">({tab.count})</span>
+              )}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -1928,6 +1852,50 @@ export const AdminPanelPage: React.FC = () => {
           </div>
         );
       })()}
+
+      {/* Mobile Bottom Scrollable Admin Navigation */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <nav
+            aria-label="Admin section navigation"
+            className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-2xl border-t border-slate-200/80 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] pb-[env(safe-area-inset-bottom)]"
+          >
+            <div
+              ref={mobileNavRef}
+              className="flex items-center gap-1.5 px-3 py-2 overflow-x-auto scrollbar-none scroll-smooth touch-pan-x"
+            >
+              {adminTabs.map((tab) => {
+                const isSelected = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    data-admin-tab={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`px-3 py-2 rounded-xl text-xs font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.97] flex items-center gap-1.5 shrink-0 tabular-nums cursor-pointer ${
+                      isSelected
+                        ? 'bg-slate-900 text-white font-semibold shadow-xs'
+                        : 'bg-slate-100/80 text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {tab.icon}
+                    <span>{tab.label}</span>
+                    {tab.count !== undefined && (
+                      <span
+                        className={`text-[11px] ${
+                          isSelected ? 'text-slate-300' : 'text-slate-400'
+                        }`}
+                      >
+                        ({tab.count})
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>,
+          document.body
+        )}
     </div>
   );
 };
