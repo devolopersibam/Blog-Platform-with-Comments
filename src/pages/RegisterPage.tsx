@@ -6,6 +6,7 @@ import { GoogleRegisterModal } from '../components/common/GoogleRegisterModal';
 import { PolicyConsentBox } from '../components/common/PolicyConsentBox';
 import { Profile, User as AppUser } from '../types';
 import { validateTrustedEmail } from '../lib/emailSecurity';
+import { verifyRecaptchaAction } from '../lib/recaptcha';
 import { UserPlus, User, Mail, Lock, CheckCircle2, ShieldAlert } from 'lucide-react';
 
 export const RegisterPage: React.FC = () => {
@@ -45,6 +46,7 @@ export const RegisterPage: React.FC = () => {
 
     setSubmitting(true);
     try {
+      await verifyRecaptchaAction('register');
       const res = await register(emailValidation.normalizedEmail, displayName, password);
       if (res.verificationRequired) {
         setVerificationSentTo(emailValidation.normalizedEmail);
@@ -68,6 +70,7 @@ export const RegisterPage: React.FC = () => {
     }
     setSubmitting(true);
     try {
+      await verifyRecaptchaAction('register');
       const result = await loginWithGoogle();
       if (result.isNewRegistration) {
         setPendingGoogle({ user: result.user, profile: result.profile });

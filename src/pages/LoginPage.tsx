@@ -8,6 +8,7 @@ import { PolicyConsentBox } from '../components/common/PolicyConsentBox';
 import { Profile, User } from '../types';
 import { EmailVerificationRequiredError } from '../services/authService';
 import { validateTrustedEmail } from '../lib/emailSecurity';
+import { verifyRecaptchaAction } from '../lib/recaptcha';
 import { CheckCircle2, Lock, Mail, ShieldAlert } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
@@ -47,6 +48,7 @@ export const LoginPage: React.FC = () => {
     }
     setSubmitting(true);
     try {
+      await verifyRecaptchaAction('login');
       await login(emailValidation.normalizedEmail, password);
       setToastMessage('Signed in successfully');
       setTimeout(() => navigate(from, { replace: true }), 500);
@@ -68,6 +70,7 @@ export const LoginPage: React.FC = () => {
     }
     setSubmitting(true);
     try {
+      await verifyRecaptchaAction('login');
       const result = await loginWithGoogle();
       if (result.isNewRegistration) {
         setPendingGoogle({ user: result.user, profile: result.profile });

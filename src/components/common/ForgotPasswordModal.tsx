@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, KeyRound, Mail, X } from 'lucide-react';
 import { authService } from '../../services/authService';
+import { verifyRecaptchaAction } from '../../lib/recaptcha';
 
 interface ForgotPasswordModalProps {
   isOpen: boolean;
@@ -49,6 +50,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
     setSending(true);
     setError(null);
     try {
+      await verifyRecaptchaAction('forgot_password');
       await authService.sendPasswordReset(targetEmail);
       setSentTo(targetEmail);
       onSuccess?.(targetEmail);

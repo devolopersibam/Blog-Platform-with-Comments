@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Comment } from '../../types';
 import { commentService } from '../../services/commentService';
+import { verifyRecaptchaAction } from '../../lib/recaptcha';
 import { adminService } from '../../services/adminService';
 import { useAuth } from '../../context/AuthContext';
 import { Modal } from '../common/Modal';
@@ -57,6 +58,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId, postAuth
 
     setSubmitting(true);
     try {
+      await verifyRecaptchaAction('comment');
       const added = await commentService.addComment(
         postId,
         user.id,
