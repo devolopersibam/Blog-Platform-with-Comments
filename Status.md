@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Google reCAPTCHA v3 & Firebase App Check Security (`recaptcha.ts`, `/api/verify-recaptcha`, `firebase.ts`)**:
+  - Integrated Google reCAPTCHA v3 site key (`6LcHi0wuAAAAADabzVnTO17S_OByDgmUIACiTGPL`) in `src/lib/recaptcha.ts` and initialized Firebase App Check (`ReCaptchaV3Provider`) in `src/lib/firebase.ts`.
+  - Added `api/verify-recaptcha.ts` Vercel endpoint to validate tokens against `https://www.google.com/recaptcha/api/siteverify` using `RECAPTCHA_SECRET_KEY`.
+  - Wired `verifyRecaptchaAction()` into `LoginPage.tsx`, `RegisterPage.tsx`, `ForgotPasswordModal.tsx`, and `CommentSection.tsx`.
 - **Fixed Email Verification Redirect (`authService.ts`, `LoginPage.tsx`, `ResetPasswordPage.tsx`)**:
   - Updated `sendEmailVerification` `continueUrl` in `authService.ts` from `/reset-password` to `/login?verified=1` because Firebase's hosted `/__/auth/action` page already verifies the email and redirects without an `oobCode`.
   - Added a verified confirmation banner on `LoginPage.tsx` when `?verified=1` is present, and updated `ResetPasswordPage.tsx` to also handle `?verified=1` / `mode=verifyEmail` without `oobCode` gracefully instead of showing an invalid-code error.
