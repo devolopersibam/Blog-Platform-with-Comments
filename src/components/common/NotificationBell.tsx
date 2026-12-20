@@ -6,6 +6,7 @@ import { db, isFirebaseConfigured } from '../../lib/firebase';
 import { useAuth } from '../../context/AuthContext';
 import {
   getAlreadyNotifiedIds,
+  getPhoneNotificationPermission,
   getPhoneNotificationsEnabled,
   isPhoneNotificationSupported,
   markIdsAsPhoneNotified,
@@ -80,6 +81,7 @@ export const NotificationBell: React.FC = () => {
   const hasSeededNotifiedRef = useRef<boolean>(false);
 
   const phoneSupported = isPhoneNotificationSupported();
+  const phonePermission = getPhoneNotificationPermission();
 
   useEffect(() => {
     if (!db || !isFirebaseConfigured()) return;
@@ -286,7 +288,7 @@ export const NotificationBell: React.FC = () => {
       >
         <Bell className="w-4 h-4" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-semibold flex items-center justify-center ring-2 ring-white tabular-nums">
+          <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-600 text-white text-[11px] font-semibold flex items-center justify-center ring-2 ring-white tabular-nums">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -344,6 +346,35 @@ export const NotificationBell: React.FC = () => {
               )}
             </div>
           </div>
+
+          {phoneSupported && !phoneEnabled && (
+            <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <div className="w-7 h-7 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center text-slate-700 shrink-0 mt-0.5">
+                  <Smartphone className="w-3.5 h-3.5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-slate-900">
+                    Turn on phone notifications
+                  </p>
+                  <p className="text-[11px] text-slate-500 leading-snug mt-0.5">
+                    {phonePermission === 'denied'
+                      ? 'Notifications are blocked in browser settings. Allow them to get phone alerts.'
+                      : 'Receive updates and support replies in your phone notification panel.'}
+                  </p>
+                </div>
+              </div>
+              {phonePermission !== 'denied' && (
+                <button
+                  type="button"
+                  onClick={() => void handleTogglePhone()}
+                  className="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-black text-white text-[11px] font-semibold transition-colors shrink-0 cursor-pointer"
+                >
+                  Turn On
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
             {notifications.length === 0 ? (
