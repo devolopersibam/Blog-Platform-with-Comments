@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, Briefcase, Check, Copy, LifeBuoy, Mail } from 
 import { Reveal } from '../components/common/MotionPrimitives';
 import { Toast } from '../components/common/Toast';
 
-const HELP_EMAIL = 'sibam.bijali.business@gmail.com';
+const HELP_EMAIL = 'support@bjournal.us.ci';
 const LINKEDIN_URL = 'https://www.linkedin.com/in/sibambijali/';
 
 export const HelpPage: React.FC = () => {

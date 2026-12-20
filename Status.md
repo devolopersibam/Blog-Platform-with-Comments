@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Support Email (`support@bjournal.us.ci`) in Policy Pages, Help Page & Footer**:
+  - Updated `PolicyPages.tsx` (Privacy Policy, Copyright & DMCA Policy, Moderation & Grievance Policy) and `HelpPage.tsx` (`HELP_EMAIL`) to `support@bjournal.us.ci`, and added `support@bjournal.us.ci` to `Footer.tsx`.
 - **Admin User Deletion UI Popup with All Blogs & Data Toggle**:
   - Replaced `window.confirm` in `AdminPanelPage.tsx` with a portaled UI confirmation modal featuring an **Also remove all blogs & user data** toggle (showing article & comment counts) and **Delete User & All Data** / **Delete User Only** actions.
   - Updated `adminService.deleteUserAndData(userId, includeBlogsData)` to optionally delete the profile only or cascade-delete all authored posts, comments, and filed reports.

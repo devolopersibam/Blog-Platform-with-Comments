@@ -20,6 +20,15 @@ export const Footer: React.FC = () => {
             <p className="text-xs text-slate-500 max-w-sm leading-relaxed">
               A minimalist editorial platform for technical writing, design essays, and modern software engineering thoughts. Built with React, Vite, and Firebase.
             </p>
+            <p className="text-xs text-slate-500">
+              Support:{' '}
+              <a
+                href="mailto:support@bjournal.us.ci"
+                className="font-medium text-slate-700 hover:text-slate-900 transition-colors"
+              >
+                support@bjournal.us.ci
+              </a>
+            </p>
           </div>
 
           {/* Quick Links */}
