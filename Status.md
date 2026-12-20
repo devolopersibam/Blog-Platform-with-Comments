@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Google OAuth COOP Header & Redirect Fallback (`bjournal.us.ci`)**:
+  - Added `Cross-Origin-Opener-Policy: same-origin-allow-popups` in `vercel.json` so Google Sign-In popups do not get blocked on `window.closed` checks.
+  - Added `signInWithRedirect` / `getRedirectResult` fallback and clearer `auth/unauthorized-domain` / `auth/network-request-failed` error messages in `authService.ts`.
 - **Email Verification Gate, Trusted Mail Providers & Brute-Force Protection**:
   - Created `src/lib/emailSecurity.ts` enforcing a disposable/temp-mail domain blocklist (`DISPOSABLE_EMAIL_DOMAINS` + pattern checks), trusted mail provider allowlist (**Google, Microsoft, Zoho, Apple**), and layered brute-force/rate-limit lockouts (`checkAuthRateLimit`, `recordAuthFailure`, `checkActionCooldown`).
   - Updated `authService.ts` and `AuthContext.tsx` to require `emailVerified` before signing in or keeping an active session, send `sendEmailVerification` on signup/unverified login, and immediately sign out unverified sessions.

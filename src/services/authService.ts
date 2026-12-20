@@ -5,6 +5,8 @@ import {
   updateProfile as updateFirebaseAuthProfile,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   reauthenticateWithPopup,
   linkWithPopup,
   EmailAuthProvider,
@@ -115,6 +117,21 @@ export const authService = {
 
     try {
       await auth.authStateReady();
+      try {
+        const redirectCred = await getRedirectResult(auth);
+        if (redirectCred?.user) {
+          const redirectUser = mapFirebaseUser(redirectCred.user);
+          try {
+            assertTrustedEmail(redirectUser.email);
+          } catch (err) {
+            await signOut(auth);
+            throw err;
+          }
+        }
+      } catch (redirectErr) {
+        console.warn('Google redirect sign-in check:', redirectErr);
+      }
+
       const fbUser = auth.currentUser;
       if (!fbUser) return { user: null, profile: null };
       if (!fbUser.emailVerified) {
@@ -230,7 +247,27 @@ export const authService = {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
 
-    const cred = await signInWithPopup(auth!, provider);
+    const cred = await (async () => {
+      try {
+        return await signInWithPopup(auth!, provider);
+      } catch (err: any) {
+        if (err?.code === 'auth/popup-blocked') {
+          await signInWithRedirect(auth!, provider);
+          throw new Error('Popup was blocked by your browser — redirecting to Google Sign-In...');
+        }
+        if (err?.code === 'auth/unauthorized-domain') {
+          throw new Error(
+            `Domain "${window.location.hostname}" is not authorized in Firebase Authentication.`
+          );
+        }
+        if (err?.code === 'auth/network-request-failed') {
+          throw new Error(
+            'Network connection to Google Auth (identitytoolkit.googleapis.com) was closed. Disable any ad-blocker/VPN or try again.'
+          );
+        }
+        throw err;
+      }
+    })();
     const user = mapFirebaseUser(cred.user);
     try {
       assertTrustedEmail(user.email);
