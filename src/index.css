@@ -289,3 +289,10 @@
     animation-name: journal-backdrop-out;
   }
 }
+
+/* Hide floating Google reCAPTCHA v3 badge in production UI */
+.grecaptcha-badge {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
