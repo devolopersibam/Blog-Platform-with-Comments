@@ -183,6 +183,12 @@ service cloud.firestore {
     // Contact Us messages: anyone can submit; admin can read/reply/delete
     match /contact_messages/{msgId} {
       allow create: if request.resource.data.status == 'unread'
+        && !('admin_reply' in request.resource.data)
+        && !('replied_at' in request.resource.data)
+        && (!('user_id' in request.resource.data)
+          || (isSignedIn() && request.resource.data.user_id == request.auth.uid))
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 120
         && request.resource.data.email is string
         && request.resource.data.email.size() > 3
         && request.resource.data.email.size() <= 254
@@ -206,13 +212,22 @@ service cloud.firestore {
         && request.resource.data.title.size() <= 160
         && request.resource.data.message is string
         && request.resource.data.message.size() > 0
-        && request.resource.data.message.size() <= 500;
+        && request.resource.data.message.size() <= 500
+        && request.resource.data.link is string
+        && request.resource.data.link.size() <= 120
+        && request.resource.data.link.matches('^/[a-zA-Z0-9_/?=&-]*$');
       allow read, update, delete: if isAdmin();
     }
 
     // Help & Support Tickets: anyone can create; owner or admin can read; admin can solve/update/delete
     match /support_tickets/{ticketId} {
       allow create: if request.resource.data.status == 'open'
+        && !('admin_reply' in request.resource.data)
+        && !('solved_at' in request.resource.data)
+        && (!('user_id' in request.resource.data)
+          || (isSignedIn() && request.resource.data.user_id == request.auth.uid))
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 120
         && request.resource.data.email is string
         && request.resource.data.email.size() > 3
         && request.resource.data.email.size() <= 254
