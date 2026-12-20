@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Fix Google Sign-In Popup Blocking (`LoginPage.tsx`, `RegisterPage.tsx`, `authService.ts`)**:
+  - Removed the `await verifyRecaptchaAction(...)` call *before* `loginWithGoogle()` in `LoginPage.tsx` and `RegisterPage.tsx` so `signInWithPopup` runs synchronously within the user click gesture (preventing browsers from blocking the popup), and moved `verifyRecaptchaAction` right after `loginWithGoogle()` (signing out immediately if verification fails).
+  - Added mobile standalone PWA detection in `authService.ts` to use `signInWithRedirect` automatically on mobile PWAs, plus clearer `auth/popup-closed-by-user` handling.
 - **Site-Wide Mobile `unslop` UI Pass (`src/pages/`, `src/components/`)**:
   - Replaced remaining `font-bold` headings, `uppercase` tracked labels, `animate-pulse` skeletons/dots, and sub-11px (`text-[10px]`) labels with `font-semibold`/`font-medium`, sentence-case labels, quiet static surfaces, and `>= 11px` readable mobile typography across `LoginPage.tsx`, `RegisterPage.tsx`, `ProfilePage.tsx`, `AuthorProfilePage.tsx`, `DashboardPage.tsx`, `PostDetailPage.tsx`, `CreateEditPostPage.tsx`, `AdminPanelPage.tsx`, `PolicyPages.tsx`, `ForgotPasswordModal.tsx`, `MediaPickerModal.tsx`, `PolicyConsentBox.tsx`, `NotificationBell.tsx`, and `CommentSection.tsx`.
   - Tightened mobile vertical spacing (`py-6 sm:py-10` / `space-y-6 sm:space-y-8`), added a horizontally scrollable mobile bottom navigation bar in `AdminPanelPage.tsx` (with wrapped desktop tabs so **Settings** is always visible), and added badge wrapping on `DashboardPage.tsx`.

@@ -70,8 +70,14 @@ export const RegisterPage: React.FC = () => {
     }
     setSubmitting(true);
     try {
-      await verifyRecaptchaAction('register');
+      // Call loginWithGoogle() before any await so the browser preserves the user-gesture token for the popup
       const result = await loginWithGoogle();
+      try {
+        await verifyRecaptchaAction('register');
+      } catch (recaptchaErr) {
+        await logout().catch(() => undefined);
+        throw recaptchaErr;
+      }
       if (result.isNewRegistration) {
         setPendingGoogle({ user: result.user, profile: result.profile });
       } else {
