@@ -21,8 +21,6 @@ export const TICKET_PROBLEM_TAGS: TicketProblemTag[] = [
   'Other',
 ];
 
-const HELP_EMAIL = 'support@bjournal.us.ci';
-
 const ensureDbReady = () => {
   if (!db || !isFirebaseConfigured()) {
     throw new Error('Firebase Firestore is not configured.');
@@ -32,26 +30,6 @@ const ensureDbReady = () => {
 function generateTicketNumber(): string {
   const randomPart = Math.random().toString(36).substring(2, 8).toUpperCase();
   return `TKT-${randomPart}`;
-}
-
-export function buildTicketMailtoUrl(ticket: {
-  ticket_number: string;
-  problem_tag: TicketProblemTag;
-  subject: string;
-  message: string;
-  name: string;
-  email: string;
-}): string {
-  const subject = `[${ticket.ticket_number}] [${ticket.problem_tag}] ${ticket.subject}`;
-  const body = [
-    `Ticket ID: ${ticket.ticket_number}`,
-    `Problem Tag: ${ticket.problem_tag}`,
-    `From: ${ticket.name || 'User'} (${ticket.email})`,
-    '',
-    ticket.message,
-  ].join('\n');
-
-  return `mailto:${HELP_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 export const ticketService = {
@@ -109,18 +87,31 @@ export const ticketService = {
   },
 
   async updateTicketStatus(
-    ticketId: string,
+    ticket: Pick<SupportTicket, 'id' | 'user_id' | 'ticket_number' | 'subject'>,
     status: TicketStatus,
     adminReply?: string
   ): Promise<void> {
     ensureDbReady();
     const now = new Date().toISOString();
-    await updateDoc(doc(db!, 'support_tickets', ticketId), {
+    const cleanReply = adminReply !== undefined ? adminReply.trim() : undefined;
+
+    await updateDoc(doc(db!, 'support_tickets', ticket.id), {
       status,
-      ...(adminReply !== undefined ? { admin_reply: adminReply.trim() } : {}),
+      ...(cleanReply !== undefined ? { admin_reply: cleanReply } : {}),
       ...(status === 'solved' ? { solved_at: now } : {}),
       updated_at: now,
     });
+
+    if (ticket.user_id) {
+      const statusLabel = status === 'solved' ? 'Solved' : status === 'in_progress' ? 'In Progress' : 'Updated';
+      await addDoc(collection(db!, 'user_notifications'), {
+        user_id: ticket.user_id,
+        title: `Help Ticket ${ticket.ticket_number} ${statusLabel}`,
+        message: cleanReply || `Your ticket "${ticket.subject}" was marked ${statusLabel}.`,
+        link: '/help#my-tickets',
+        created_at: now,
+      });
+    }
   },
 
   async deleteTicket(ticketId: string): Promise<void> {

@@ -173,6 +173,13 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // Private per-user notifications (e.g., support ticket replies): owner or admin can read; admin writes
+    match /user_notifications/{notifId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.user_id == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
     // Help & Support Tickets: anyone can create; owner or admin can read; admin can solve/update/delete
     match /support_tickets/{ticketId} {
       allow create: if request.resource.data.status == 'open'

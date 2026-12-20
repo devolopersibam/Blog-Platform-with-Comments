@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck, ExternalLink } from 'lucide-react';
-import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../../lib/firebase';
+import { useAuth } from '../../context/AuthContext';
 import { SiteNotification } from '../../types';
 
 const READ_STORAGE_KEY = 'journal_read_notification_ids';
@@ -59,8 +60,10 @@ function formatRelativeTime(iso: string): string {
 
 export const NotificationBell: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
-  const [notifications, setNotifications] = useState<SiteNotification[]>([]);
+  const [broadcasts, setBroadcasts] = useState<SiteNotification[]>([]);
+  const [userNotifs, setUserNotifs] = useState<SiteNotification[]>([]);
   const [readIds, setReadIds] = useState<string[]>(loadReadIds);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -72,7 +75,7 @@ export const NotificationBell: React.FC = () => {
       q,
       (snap) => {
         const items = snap.docs.map((d) => ({ id: d.id, ...d.data() } as SiteNotification));
-        setNotifications(items);
+        setBroadcasts(items);
       },
       (err) => {
         console.warn('Unable to listen to notifications:', err);
@@ -81,6 +84,43 @@ export const NotificationBell: React.FC = () => {
 
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!db || !isFirebaseConfigured() || !user?.id) {
+      setUserNotifs([]);
+      return;
+    }
+
+    const q = query(
+      collection(db, 'user_notifications'),
+      where('user_id', '==', user.id)
+    );
+    const unsubscribe = onSnapshot(
+      q,
+      (snap) => {
+        const items = snap.docs.map(
+          (d) =>
+            ({
+              id: `user_${d.id}`,
+              created_by: 'support',
+              ...(d.data() as Omit<SiteNotification, 'id' | 'created_by'>),
+            }) as SiteNotification
+        );
+        setUserNotifs(items);
+      },
+      (err) => {
+        console.warn('Unable to listen to user notifications:', err);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [user?.id]);
+
+  const notifications = useMemo(() => {
+    return [...userNotifs, ...broadcasts].sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+  }, [userNotifs, broadcasts]);
 
   useEffect(() => {
     if (!open) return;
@@ -180,7 +220,7 @@ export const NotificationBell: React.FC = () => {
                 <Bell className="w-6 h-6 text-slate-300 mx-auto mb-2" />
                 <p className="text-xs font-medium text-slate-600">No notifications yet</p>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  Platform announcements from admins will appear here.
+                  Platform announcements and support replies will appear here.
                 </p>
               </div>
             ) : (
@@ -211,7 +251,7 @@ export const NotificationBell: React.FC = () => {
                     </p>
                     {safeLink && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-900 mt-1.5">
-                        <span>Open link</span>
+                        <span>{safeLink.href.startsWith('/help') ? 'View reply' : 'Open link'}</span>
                         <ExternalLink className="w-3 h-3" />
                       </span>
                     )}

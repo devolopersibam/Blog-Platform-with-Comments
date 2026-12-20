@@ -1248,7 +1248,7 @@ export const AdminPanelPage: React.FC = () => {
                                 onClick={async () => {
                                   try {
                                     await ticketService.updateTicketStatus(
-                                      ticket.id,
+                                      ticket,
                                       'in_progress',
                                       replyValue
                                     );
@@ -1277,7 +1277,7 @@ export const AdminPanelPage: React.FC = () => {
                                 onClick={async () => {
                                   try {
                                     await ticketService.updateTicketStatus(
-                                      ticket.id,
+                                      ticket,
                                       'solved',
                                       replyValue
                                     );
