@@ -95,7 +95,7 @@ export const ProfilePage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
       {toastMessage && (
         <Toast
           message={toastMessage}
@@ -104,10 +104,10 @@ export const ProfilePage: React.FC = () => {
         />
       )}
 
-      <div className="apple-card p-8 bg-white/90">
-        <div className="pb-6 mb-8 border-b border-slate-200/60 flex items-start justify-between gap-4">
+      <div className="apple-card p-5 sm:p-8 bg-white/90">
+        <div className="pb-5 mb-6 border-b border-slate-200/60 flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
               Account Profile
             </h1>
             <p className="text-xs text-slate-500 mt-1">
@@ -115,7 +115,7 @@ export const ProfilePage: React.FC = () => {
             </p>
           </div>
           <span
-            className={`px-3 py-1 text-xs font-semibold rounded-full border ${
+            className={`px-3 py-1 text-xs font-medium rounded-full border shrink-0 ${
               profile?.role === 'admin'
                 ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80'
                 : 'bg-slate-100 text-slate-700 border-slate-200/80'
@@ -125,14 +125,14 @@ export const ProfilePage: React.FC = () => {
           </span>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-5">
           {/* Avatar Preview */}
-          <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+            <div className="flex items-center gap-3.5 min-w-0">
               <button
                 type="button"
                 onClick={() => setPickerOpen(true)}
-                className="relative group shrink-0 rounded-full focus:outline-none focus:ring-2 focus:ring-slate-900/20"
+                className="relative group shrink-0 rounded-full focus:outline-none focus:ring-2 focus:ring-slate-900/20 cursor-pointer"
                 data-tooltip="Choose profile picture"
                 aria-label="Choose profile picture"
               >
@@ -144,15 +144,15 @@ export const ProfilePage: React.FC = () => {
                     const fallback = getAvatarUrl(displayName || user?.id || 'user');
                     if (avatarUrl !== fallback) setAvatarUrl(fallback);
                   }}
-                  className="w-16 h-16 rounded-full object-cover border border-slate-200 shadow-sm group-hover:opacity-80 transition bg-slate-100"
+                  className="w-16 h-16 rounded-full object-cover border border-slate-200 shadow-sm group-hover:opacity-80 transition-opacity bg-slate-100"
                 />
-                <span className="absolute inset-0 rounded-full bg-black/30 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
+                <span className="absolute inset-0 rounded-full bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
                   <Camera className="w-4 h-4" />
                 </span>
               </button>
-              <div>
+              <div className="min-w-0">
                 <h4 className="text-sm font-semibold text-slate-900">Profile Picture</h4>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500 mt-0.5 leading-snug">
                   Displayed next to your published essays and comments
                 </p>
               </div>
@@ -160,7 +160,7 @@ export const ProfilePage: React.FC = () => {
             <button
               type="button"
               onClick={() => setPickerOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200/80 rounded-full transition shadow-2xs shrink-0"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200/80 rounded-full transition-colors shadow-2xs shrink-0 cursor-pointer"
             >
               <ImageIcon className="w-3.5 h-3.5" />
               <span>Choose Picture</span>
@@ -179,7 +179,7 @@ export const ProfilePage: React.FC = () => {
                 onChange={e => setDisplayName(e.target.value)}
                 placeholder="Alex Rivera"
                 required
-                className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition"
+                className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-colors"
               />
             </div>
           </div>
@@ -193,7 +193,7 @@ export const ProfilePage: React.FC = () => {
               onChange={e => setBio(e.target.value)}
               placeholder="Design Systems Lead & Writer..."
               rows={3}
-              className="w-full p-3 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 transition"
+              className="w-full p-3 text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 transition-colors"
             />
           </div>
 
@@ -208,11 +208,11 @@ export const ProfilePage: React.FC = () => {
                 value={linkedinUrl}
                 onChange={e => setLinkedinUrl(e.target.value)}
                 placeholder="https://www.linkedin.com/in/your-handle"
-                className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition"
+                className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-colors"
               />
             </div>
             <p className="text-[11px] text-slate-400 mt-1">
-              Displayed as a professional LinkedIn badge in your author bio and articles.
+              Displayed as a LinkedIn badge in your author bio and articles
             </p>
           </div>
 
@@ -226,7 +226,7 @@ export const ProfilePage: React.FC = () => {
                 type="email"
                 value={user?.email || ''}
                 disabled
-                className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-100/70 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed"
+                className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-100/70 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed"
               />
             </div>
           </div>
@@ -235,7 +235,7 @@ export const ProfilePage: React.FC = () => {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 px-6 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition shadow-sm disabled:opacity-50"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
             >
               <Save className="w-4 h-4" />
               <span>{saving ? 'Saving...' : 'Save Profile'}</span>
@@ -245,8 +245,8 @@ export const ProfilePage: React.FC = () => {
       </div>
 
       {/* Password & Sign-In Security */}
-      <div className="apple-card p-8 bg-white/90 mt-8">
-        <div className="pb-5 mb-6 border-b border-slate-200/60 flex items-start justify-between gap-4">
+      <div className="apple-card p-5 sm:p-8 bg-white/90">
+        <div className="pb-5 mb-6 border-b border-slate-200/60 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold tracking-tight text-slate-900 flex items-center gap-2">
               <KeyRound className="w-4 h-4 text-slate-700" />
@@ -259,7 +259,7 @@ export const ProfilePage: React.FC = () => {
             </p>
           </div>
           <span
-            className={`px-2.5 py-1 text-[11px] font-semibold rounded-full border shrink-0 ${
+            className={`self-start px-2.5 py-1 text-[11px] font-medium rounded-full border shrink-0 ${
               hasPassword
                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
                 : 'bg-amber-50 text-amber-800 border-amber-200/80'
@@ -283,7 +283,7 @@ export const ProfilePage: React.FC = () => {
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder="Enter your current password"
                   required
-                  className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                  className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                 />
               </div>
             </div>
@@ -303,7 +303,7 @@ export const ProfilePage: React.FC = () => {
                   placeholder="Min. 6 characters"
                   minLength={6}
                   required
-                  className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                  className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                 />
               </div>
             </div>
@@ -321,24 +321,24 @@ export const ProfilePage: React.FC = () => {
                   placeholder="Repeat password"
                   minLength={6}
                   required
-                  className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                  className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                 />
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2">
             <button
               type="button"
               onClick={() => setForgotPasswordOpen(true)}
-              className="text-xs font-medium text-slate-600 hover:text-slate-900 underline"
+              className="text-xs font-medium text-slate-600 hover:text-slate-900 underline self-center sm:self-auto cursor-pointer"
             >
               Forgot Password?
             </button>
             <button
               type="submit"
               disabled={updatingPassword}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition shadow-sm disabled:opacity-50"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
             >
               <KeyRound className="w-3.5 h-3.5" />
               <span>
@@ -354,12 +354,10 @@ export const ProfilePage: React.FC = () => {
       </div>
 
       {/* PWA Install Option (hidden in PWA standalone mode or after install) */}
-      <div className="mt-6">
-        <PwaInstallCard
-          variant="section"
-          onInstalled={() => setToastMessage('Journal App installed successfully')}
-        />
-      </div>
+      <PwaInstallCard
+        variant="section"
+        onInstalled={() => setToastMessage('Journal App installed successfully')}
+      />
 
       <MediaPickerModal
         isOpen={pickerOpen}
