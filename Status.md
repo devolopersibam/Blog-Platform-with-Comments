@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **PWA Support, App Logo & Install Prompt (`manifest.webmanifest`, `sw.js`, `PwaInstallContext.tsx`, `PwaInstallCard.tsx`)**:
+  - Generated `public/app-logo.png`, `public/pwa-192x192.png`, `public/pwa-512x512.png`, `public/pwa-maskable-512x512.png`, and `public/apple-touch-icon.png` from the uploaded brand icon and updated `Navbar.tsx`, `Footer.tsx`, and `index.html` to use it as the app logo and favicon.
+  - Added `public/manifest.webmanifest`, `public/sw.js` (network-first navigation, stale-while-revalidate static assets, skipping `/api/` and `/__/`), service worker registration in `src/main.tsx`, and `sw.js` / `manifest.webmanifest` headers in `vercel.json`.
+  - Added `PwaInstallProvider` (`src/context/PwaInstallContext.tsx`) and `PwaInstallCard` (`src/components/common/PwaInstallCard.tsx`) in `DashboardPage.tsx` and `ProfilePage.tsx`, automatically hiding the install option when running in PWA standalone mode or after installation.
 - **Google reCAPTCHA v3 Security (`recaptcha.ts`, `/api/verify-recaptcha`, `vite.config.ts`)**:
   - Integrated Google reCAPTCHA v3 site key (`6LcHi0wuAAAAADabzVnTO17S_OByDgmUIACiTGPL`) in `src/lib/recaptcha.ts` and `api/verify-recaptcha.ts`, wired into `LoginPage.tsx`, `RegisterPage.tsx`, `ForgotPasswordModal.tsx`, and `CommentSection.tsx`.
   - Removed unconfigured `initializeAppCheck` from `src/lib/firebase.ts` to eliminate `appCheck/recaptcha-error` and `recaptcha__en_gb.js` conflicts.

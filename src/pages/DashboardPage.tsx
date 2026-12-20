@@ -7,6 +7,7 @@ import { getReapplyCooldown } from '../lib/moderation';
 import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
 import { AvatarImg } from '../components/common/AvatarImg';
+import { PwaInstallCard } from '../components/common/PwaInstallCard';
 import {
   FileText,
   CheckCircle,
@@ -160,6 +161,12 @@ export const DashboardPage: React.FC = () => {
           </Link>
         </div>
       </div>
+
+      {/* PWA Install Option (hidden in PWA standalone mode or after install) */}
+      <PwaInstallCard
+        variant="banner"
+        onInstalled={() => setToastMessage('Journal App installed successfully')}
+      />
 
       {/* Unsynced Local Draft Banner */}
       {localDraft && (

@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { PwaInstallProvider } from './context/PwaInstallContext';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
 import { ProtectedRoute, AdminRoute } from './components/common/ProtectedRoute';
@@ -33,7 +34,8 @@ export function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <div className="min-h-screen flex flex-col justify-between selection:bg-slate-900 selection:text-white">
+        <PwaInstallProvider>
+          <div className="min-h-screen flex flex-col justify-between selection:bg-slate-900 selection:text-white">
           <Navbar />
           <main className="flex-grow">
             <PageTransition>
@@ -102,7 +104,8 @@ export function App() {
             </PageTransition>
           </main>
           <Footer />
-        </div>
+          </div>
+        </PwaInstallProvider>
       </AuthProvider>
     </BrowserRouter>
   );

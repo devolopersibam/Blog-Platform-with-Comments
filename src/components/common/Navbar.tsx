@@ -67,9 +67,11 @@ export const Navbar: React.FC = () => {
           {/* Logo & Brand */}
           <div className="flex items-center gap-8">
             <Link to="/" className="flex items-center gap-2 group">
-              <div className="w-8 h-8 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-sm transition-colors group-hover:bg-black">
-                <span className="font-semibold text-base tracking-tighter">B</span>
-              </div>
+              <img
+                src="/app-logo.png"
+                alt="Journal logo"
+                className="w-8 h-8 rounded-xl object-cover shadow-sm transition-transform group-hover:scale-[1.03]"
+              />
               <span className="text-lg font-semibold tracking-tight text-slate-900">
                 Journal<span className="text-slate-400 font-normal">.</span>
               </span>

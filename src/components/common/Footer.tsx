@@ -10,9 +10,11 @@ export const Footer: React.FC = () => {
           {/* Brand Col */}
           <div className="space-y-3 md:col-span-2">
             <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-slate-900 flex items-center justify-center text-white text-xs font-semibold">
-                B
-              </div>
+              <img
+                src="/app-logo.png"
+                alt="Journal logo"
+                className="w-6 h-6 rounded-lg object-cover shadow-sm"
+              />
               <span className="text-base font-semibold text-slate-900 tracking-tight">
                 Journal<span className="text-slate-400">.</span>
               </span>

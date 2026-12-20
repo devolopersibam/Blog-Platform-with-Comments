@@ -4,6 +4,7 @@ import { authService } from '../services/authService';
 import { Toast } from '../components/common/Toast';
 import { MediaPickerModal } from '../components/common/MediaPickerModal';
 import { ForgotPasswordModal } from '../components/common/ForgotPasswordModal';
+import { PwaInstallCard } from '../components/common/PwaInstallCard';
 import { getAvatarUrl } from '../lib/media';
 import { normalizeLinkedInUrl } from '../lib/moderation';
 import { Save, User, Camera, Mail, Image as ImageIcon, KeyRound, Lock, Briefcase } from 'lucide-react';
@@ -350,6 +351,14 @@ export const ProfilePage: React.FC = () => {
             </button>
           </div>
         </form>
+      </div>
+
+      {/* PWA Install Option (hidden in PWA standalone mode or after install) */}
+      <div className="mt-6">
+        <PwaInstallCard
+          variant="section"
+          onInstalled={() => setToastMessage('Journal App installed successfully')}
+        />
       </div>
 
       <MediaPickerModal
