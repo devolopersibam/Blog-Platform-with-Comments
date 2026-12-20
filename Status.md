@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Help Page In-Page Mailing & Support Ticket System (`HelpPage.tsx`, `ticketService.ts`, `AdminPanelPage.tsx`, `firestore.rules`)**:
+  - Added `TicketProblemTag`, `TicketStatus`, and `SupportTicket` types (`src/types/index.ts`) plus `support_tickets` Firestore security rules (`firestore.rules`).
+  - Created `src/services/ticketService.ts` (`createTicket`, `getMyTickets`, `getAllTicketsForAdmin`, `updateTicketStatus`, `deleteTicket`, `buildTicketMailtoUrl`).
+  - Added an in-page **Support Mail & Ticket System** with problem tag pills, ticket ID generation (`TKT-XXXXXX`), email-app `mailto:` handoff, and a **My Support Tickets** tracker in `HelpPage.tsx`, plus a **Tickets** tab in `AdminPanelPage.tsx` where admins can reply and mark tickets **In Progress** or **Solved**.
 - **Navbar Notifications Bell & Admin Broadcasts (`NotificationBell.tsx`, `AdminPanelPage.tsx`, `firestore.rules`)**:
   - Added `SiteNotification` type (`src/types/index.ts`), `notifications` Firestore rules (`allow read: if true; allow create, update, delete: if isAdmin();`), and `getNotifications()` / `broadcastNotification()` / `deleteNotification()` in `adminService.ts`.
   - Created `src/components/common/NotificationBell.tsx` (live `onSnapshot` listener, unread count badge, `localStorage` read tracking, safe link navigation) and placed it beside the **Help** button in `Navbar.tsx` (desktop & mobile).

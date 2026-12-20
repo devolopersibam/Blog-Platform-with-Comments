@@ -155,3 +155,29 @@ export interface SiteNotification {
   created_by: string;
   created_at: string;
 }
+
+export type TicketProblemTag =
+  | 'Account & Login'
+  | 'Article & Publishing'
+  | 'Comments & Moderation'
+  | 'Bug & Technical'
+  | 'Billing & Support'
+  | 'Other';
+
+export type TicketStatus = 'open' | 'in_progress' | 'solved';
+
+export interface SupportTicket {
+  id: string;
+  ticket_number: string;
+  name: string;
+  email: string;
+  user_id?: string;
+  problem_tag: TicketProblemTag;
+  subject: string;
+  message: string;
+  status: TicketStatus;
+  admin_reply?: string;
+  solved_at?: string;
+  created_at: string;
+  updated_at?: string;
+}

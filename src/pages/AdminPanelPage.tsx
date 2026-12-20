@@ -15,6 +15,7 @@ import {
   Send,
   Settings,
   ShieldCheck,
+  Ticket,
   Trash2,
   UserCheck,
   Users,
@@ -27,13 +28,14 @@ import { adminService, DEFAULT_PLATFORM_SETTINGS } from '../services/adminServic
 import { postService } from '../services/postService';
 import { commentService } from '../services/commentService';
 import { buildReporterMailtoUrl, reportService } from '../services/reportService';
-import { BlogPost, Comment, PlatformSettings, Profile, Report, SiteNotification, UnsubscribeRecord } from '../types';
+import { ticketService } from '../services/ticketService';
+import { BlogPost, Comment, PlatformSettings, Profile, Report, SiteNotification, SupportTicket, UnsubscribeRecord } from '../types';
 import { Toast } from '../components/common/Toast';
 import { Reveal } from '../components/common/MotionPrimitives';
 import { AvatarImg } from '../components/common/AvatarImg';
 import { NotFoundPage } from './NotFoundPage';
 
-type AdminTab = 'approvals' | 'deleted' | 'users' | 'comments' | 'reports' | 'notifications' | 'unsubscribes' | 'settings';
+type AdminTab = 'approvals' | 'deleted' | 'users' | 'comments' | 'reports' | 'tickets' | 'notifications' | 'unsubscribes' | 'settings';
 
 export const AdminPanelPage: React.FC = () => {
   const { isAdmin, user } = useAuth();
@@ -45,6 +47,8 @@ export const AdminPanelPage: React.FC = () => {
   const [users, setUsers] = useState<Profile[]>([]);
   const [comments, setComments] = useState<(Comment & { post_title?: string })[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [ticketReplies, setTicketReplies] = useState<Record<string, string>>({});
   const [unsubscribes, setUnsubscribes] = useState<UnsubscribeRecord[]>([]);
   const [notifications, setNotifications] = useState<SiteNotification[]>([]);
   const [notifTitle, setNotifTitle] = useState<string>('');
@@ -65,11 +69,12 @@ export const AdminPanelPage: React.FC = () => {
     setPermissionWarning(false);
     try {
       await adminService.purgeExpiredDeletedPosts().catch(() => 0);
-      const [postsRes, usersRes, commentsRes, reportsRes, unsubRes, notifRes, settingsRes] = await Promise.allSettled([
+      const [postsRes, usersRes, commentsRes, reportsRes, ticketsRes, unsubRes, notifRes, settingsRes] = await Promise.allSettled([
         postService.getAllPostsForAdmin(),
         adminService.getAllUsers(),
         adminService.getAllCommentsForAdmin(),
         reportService.getAllReportsForAdmin(),
+        ticketService.getAllTicketsForAdmin(),
         adminService.getUnsubscribes(),
         adminService.getNotifications(),
         adminService.getPlatformSettings(),
@@ -83,6 +88,7 @@ export const AdminPanelPage: React.FC = () => {
       } else {
         setPermissionWarning(true);
       }
+      if (ticketsRes.status === 'fulfilled') setTickets(ticketsRes.value);
       if (unsubRes.status === 'fulfilled') setUnsubscribes(unsubRes.value);
       if (notifRes.status === 'fulfilled') setNotifications(notifRes.value);
       if (settingsRes.status === 'fulfilled') setSettings(settingsRes.value);
@@ -105,6 +111,7 @@ export const AdminPanelPage: React.FC = () => {
   const deletedPosts = posts.filter((p) => Boolean(p.deleted_by_author));
   const pendingPosts = activePosts.filter((p) => p.moderation_status === 'pending');
   const openReports = reports.filter((r) => r.status === 'open');
+  const openTickets = tickets.filter((t) => t.status !== 'solved');
 
   const handleResolveReport = async (
     report: Report,
@@ -354,6 +361,17 @@ export const AdminPanelPage: React.FC = () => {
           >
             <Flag className="w-3.5 h-3.5" />
             <span>Reports ({openReports.length} open)</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('tickets')}
+            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
+              activeTab === 'tickets'
+                ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Ticket className="w-3.5 h-3.5" />
+            <span>Tickets ({openTickets.length} open)</span>
           </button>
           <button
             onClick={() => setActiveTab('notifications')}
@@ -1143,6 +1161,177 @@ export const AdminPanelPage: React.FC = () => {
                       </button>
                     </div>
                   ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB: Support Tickets */}
+          {activeTab === 'tickets' && (
+            <div className="apple-card p-4 sm:p-6 space-y-4">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">
+                  Help &amp; Support Tickets ({tickets.length})
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Review problem-tagged support mails from users, write a solution, and mark tickets as Solved
+                </p>
+              </div>
+
+              {tickets.length === 0 ? (
+                <p className="text-xs text-slate-400 py-6 text-center">
+                  No support tickets submitted yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {tickets.map((ticket) => {
+                    const replyValue =
+                      ticketReplies[ticket.id] !== undefined
+                        ? ticketReplies[ticket.id]
+                        : ticket.admin_reply || '';
+                    return (
+                      <div key={ticket.id} className="py-4 space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-mono font-semibold text-slate-900">
+                              {ticket.ticket_number}
+                            </span>
+                            <span className="px-2.5 py-0.5 text-[11px] font-medium rounded-full bg-slate-100 text-slate-700 border border-slate-200/80">
+                              {ticket.problem_tag}
+                            </span>
+                            <span
+                              className={`px-2.5 py-0.5 text-[11px] font-medium rounded-full border ${
+                                ticket.status === 'solved'
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                                  : ticket.status === 'in_progress'
+                                    ? 'bg-sky-50 text-sky-700 border-sky-200/80'
+                                    : 'bg-amber-50 text-amber-700 border-amber-200/80'
+                              }`}
+                            >
+                              {ticket.status === 'solved'
+                                ? 'Solved'
+                                : ticket.status === 'in_progress'
+                                  ? 'In Progress'
+                                  : 'Open'}
+                            </span>
+                          </div>
+                          <span className="text-[11px] text-slate-400">
+                            {new Date(ticket.created_at).toLocaleString()}
+                          </span>
+                        </div>
+
+                        <div className="space-y-1">
+                          <p className="text-sm font-semibold text-slate-900">{ticket.subject}</p>
+                          <p className="text-xs text-slate-600 leading-relaxed">{ticket.message}</p>
+                          <p className="text-[11px] text-slate-500">
+                            From: <span className="font-medium text-slate-700">{ticket.name}</span> ({ticket.email})
+                          </p>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <input
+                            type="text"
+                            value={replyValue}
+                            onChange={(e) =>
+                              setTicketReplies((prev) => ({
+                                ...prev,
+                                [ticket.id]: e.target.value,
+                              }))
+                            }
+                            placeholder="Write solution / reply note for the user..."
+                            className="flex-1 px-3.5 py-2 text-xs bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                          />
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {ticket.status !== 'in_progress' && ticket.status !== 'solved' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await ticketService.updateTicketStatus(
+                                      ticket.id,
+                                      'in_progress',
+                                      replyValue
+                                    );
+                                    setTickets((prev) =>
+                                      prev.map((t) =>
+                                        t.id === ticket.id
+                                          ? { ...t, status: 'in_progress', admin_reply: replyValue }
+                                          : t
+                                      )
+                                    );
+                                    setToastMessage(`Ticket ${ticket.ticket_number} marked In Progress`);
+                                  } catch (err) {
+                                    setToastMessage(
+                                      err instanceof Error ? err.message : 'Failed to update ticket'
+                                    );
+                                  }
+                                }}
+                                className="px-3 py-1.5 text-xs font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-full transition cursor-pointer"
+                              >
+                                In Progress
+                              </button>
+                            )}
+                            {ticket.status !== 'solved' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await ticketService.updateTicketStatus(
+                                      ticket.id,
+                                      'solved',
+                                      replyValue
+                                    );
+                                    setTickets((prev) =>
+                                      prev.map((t) =>
+                                        t.id === ticket.id
+                                          ? { ...t, status: 'solved', admin_reply: replyValue }
+                                          : t
+                                      )
+                                    );
+                                    setToastMessage(`Ticket ${ticket.ticket_number} marked Solved`);
+                                  } catch (err) {
+                                    setToastMessage(
+                                      err instanceof Error ? err.message : 'Failed to solve ticket'
+                                    );
+                                  }
+                                }}
+                                className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-full transition cursor-pointer"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Mark Solved</span>
+                              </button>
+                            )}
+                            <a
+                              href={`mailto:${encodeURIComponent(ticket.email)}?subject=${encodeURIComponent(
+                                `Re: [${ticket.ticket_number}] ${ticket.subject}`
+                              )}&body=${encodeURIComponent(replyValue || '')}`}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full transition"
+                            >
+                              <Mail className="w-3.5 h-3.5" />
+                              <span>Reply Mail</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await ticketService.deleteTicket(ticket.id);
+                                  setTickets((prev) => prev.filter((t) => t.id !== ticket.id));
+                                  setToastMessage(`Ticket ${ticket.ticket_number} deleted`);
+                                } catch (err) {
+                                  setToastMessage(
+                                    err instanceof Error ? err.message : 'Failed to delete ticket'
+                                  );
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-full transition cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
