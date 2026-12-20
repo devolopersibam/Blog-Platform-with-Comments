@@ -1,55 +1,52 @@
-# Journal — Blog Platform with Comments
+# Journal — Editorial Blog Platform with Comments
 
-A modern, full-stack **Blog Platform with Comments** featuring an Apple-inspired minimal design language, user authentication, rich article CRUD management, interactive comments, creator dashboard analytics, real-time search/filtering, and zero-config Demo Mode.
-
----
-
-## ✨ Key Features
-
-- **Apple-Inspired Design System**: Clean typography, rounded glassmorphism panels, soft borders, pill controls, generous whitespace, and responsive layouts.
-- **Dual Backend Architecture (Demo & Firebase)**:
-  - **Demo Mode**: Zero-config instant exploration using `localStorage` and pre-loaded editorial sample posts.
-  - **Production Mode**: Full integration with **Firebase Authentication**, **Cloud Firestore**, and **Firestore Security Rules**.
-- **Authentication**:
-  - Email & Password registration/login with session persistence.
-  - 1-Click Demo Login button for instant testing.
-  - Protected author routes (`/dashboard`, `/create-post`, `/edit-post/:id`, `/profile`).
-- **Article & Content Management**:
-  - Full CRUD operations for blog posts.
-  - Live markdown split preview tab during creation and editing.
-  - Auto-generated URL slugs, reading time calculator, category tags, and cover image picker.
-  - Published vs Draft status control.
-- **Interactive Comment System**:
-  - Nested post discussion threads.
-  - Character counter & validation.
-  - Ownership restriction allowing users to delete their own comments.
-- **Creator Dashboard**:
-  - Stats overview (Total Posts, Published Count, Draft Count, Total Comments).
-  - Filterable post management table with quick View, Edit, and Delete actions.
-- **Discovery & Search**:
-  - Real-time search across titles, excerpts, and authors.
-  - Category pill filter tabs (Design, Technology, Engineering, Productivity, Tutorials).
-  - Sorting by latest or oldest.
+A modern, full-stack **Blog Platform with Comments** built with **React 19**, **TypeScript**, **Vite 8**, **Tailwind CSS v4**, and **Firebase** (Authentication + Cloud Firestore), featuring a quiet editorial UI, Lexical rich-text publishing, PWA installability with device notifications, an Admin moderation console, and a Help & Support ticket system.
 
 ---
 
-## 🛠️ Tech Stack
+## Key Features
 
-- **Frontend**: React 19, Vite 8, TypeScript, Tailwind CSS v4, Lucide React icons, React Router DOM v7.
-- **Backend / Database**: Firebase (Firebase Authentication, Cloud Firestore, Security Rules).
-- **Hosting**: Vercel ready.
+- **Editorial UI & Mobile-First Experience**:
+  - Quiet, Apple-inspired surfaces with `unslop` typography, `tabular-nums` metadata, custom `[data-tooltip]` hover captions, and smooth reduced-motion-aware transitions.
+  - Responsive mobile layouts with a horizontally scrollable bottom navigation bar in the Admin Panel.
+- **Progressive Web App (PWA) & Device Notifications**:
+  - Installable PWA (`public/manifest.webmanifest`, `public/sw.js`, custom app icon & maskable icons).
+  - One-click **Install App** cards on the Dashboard and Profile pages that automatically hide in standalone PWA mode or after installation, plus a compact footer in PWA mode.
+  - Real-time **Notifications** bell in the navbar with **Alerts** On/Off toggle for desktop and mobile OS notification panels (`ServiceWorkerRegistration.showNotification` + `notificationclick` routing).
+- **Authentication & Security**:
+  - Google Sign-In (`GoogleRegisterModal` for first-time setup) and Email/Password authentication with mandatory email verification, trusted mail provider checks, brute-force lockouts, and Google reCAPTCHA v3 verification (`/api/verify-recaptcha`).
+  - DPDP Act (India) consent checkboxes (`PolicyConsentBox`) and password management (`Set / Update / Reset Password`) in Profile Settings.
+- **Lexical Rich-Text & Markdown Editor**:
+  - Meta Lexical editor (`LexicalEditor.tsx`) for both Article Body and Short Excerpt, supporting 106 on-demand Google Fonts, text/highlight colors, alignment, lists, code blocks, links, Google Drive image embeds, Find & Replace, and Rich Text / Markdown mode conversion.
+  - Debounced auto-save for drafts, local recovery backup, live preview, and a collapsible Card & Article Layout Guide.
+- **Comments, Pinning & Moderation**:
+  - Interactive comment threads (`CommentSection.tsx`) with author **Pin / Unpin** support, privacy-breach comment blocking, and user reporting (`ReportModal.tsx`).
+- **Help Ticket System & Contact Us**:
+  - **Say Your Problem** in-page support ticket system (`/help`) with problem tags, `TKT-XXXXXX` IDs, and **My Support Tickets** tracker with live notifications when an admin replies or marks a ticket **Solved**.
+  - **Contact Us** (`/contact`) saves messages directly to Firestore (`contact_messages`), alerts admins in real time, and supports database-backed admin replies.
+- **Admin Panel (`/editorial-console`)**:
+  - Protected by `AdminRoute` (non-admins receive 404).
+  - Manage pending article approvals, 30-day soft-deleted posts, users (block/comment-block/role/delete including Firebase Auth purge via `/api/admin/delete-user`), comments, reports, support tickets, contact messages, broadcast notifications, email unsubscribes, and platform settings (including a live site-wide announcement banner with On/Off toggle).
 
 ---
 
-## 🚀 Quick Start (Demo Mode)
+## Tech Stack
 
-The application works **out of the box** without requiring any Supabase setup!
+- **Frontend**: React 19, TypeScript (`strict: true`), Vite 8, Tailwind CSS v4, React Router DOM v7, Meta Lexical, Lucide React.
+- **Backend & Auth**: Firebase v11 (`firebase/auth`, `firebase/firestore`), Cloud Firestore Security Rules (`firestore.rules`).
+- **Hosting & Serverless**: Vercel (`api/post-preview.ts`, `api/verify-recaptcha.ts`, `api/admin/delete-user.ts`, `vercel.json`).
+- **Linting**: `oxlint` (`.oxlintrc.json`).
+
+---
+
+## Quick Start
 
 ```bash
 # 1. Install dependencies
 npm install
 
-# 2. Run local development server
+# 2. Configure environment variables (copy .env.example to .env.local)
+# 3. Start local development server
 npm run dev
 ```
 
@@ -57,68 +54,81 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 
 ---
 
-## 🔑 Firebase Setup (Production Mode)
-
-To connect your own Firebase project:
+## Firebase & Environment Setup
 
 1. Create a project at [console.firebase.google.com](https://console.firebase.google.com).
-2. Enable **Authentication** (Email/Password provider) and **Cloud Firestore**.
-3. Deploy or paste the security rules from `firestore.rules` in your Firestore Rules tab.
-4. Create `.env.local` in the project root:
+2. Enable **Authentication** (Email/Password and Google providers) and **Cloud Firestore**.
+3. Publish the security rules from `firestore.rules` in **Firestore Database -> Rules**.
+4. Create `.env.local` in the project root (note: this project uses `FIREBASE_`, `UNSPLASH_`, and `EMAILJS_` prefixes configured in `vite.config.ts`):
 
 ```env
-VITE_FIREBASE_API_KEY=your-firebase-api-key
-VITE_FIREBASE_AUTH_DOMAIN=your-project-id.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your-project-id
-VITE_FIREBASE_STORAGE_BUCKET=your-project-id.firebasestorage.app
-VITE_FIREBASE_MESSAGING_SENDER_ID=your-messaging-sender-id
-VITE_FIREBASE_APP_ID=your-firebase-app-id
-VITE_APP_MODE=production
-```
+# Firebase Configuration (Required)
+FIREBASE_API_KEY=your-firebase-api-key
+FIREBASE_AUTH_DOMAIN=your-project-id.firebaseapp.com
+FIREBASE_PROJECT_ID=your-project-id
+FIREBASE_STORAGE_BUCKET=your-project-id.firebasestorage.app
+FIREBASE_MESSAGING_SENDER_ID=your-messaging-sender-id
+FIREBASE_APP_ID=your-firebase-app-id
 
-5. Restart dev server (`npm run dev`).
+# Unsplash Image Search (Access Key)
+UNSPLASH_ACCESS_KEY=your-unsplash-access-key
+
+# Optional: EmailJS for automatic reporter email notifications
+EMAILJS_SERVICE_ID=your-emailjs-service-id
+EMAILJS_TEMPLATE_ID=your-emailjs-template-id
+EMAILJS_PUBLIC_KEY=your-emailjs-public-key
+```
 
 ---
 
-## 🏗️ Project Structure
+## Project Structure
 
 ```text
-Blog Platform with Comments/
+Blog-Platform-with-Comments/
+├── api/
+│   ├── admin/delete-user.ts   # Server-side Firebase Auth user purge endpoint
+│   ├── post-preview.ts        # Dynamic Open Graph / Twitter Card metadata for crawlers
+│   └── verify-recaptcha.ts    # Google reCAPTCHA v3 token verification
+├── public/
+│   ├── manifest.webmanifest   # PWA manifest
+│   ├── sw.js                  # Service worker (caching + notificationclick handler)
+│   └── app-logo.png / pwa-*.png / apple-touch-icon.png / og-cover.png
 ├── src/
 │   ├── components/
-│   │   ├── blog/          # PostCard, PostGrid
-│   │   ├── comments/      # CommentSection
-│   │   └── common/        # Navbar, Footer, Modal, Toast, ProtectedRoute
-│   ├── context/           # AuthContext (Dual-mode state)
-│   ├── data/              # Initial editorial demo data
-│   ├── hooks/             # usePosts custom hook
-│   ├── lib/               # Firebase app, auth, and Firestore initializer
-│   ├── pages/             # HomePage, BlogListPage, PostDetailPage, DashboardPage, etc.
-│   ├── services/          # authService, postService, commentService data layers
-│   ├── types/             # TypeScript data models
-│   ├── App.tsx            # Routes and layout wrap
-│   ├── main.tsx           # Entry point
-│   └── index.css          # Tailwind CSS v4 design tokens
-├── firestore.rules        # Cloud Firestore security rules
-├── .env.example
-├── .env.local
-├── package.json
-├── tsconfig.json
-├── vite.config.ts
+│   │   ├── blog/              # LexicalEditor, LexicalImageNode, PostCard, PostGrid
+│   │   ├── comments/          # CommentSection
+│   │   └── common/            # Navbar, Footer, AnnouncementBanner, NotificationBell, PwaInstallCard, Modal, MediaPickerModal, ReportModal, Toast, ProtectedRoute, AvatarImg, MotionPrimitives, etc.
+│   ├── context/               # AuthContext, PwaInstallContext
+│   ├── hooks/                 # usePosts
+│   ├── lib/                   # firebase, media, googleFonts, emailSecurity, moderation, recaptcha, pwaNotifications
+│   ├── pages/                 # HomePage, BlogListPage, PostDetailPage, AuthorProfilePage, DashboardPage, CreateEditPostPage, ProfilePage, AdminPanelPage, HelpPage, ContactPage, LoginPage, RegisterPage, ResetPasswordPage, PolicyPages, UnsubscribePage, NotFoundPage
+│   ├── services/              # authService, postService, commentService, adminService, reportService, ticketService, contactService
+│   ├── types/                 # Shared TypeScript interfaces
+│   ├── App.tsx                # Routes, providers, and layout shell
+│   ├── main.tsx               # App entry point & service worker registration
+│   └── index.css              # Tailwind CSS v4 & motion/tooltip styles
+├── firestore.rules            # Cloud Firestore security rules
+├── vercel.json                # Security headers, crawler rewrites, SPA routing
+├── vite.config.ts             # Vite 8 & envPrefix config
+├── Status.md                  # Architecture, routes, and recent change log
 └── README.md
 ```
 
 ---
 
-## 📦 Build & Deployment
+## Commands
 
-### Build for Production
 ```bash
-npm run build
+npm run dev      # Start Vite dev server
+npm run lint     # Run oxlint
+npm run build    # Production build (dist/)
+npm run preview  # Preview production build
 ```
 
-### Vercel Deployment
-1. Push project to GitHub.
-2. Import repository in [Vercel](https://vercel.com).
-3. Set environment variables (`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_APP_MODE`).
-4. Click **Deploy**.
+---
+
+## Deployment (Vercel)
+
+1. Push the repository to GitHub and import it into [Vercel](https://vercel.com).
+2. Add the environment variables from `.env.example` (plus `FIREBASE_SERVICE_ACCOUNT_JSON` and `RECAPTCHA_SECRET_KEY` for serverless endpoints if used).
+3. Deploy — `vercel.json` handles security headers, `/api/*` routing, crawler Open Graph rewrites, and SPA fallbacks.
