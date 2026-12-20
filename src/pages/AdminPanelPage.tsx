@@ -324,112 +324,121 @@ export const AdminPanelPage: React.FC = () => {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-2xl sm:rounded-full text-xs font-medium overflow-x-auto scrollbar-none">
+        <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1.5 rounded-2xl text-xs font-medium">
           <button
             onClick={() => setActiveTab('approvals')}
-            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
+            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
               activeTab === 'approvals'
                 ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
-            <span>Articles ({pendingPosts.length} pending)</span>
+            <span>Articles</span>
+            <span className="text-[11px] text-slate-400">({pendingPosts.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('deleted')}
-            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
+            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
               activeTab === 'deleted'
                 ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
             }`}
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span>Deleted ({deletedPosts.length})</span>
+            <span>Deleted</span>
+            <span className="text-[11px] text-slate-400">({deletedPosts.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('users')}
-            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
+            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
               activeTab === 'users'
                 ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
-            <span>Users ({users.length})</span>
+            <span>Users</span>
+            <span className="text-[11px] text-slate-400">({users.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('comments')}
-            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
+            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
               activeTab === 'comments'
                 ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
             }`}
           >
             <MessageSquareOff className="w-3.5 h-3.5" />
-            <span>Comments ({comments.length})</span>
+            <span>Comments</span>
+            <span className="text-[11px] text-slate-400">({comments.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('reports')}
-            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
+            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
               activeTab === 'reports'
                 ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
             }`}
           >
             <Flag className="w-3.5 h-3.5" />
-            <span>Reports ({openReports.length} open)</span>
+            <span>Reports</span>
+            <span className="text-[11px] text-slate-400">({openReports.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('tickets')}
-            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
+            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
               activeTab === 'tickets'
                 ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
             }`}
           >
             <Ticket className="w-3.5 h-3.5" />
-            <span>Tickets ({openTickets.length} open)</span>
+            <span>Tickets</span>
+            <span className="text-[11px] text-slate-400">({openTickets.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('contacts')}
-            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
+            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
               activeTab === 'contacts'
                 ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
             }`}
           >
             <Mail className="w-3.5 h-3.5" />
-            <span>Contacts ({unreadContacts.length} new)</span>
+            <span>Contacts</span>
+            <span className="text-[11px] text-slate-400">({unreadContacts.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('notifications')}
-            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
+            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
               activeTab === 'notifications'
                 ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
             }`}
           >
             <Bell className="w-3.5 h-3.5" />
-            <span>Notifications ({notifications.length})</span>
+            <span>Notifications</span>
+            <span className="text-[11px] text-slate-400">({notifications.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('unsubscribes')}
-            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 tabular-nums ${
+            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 tabular-nums ${
               activeTab === 'unsubscribes'
                 ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
             }`}
           >
             <MailX className="w-3.5 h-3.5" />
-            <span>Unsubscribes ({unsubscribes.length})</span>
+            <span>Unsubscribes</span>
+            <span className="text-[11px] text-slate-400">({unsubscribes.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('settings')}
-            className={`px-3.5 py-2 sm:py-1.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 ${
+            className={`px-3 py-1.5 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-1.5 ${
               activeTab === 'settings'
                 ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
             }`}
           >
             <Settings className="w-3.5 h-3.5" />
