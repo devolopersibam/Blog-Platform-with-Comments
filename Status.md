@@ -15,7 +15,7 @@
 - **Contact Us Database Storage, Admin Alerts & PWA Phone Notifications (`ContactPage.tsx`, `contactService.ts`, `AdminPanelPage.tsx`, `NotificationBell.tsx`, `pwaNotifications.ts`, `sw.js`)**:
   - Updated `CONTACT_EMAIL` in `ContactPage.tsx` to `support@bjournal.us.ci` and wired the form to save messages in Firestore (`contact_messages`) via `contactService.submitMessage()`, creating an `admin_notifications` alert in real time.
   - Added the **Contacts** tab (supporting `?tab=contacts`) in `AdminPanelPage.tsx` to view messages, save replies to the database (and notify signed-in senders), or delete messages.
-  - Added `src/lib/pwaNotifications.ts` and `notificationclick` handling in `public/sw.js` (`clients.matchAll` + `focus` / `navigate` / `openWindow`) plus a **Phone** On/Off toggle and an opt-in **Turn on phone notifications** prompt in `NotificationBell.tsx` when phone alerts are off.
+  - Added `src/lib/pwaNotifications.ts` and `notificationclick` handling in `public/sw.js` (`clients.matchAll` + `focus` / `navigate` / `openWindow`) plus an **Alerts** On/Off toggle and opt-in **Turn on device notifications** prompt in `NotificationBell.tsx` for both desktop and mobile.
 - **Help Page In-Page Mailing & Support Ticket System (`HelpPage.tsx`, `ticketService.ts`, `AdminPanelPage.tsx`, `firestore.rules`)**:
   - Added `TicketProblemTag`, `TicketStatus`, and `SupportTicket` types (`src/types/index.ts`) plus `support_tickets` Firestore security rules (`firestore.rules`).
   - Created `src/services/ticketService.ts` (`createTicket`, `getMyTickets`, `getAllTicketsForAdmin`, `updateTicketStatus`, `deleteTicket`, `buildTicketMailtoUrl`).

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, ExternalLink, Smartphone } from 'lucide-react';
+import { Bell, BellRing, CheckCheck, ExternalLink } from 'lucide-react';
 import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../../lib/firebase';
 import { useAuth } from '../../context/AuthContext';
@@ -243,7 +243,7 @@ export const NotificationBell: React.FC = () => {
     setPhoneEnabled(result.enabled);
 
     if (nextTarget && result.enabled) {
-      setPhoneNotice('Phone alerts enabled');
+      setPhoneNotice('Device alerts enabled');
       markIdsAsPhoneNotified(notifications.map((n) => n.id));
       void showPwaPhoneNotification({
         title: 'Journal Notifications Enabled',
@@ -254,7 +254,7 @@ export const NotificationBell: React.FC = () => {
     } else if (nextTarget && result.permission === 'denied') {
       setPhoneNotice('Blocked in browser settings');
     } else if (!nextTarget) {
-      setPhoneNotice('Phone alerts turned off');
+      setPhoneNotice('Device alerts turned off');
     }
 
     window.setTimeout(() => setPhoneNotice(null), 3000);
@@ -314,12 +314,12 @@ export const NotificationBell: React.FC = () => {
                   type="button"
                   role="switch"
                   aria-checked={phoneEnabled}
-                  aria-label="Toggle phone push notifications"
+                  aria-label="Toggle device notifications"
                   onClick={() => void handleTogglePhone()}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200/80 transition-colors cursor-pointer"
                 >
-                  <Smartphone className="w-3 h-3 text-slate-600" />
-                  <span className="text-[11px] font-medium text-slate-700">Phone</span>
+                  <BellRing className="w-3 h-3 text-slate-600" />
+                  <span className="text-[11px] font-medium text-slate-700">Alerts</span>
                   <span
                     className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
                       phoneEnabled ? 'bg-slate-900' : 'bg-slate-300'
@@ -351,16 +351,16 @@ export const NotificationBell: React.FC = () => {
             <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-3">
               <div className="flex items-start gap-2.5 min-w-0">
                 <div className="w-7 h-7 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center text-slate-700 shrink-0 mt-0.5">
-                  <Smartphone className="w-3.5 h-3.5" />
+                  <BellRing className="w-3.5 h-3.5" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-slate-900">
-                    Turn on phone notifications
+                    Turn on device notifications
                   </p>
                   <p className="text-[11px] text-slate-500 leading-snug mt-0.5">
                     {phonePermission === 'denied'
-                      ? 'Notifications are blocked in browser settings. Allow them to get phone alerts.'
-                      : 'Receive updates and support replies in your phone notification panel.'}
+                      ? 'Notifications are blocked in browser settings. Allow them to get device alerts.'
+                      : 'Receive updates and support replies in your desktop or mobile notification panel.'}
                   </p>
                 </div>
               </div>
