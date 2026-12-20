@@ -615,8 +615,9 @@ export const CreateEditPostPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCoverPickerOpen(true)}
-                className="w-20 h-11 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0 hover:opacity-85 transition"
+                className="w-full h-36 sm:w-20 sm:h-11 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0 hover:opacity-85 transition-opacity cursor-pointer"
                 data-tooltip="Choose cover image"
+                aria-label="Choose cover image"
               >
                 <img
                   src={coverImage || sampleCovers[0]}
