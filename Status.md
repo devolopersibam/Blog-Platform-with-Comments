@@ -10,7 +10,7 @@
 
 ## Last Changes
 - **Google reCAPTCHA v3 & Firebase App Check Security (`recaptcha.ts`, `/api/verify-recaptcha`, `firebase.ts`)**:
-  - Integrated Google reCAPTCHA v3 site key (`6LcHi0wuAAAAADabzVnTO17S_OByDgmUIACiTGPL`) in `src/lib/recaptcha.ts` and initialized Firebase App Check (`ReCaptchaV3Provider`) in `src/lib/firebase.ts`.
+  - Integrated Google reCAPTCHA v3 site key (`6LcHi0wuAAAAADabzVnTO17S_OByDgmUIACiTGPL`) in `src/lib/recaptcha.ts` (explicitly loading our `render=<siteKey>` script even if Firebase App Check preloads `grecaptcha`, and catching synchronous `grecaptcha.execute` throws on unlisted domains) and initialized Firebase App Check (`ReCaptchaV3Provider`) in `src/lib/firebase.ts`.
   - Added `api/verify-recaptcha.ts` Vercel endpoint to validate tokens against `https://www.google.com/recaptcha/api/siteverify` using `RECAPTCHA_SECRET_KEY`.
   - Wired `verifyRecaptchaAction()` into `LoginPage.tsx`, `RegisterPage.tsx`, `ForgotPasswordModal.tsx`, and `CommentSection.tsx`.
 - **Fixed Email Verification Redirect (`authService.ts`, `LoginPage.tsx`, `ResetPasswordPage.tsx`)**:

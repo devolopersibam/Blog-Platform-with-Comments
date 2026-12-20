@@ -17,13 +17,13 @@ let scriptPromise: Promise<void> | null = null;
 
 export const loadRecaptchaScript = (): Promise<void> => {
   if (typeof window === 'undefined') return Promise.resolve();
-  if (window.grecaptcha) return Promise.resolve();
+  const existing = document.querySelector<HTMLScriptElement>(
+    'script[data-journal-recaptcha="true"]'
+  );
+  if (existing && window.grecaptcha) return Promise.resolve();
   if (scriptPromise) return scriptPromise;
 
   scriptPromise = new Promise<void>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[data-journal-recaptcha="true"]'
-    );
     if (existing) {
       existing.addEventListener('load', () => resolve(), { once: true });
       existing.addEventListener('error', () => reject(new Error('Failed to load reCAPTCHA')), {
@@ -53,10 +53,14 @@ export const executeRecaptcha = async (action: RecaptchaAction): Promise<string 
 
     return await new Promise<string>((resolve, reject) => {
       grecaptcha.ready(() => {
-        grecaptcha
-          .execute(RECAPTCHA_SITE_KEY, { action })
-          .then(resolve)
-          .catch(reject);
+        try {
+          grecaptcha
+            .execute(RECAPTCHA_SITE_KEY, { action })
+            .then(resolve)
+            .catch(reject);
+        } catch (err) {
+          reject(err);
+        }
       });
     });
   } catch {
