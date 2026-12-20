@@ -574,7 +574,7 @@ export const AdminPanelPage: React.FC = () => {
                             {post.title}
                           </Link>
                           <span
-                            className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${
+                            className={`px-2 py-0.5 text-[11px] font-semibold rounded-full ${
                               post.published
                                 ? 'bg-emerald-50 text-emerald-700'
                                 : post.moderation_status === 'pending'
@@ -1144,7 +1144,7 @@ export const AdminPanelPage: React.FC = () => {
           {activeTab === 'unsubscribes' && (
             <div className="apple-card p-6 space-y-4">
               <div>
-                <h2 className="text-base font-bold text-slate-900">
+                <h2 className="text-base font-semibold text-slate-900">
                   Email Unsubscribes ({unsubscribes.length})
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -1902,7 +1902,7 @@ export const AdminPanelPage: React.FC = () => {
                           {p.title}
                         </Link>
                         <span
-                          className={`px-2 py-0.5 text-[10px] font-semibold rounded-full shrink-0 ${
+                          className={`px-2 py-0.5 text-[11px] font-semibold rounded-full shrink-0 ${
                             p.published
                               ? 'bg-emerald-50 text-emerald-700'
                               : 'bg-amber-50 text-amber-700'

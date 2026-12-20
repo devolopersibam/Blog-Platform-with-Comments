@@ -41,7 +41,7 @@ export const PolicyConsentBox: React.FC<PolicyConsentBoxProps> = ({
           <span>Privacy Notice &amp; Consent (India DPDP Act)</span>
         </div>
         {showContainerHighlight && (
-          <span className="text-[10px] font-semibold text-rose-600">Required</span>
+          <span className="text-[11px] font-semibold text-rose-600">Required</span>
         )}
       </div>
 

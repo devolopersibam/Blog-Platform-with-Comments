@@ -373,7 +373,7 @@ export const NotificationBell: React.FC = () => {
                         )}
                         <p className="text-xs font-semibold text-slate-900 truncate">{item.title}</p>
                       </div>
-                      <span className="text-[10px] text-slate-400 shrink-0 tabular-nums">
+                      <span className="text-[11px] text-slate-400 shrink-0 tabular-nums">
                         {formatRelativeTime(item.created_at)}
                       </span>
                     </div>

@@ -95,7 +95,7 @@ export const DashboardPage: React.FC = () => {
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-8">
       {toastMessage && (
         <Toast
           message={toastMessage}
@@ -254,7 +254,7 @@ export const DashboardPage: React.FC = () => {
                 <button
                   onClick={() => setScope('mine')}
                   className={`px-3 py-1 rounded-full transition ${
-                    scope === 'mine' ? 'bg-white text-indigo-900 font-bold shadow-2xs' : 'text-indigo-700 hover:text-indigo-900'
+                    scope === 'mine' ? 'bg-white text-indigo-900 font-semibold shadow-2xs' : 'text-indigo-700 hover:text-indigo-900'
                   }`}
                 >
                   My Articles
@@ -262,7 +262,7 @@ export const DashboardPage: React.FC = () => {
                 <button
                   onClick={() => setScope('all')}
                   className={`px-3 py-1 rounded-full transition ${
-                    scope === 'all' ? 'bg-white text-indigo-900 font-bold shadow-2xs' : 'text-indigo-700 hover:text-indigo-900'
+                    scope === 'all' ? 'bg-white text-indigo-900 font-semibold shadow-2xs' : 'text-indigo-700 hover:text-indigo-900'
                   }`}
                 >
                   All Articles (Admin)
@@ -275,7 +275,7 @@ export const DashboardPage: React.FC = () => {
             <button
               onClick={() => setFilter('all')}
               className={`px-3 py-1 rounded-full transition ${
-                filter === 'all' ? 'bg-white text-slate-900 font-bold shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                filter === 'all' ? 'bg-white text-slate-900 font-semibold shadow-2xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               All ({posts.length})
@@ -283,7 +283,7 @@ export const DashboardPage: React.FC = () => {
             <button
               onClick={() => setFilter('published')}
               className={`px-3 py-1 rounded-full transition ${
-                filter === 'published' ? 'bg-white text-slate-900 font-bold shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                filter === 'published' ? 'bg-white text-slate-900 font-semibold shadow-2xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Published ({posts.filter(p => p.published).length})
@@ -291,7 +291,7 @@ export const DashboardPage: React.FC = () => {
             <button
               onClick={() => setFilter('draft')}
               className={`px-3 py-1 rounded-full transition ${
-                filter === 'draft' ? 'bg-white text-slate-900 font-bold shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                filter === 'draft' ? 'bg-white text-slate-900 font-semibold shadow-2xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Drafts ({posts.filter(p => !p.published).length})
@@ -334,9 +334,9 @@ export const DashboardPage: React.FC = () => {
                       <img src={post.cover_image} alt="" className="w-full h-full object-cover" />
                     </div>
                     <div>
-                      <div className="flex items-center gap-2 mb-1">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                             post.published
                               ? 'bg-emerald-100 text-emerald-800'
                               : post.moderation_status === 'pending'
@@ -361,7 +361,7 @@ export const DashboardPage: React.FC = () => {
 
                       <Link
                         to={`/post/${post.published ? post.slug : post.id}`}
-                        className="text-sm font-bold text-slate-900 hover:text-slate-600 transition line-clamp-1"
+                        className="text-sm font-semibold text-slate-900 hover:text-slate-600 transition line-clamp-1"
                       >
                         {post.title}
                       </Link>

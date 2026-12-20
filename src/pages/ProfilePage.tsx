@@ -95,7 +95,7 @@ export const ProfilePage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10">
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
       {toastMessage && (
         <Toast
           message={toastMessage}
@@ -107,7 +107,7 @@ export const ProfilePage: React.FC = () => {
       <div className="apple-card p-8 bg-white/90">
         <div className="pb-6 mb-8 border-b border-slate-200/60 flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
               Account Profile
             </h1>
             <p className="text-xs text-slate-500 mt-1">
@@ -151,7 +151,7 @@ export const ProfilePage: React.FC = () => {
                 </span>
               </button>
               <div>
-                <h4 className="text-sm font-bold text-slate-900">Profile Picture</h4>
+                <h4 className="text-sm font-semibold text-slate-900">Profile Picture</h4>
                 <p className="text-xs text-slate-400">
                   Displayed next to your published essays and comments
                 </p>
@@ -291,7 +291,7 @@ export const ProfilePage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+              <label className="block text-xs font-medium text-slate-600 mb-1">
                 New Password
               </label>
               <div className="relative">
@@ -309,7 +309,7 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+              <label className="block text-xs font-medium text-slate-600 mb-1">
                 Confirm Password
               </label>
               <div className="relative">

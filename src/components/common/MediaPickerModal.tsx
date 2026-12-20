@@ -215,7 +215,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
         {hasSearched && (
           <div className="mb-6">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-xs font-semibold uppercase text-slate-500">
+              <p className="text-xs font-medium text-slate-600">
                 Unsplash Results ({searchResults.length})
               </p>
               <a
@@ -231,7 +231,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
             {searching ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {Array.from({ length: 6 }).map((_, idx) => (
-                  <div key={idx} className="h-28 rounded-2xl bg-slate-100 animate-pulse" />
+                  <div key={idx} className="h-28 rounded-2xl bg-slate-100" />
                 ))}
               </div>
             ) : searchResults.length === 0 ? (
@@ -265,7 +265,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                         <div className="text-[11px] font-medium text-slate-700 truncate">
                           {img.title}
                         </div>
-                        <div className="text-[10px] text-slate-400 truncate">
+                        <div className="text-[11px] text-slate-400 truncate">
                           Photo by {img.creator}
                         </div>
                       </div>
@@ -304,7 +304,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                 </div>
               )}
               <div>
-                <p className="text-xs font-bold text-slate-900">Google Profile Photo</p>
+                <p className="text-xs font-semibold text-slate-900">Google Profile Photo</p>
                 <p className="text-[11px] text-slate-500">
                   {lastGooglePhoto
                     ? 'Use your last Google photo or fetch the latest update'
@@ -341,7 +341,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
 
         {/* Preset Gallery */}
         <div className="mb-6">
-          <p className="text-xs font-semibold uppercase text-slate-500 mb-3">
+          <p className="text-xs font-medium text-slate-600 mb-3">
             {isAvatar ? 'Quick DiceBear Avatars' : 'Quick Cover Presets'}
           </p>
 
@@ -369,7 +369,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                       alt={seed}
                       className="w-12 h-12 rounded-full object-cover bg-slate-50"
                     />
-                    <span className="text-[10px] font-medium text-slate-600 truncate w-full text-center">
+                    <span className="text-[11px] font-medium text-slate-600 truncate w-full text-center">
                       {seed.split(' ')[0]}
                     </span>
                     {selected && (

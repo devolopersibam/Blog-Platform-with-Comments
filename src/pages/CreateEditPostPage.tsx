@@ -447,7 +447,7 @@ export const CreateEditPostPage: React.FC = () => {
             <span
               className={`w-1.5 h-1.5 rounded-full ${
                 autoSaveStatus === 'saving'
-                  ? 'bg-amber-500 animate-pulse'
+                  ? 'bg-amber-500'
                   : autoSaveStatus === 'saved'
                     ? 'bg-emerald-500'
                     : autoSaveStatus === 'error'
@@ -545,7 +545,7 @@ export const CreateEditPostPage: React.FC = () => {
               onChange={e => handleTitleChange(e.target.value)}
               placeholder="e.g. Designing Interfaces People Love"
               required
-              className="w-full text-xl sm:text-2xl font-bold px-4 py-3 bg-white border border-slate-200/80 rounded-2xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition"
+              className="w-full text-xl sm:text-2xl font-semibold px-4 py-3 bg-white border border-slate-200/80 rounded-2xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition"
             />
             {slug && (
               <p className="text-[11px] text-slate-400 mt-1 font-mono">
@@ -581,7 +581,7 @@ export const CreateEditPostPage: React.FC = () => {
                 <span
                   className={`w-2 h-2 rounded-full shrink-0 ${
                     autoSaveStatus === 'saving'
-                      ? 'bg-amber-500 animate-pulse'
+                      ? 'bg-amber-500'
                       : autoSaveStatus === 'saved'
                         ? 'bg-emerald-500'
                         : autoSaveStatus === 'offline'
@@ -804,15 +804,15 @@ export const CreateEditPostPage: React.FC = () => {
                       alt="Template cover preview"
                       className="w-full h-full object-cover"
                     />
-                    <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 text-[10px] font-semibold text-slate-900 shadow-2xs">
+                    <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/95 text-[11px] font-semibold text-slate-900 shadow-2xs">
                       1. {category}
                     </span>
-                    <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-slate-900/75 text-[10px] font-medium text-white">
+                    <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-slate-900/75 text-[11px] font-medium text-white">
                       2. Cover Image
                     </span>
                   </div>
                   <div className="p-3.5 space-y-1.5">
-                    <p className="text-[10px] text-slate-400">Date • Read time</p>
+                    <p className="text-[11px] text-slate-400">Date • Read time</p>
                     <p className="text-sm font-semibold text-slate-900 line-clamp-2">
                       3. {title.trim() || 'Article Title appears here'}
                     </p>

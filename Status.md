@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Site-Wide Mobile `unslop` UI Pass (`src/pages/`, `src/components/`)**:
+  - Replaced remaining `font-bold` headings, `uppercase` tracked labels, `animate-pulse` skeletons/dots, and sub-11px (`text-[10px]`) labels with `font-semibold`/`font-medium`, sentence-case labels, quiet static surfaces, and `>= 11px` readable mobile typography across `LoginPage.tsx`, `RegisterPage.tsx`, `ProfilePage.tsx`, `AuthorProfilePage.tsx`, `DashboardPage.tsx`, `PostDetailPage.tsx`, `CreateEditPostPage.tsx`, `AdminPanelPage.tsx`, `PolicyPages.tsx`, `ForgotPasswordModal.tsx`, `MediaPickerModal.tsx`, `PolicyConsentBox.tsx`, `NotificationBell.tsx`, and `CommentSection.tsx`.
+  - Tightened mobile vertical spacing (`py-6 sm:py-10` / `space-y-6 sm:space-y-8`) and wrapping on `DashboardPage.tsx`, `ProfilePage.tsx`, `AuthorProfilePage.tsx`, and `PostDetailPage.tsx`.
 - **Contact Us Database Storage, Admin Alerts & PWA Phone Notifications (`ContactPage.tsx`, `contactService.ts`, `AdminPanelPage.tsx`, `NotificationBell.tsx`, `pwaNotifications.ts`, `sw.js`)**:
   - Updated `CONTACT_EMAIL` in `ContactPage.tsx` to `support@bjournal.us.ci` and wired the form to save messages in Firestore (`contact_messages`) via `contactService.submitMessage()`, creating an `admin_notifications` alert in real time.
   - Added the **Contacts** tab (supporting `?tab=contacts`) in `AdminPanelPage.tsx` to view messages, save replies to the database (and notify signed-in senders), or delete messages.

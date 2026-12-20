@@ -189,14 +189,14 @@ export const PostDetailPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 space-y-6 animate-pulse">
-        <div className="w-24 h-4 bg-slate-200 rounded-full" />
-        <div className="w-3/4 h-10 bg-slate-200 rounded-xl" />
-        <div className="w-full h-80 bg-slate-200 rounded-3xl" />
+      <div className="max-w-3xl mx-auto px-4 py-8 sm:py-16 space-y-6">
+        <div className="w-24 h-4 bg-slate-100 rounded-full" />
+        <div className="w-3/4 h-10 bg-slate-100 rounded-xl" />
+        <div className="w-full h-64 sm:h-80 bg-slate-100 rounded-3xl" />
         <div className="space-y-3 pt-6">
-          <div className="w-full h-4 bg-slate-200 rounded-full" />
-          <div className="w-full h-4 bg-slate-200 rounded-full" />
-          <div className="w-2/3 h-4 bg-slate-200 rounded-full" />
+          <div className="w-full h-4 bg-slate-100 rounded-full" />
+          <div className="w-full h-4 bg-slate-100 rounded-full" />
+          <div className="w-2/3 h-4 bg-slate-100 rounded-full" />
         </div>
       </div>
     );
@@ -204,8 +204,8 @@ export const PostDetailPage: React.FC = () => {
 
   if (error || !post) {
     return (
-      <div className="max-w-md mx-auto px-4 py-20 text-center">
-        <h2 className="text-xl font-bold text-slate-900 mb-2">Article Not Found</h2>
+      <div className="max-w-md mx-auto px-4 py-16 sm:py-20 text-center">
+        <h2 className="text-xl font-semibold text-slate-900 mb-2">Article Not Found</h2>
         <p className="text-xs text-slate-500 mb-6">
           The essay you are looking for may have been moved or removed.
         </p>

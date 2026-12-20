@@ -82,7 +82,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
             <KeyRound className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900">Forgot Password</h3>
+            <h3 className="text-base font-semibold text-slate-900">Forgot Password</h3>
             <p className="text-xs text-slate-500">
               Receive a secure Firebase reset link in your inbox
             </p>
@@ -94,7 +94,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
             <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-emerald-900 flex items-start gap-3">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <div className="space-y-1 text-xs">
-                <p className="font-bold">Reset Link Sent</p>
+                <p className="font-semibold">Reset Link Sent</p>
                 <p className="text-emerald-800 leading-relaxed">
                   We sent a password reset link to <strong>{sentTo}</strong>. Check your inbox (and
                   spam folder) and follow the link to choose a new password.

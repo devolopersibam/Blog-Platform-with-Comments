@@ -305,7 +305,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId, postAuth
                           <span>Pinned by Author</span>
                         </span>
                       )}
-                      <span className="text-[10px] text-slate-400">•</span>
+                      <span className="text-[11px] text-slate-400">•</span>
                       <span className="text-[11px] text-slate-400">{formattedTime}</span>
                     </div>
                     {comment.blocked ? (
