@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Google Sign-In Loading Spinner & PWA Auth Fix (`LoginPage.tsx`, `RegisterPage.tsx`, `authService.ts`)**:
+  - Added `googleSubmitting` loading spinner (`Loader2` + `Verifying with Google...`) on the Google Sign-In button in `LoginPage.tsx` and `RegisterPage.tsx`, plus auto-navigation when a redirect session completes.
+  - Fixed Google Auth failing in mobile PWAs by removing the forced `signInWithRedirect` branch (which failed on cross-origin third-party storage partitioning between `bjournal.us.ci` and `firebaseapp.com`), using `signInWithPopup` first and falling back to `signInWithRedirect` only if the popup is blocked or unsupported.
 - **Service Worker Response Fix, Meta Tag & Production UI Guard (`public/sw.js`, `index.html`, `productionGuard.ts`, `main.tsx`)**:
   - Fixed `sw.js` `TypeError: Failed to convert value to 'Response'` by ensuring navigation and static fetch fallbacks always resolve to a valid `Response` (or `Response.error()`), and bumped cache to `journal-pwa-v2`.
   - Replaced deprecated `apple-mobile-web-app-capable` meta tag with `mobile-web-app-capable` in `index.html`.

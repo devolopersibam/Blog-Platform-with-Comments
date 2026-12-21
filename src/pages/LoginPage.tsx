@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Toast } from '../components/common/Toast';
@@ -9,10 +9,10 @@ import { Profile, User } from '../types';
 import { EmailVerificationRequiredError } from '../services/authService';
 import { validateTrustedEmail } from '../lib/emailSecurity';
 import { verifyRecaptchaAction } from '../lib/recaptcha';
-import { CheckCircle2, Lock, Mail, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, Loader2, Lock, Mail, ShieldAlert } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
-  const { login, loginWithGoogle, completeGoogleRegistration, logout } = useAuth();
+  const { user, loading: authLoading, login, loginWithGoogle, completeGoogleRegistration, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -22,6 +22,7 @@ export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [pendingGoogle, setPendingGoogle] = useState<{ user: User; profile: Profile } | null>(null);
   const [privacyAccepted, setPrivacyAccepted] = useState<boolean>(false);
@@ -62,6 +63,12 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    if (!authLoading && user && !pendingGoogle) {
+      navigate(from, { replace: true });
+    }
+  }, [authLoading, user, pendingGoogle, navigate, from]);
+
   const handleGoogleSignIn = async () => {
     if (!privacyAccepted || !termsAccepted) {
       setHighlightConsent(true);
@@ -69,6 +76,7 @@ export const LoginPage: React.FC = () => {
       return;
     }
     setSubmitting(true);
+    setGoogleSubmitting(true);
     try {
       // Call loginWithGoogle() before any await so the browser preserves the user-gesture token for the popup
       const result = await loginWithGoogle();
@@ -88,6 +96,7 @@ export const LoginPage: React.FC = () => {
       setToastMessage(err.message || 'Google sign-in failed');
     } finally {
       setSubmitting(false);
+      setGoogleSubmitting(false);
     }
   };
 
@@ -135,18 +144,27 @@ export const LoginPage: React.FC = () => {
             type="button"
             onClick={() => void handleGoogleSignIn()}
             disabled={submitting}
-            className="w-full py-3 px-4 text-xs font-semibold text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-full transition shadow-sm flex items-center justify-center gap-2.5 disabled:opacity-50"
+            className="w-full py-3 px-4 text-xs font-semibold text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-full transition shadow-sm flex items-center justify-center gap-2.5 disabled:opacity-60 cursor-pointer"
           >
-            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
-              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
-              <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
-              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
-            </svg>
-            <span>Continue with Google</span>
-            <span className="ml-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Fast
-            </span>
+            {googleSubmitting ? (
+              <>
+                <Loader2 className="w-4 h-4 shrink-0 animate-spin text-slate-700" />
+                <span>Verifying with Google...</span>
+              </>
+            ) : (
+              <>
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                  <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+                </svg>
+                <span>Continue with Google</span>
+                <span className="ml-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Fast
+                </span>
+              </>
+            )}
           </button>
 
           <PolicyConsentBox

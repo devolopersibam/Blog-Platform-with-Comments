@@ -269,23 +269,14 @@ export const authService = {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
 
-    const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { standalone?: boolean }) : undefined;
-    const isStandalonePwa =
-      typeof window !== 'undefined' &&
-      (window.matchMedia('(display-mode: standalone)').matches || nav?.standalone === true);
-    const isMobileUa =
-      typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-
-    if (isStandalonePwa && isMobileUa) {
-      await signInWithRedirect(auth!, provider);
-      throw new Error('Redirecting to Google Sign-In...');
-    }
-
     const cred = await (async () => {
       try {
         return await signInWithPopup(auth!, provider);
       } catch (err: any) {
-        if (err?.code === 'auth/popup-blocked') {
+        if (
+          err?.code === 'auth/popup-blocked' ||
+          err?.code === 'auth/operation-not-supported-in-this-environment'
+        ) {
           await signInWithRedirect(auth!, provider);
           throw new Error('Popup was blocked by your browser — redirecting to Google Sign-In...');
         }
