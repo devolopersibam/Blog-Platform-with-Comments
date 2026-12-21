@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { getAvatarUrl } from '../../lib/media';
 
 interface AvatarImgProps {
@@ -19,11 +19,8 @@ export const AvatarImg: React.FC<AvatarImgProps> = ({
   className = 'w-8 h-8 rounded-full object-cover border border-slate-200',
 }) => {
   const fallbackUrl = getAvatarUrl(fallbackSeed);
-  const [imgSrc, setImgSrc] = useState<string>(src || fallbackUrl);
-
-  useEffect(() => {
-    setImgSrc(src || fallbackUrl);
-  }, [src, fallbackUrl]);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const imgSrc = src && failedSrc !== src ? src : fallbackUrl;
 
   return (
     <img
@@ -31,7 +28,7 @@ export const AvatarImg: React.FC<AvatarImgProps> = ({
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => {
-        if (imgSrc !== fallbackUrl) setImgSrc(fallbackUrl);
+        if (src && failedSrc !== src) setFailedSrc(src);
       }}
       className={className}
     />

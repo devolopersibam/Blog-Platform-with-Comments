@@ -102,10 +102,7 @@ export const NotificationBell: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!db || !isFirebaseConfigured() || !user?.id) {
-      setUserNotifs([]);
-      return;
-    }
+    if (!db || !isFirebaseConfigured() || !user?.id) return;
 
     const q = query(collection(db, 'user_notifications'), where('user_id', '==', user.id));
     const unsubscribe = onSnapshot(
@@ -130,10 +127,7 @@ export const NotificationBell: React.FC = () => {
   }, [user?.id]);
 
   useEffect(() => {
-    if (!db || !isFirebaseConfigured() || !isAdmin) {
-      setAdminNotifs([]);
-      return;
-    }
+    if (!db || !isFirebaseConfigured() || !isAdmin) return;
 
     const q = query(
       collection(db, 'admin_notifications'),
@@ -162,10 +156,12 @@ export const NotificationBell: React.FC = () => {
   }, [isAdmin]);
 
   const notifications = useMemo(() => {
-    return [...adminNotifs, ...userNotifs, ...broadcasts].sort(
+    const activeUserNotifs = user?.id ? userNotifs : [];
+    const activeAdminNotifs = isAdmin ? adminNotifs : [];
+    return [...activeAdminNotifs, ...activeUserNotifs, ...broadcasts].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
-  }, [adminNotifs, userNotifs, broadcasts]);
+  }, [user?.id, isAdmin, adminNotifs, userNotifs, broadcasts]);
 
   // Send native phone/PWA notifications for newly arrived items when enabled
   useEffect(() => {

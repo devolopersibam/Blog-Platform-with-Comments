@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { usePosts } from '../hooks/usePosts';
 import { BLOG_CATEGORIES } from '../types';
 import { PostGrid } from '../components/blog/PostGrid';
-import { Search, Filter, SlidersHorizontal, X } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 
 export const BlogListPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();

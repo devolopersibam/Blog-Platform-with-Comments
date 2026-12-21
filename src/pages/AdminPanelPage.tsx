@@ -71,6 +71,7 @@ export const AdminPanelPage: React.FC = () => {
   const [deleteUserTarget, setDeleteUserTarget] = useState<Profile | null>(null);
   const [deleteAllBlogsData, setDeleteAllBlogsData] = useState<boolean>(true);
   const [deletingUser, setDeletingUser] = useState<boolean>(false);
+  const [nowMs] = useState<number>(() => Date.now());
   const mobileNavRef = useRef<HTMLDivElement | null>(null);
 
   const loadAdminData = useCallback(async () => {
@@ -583,7 +584,7 @@ export const AdminPanelPage: React.FC = () => {
                   {deletedPosts.map((post) => {
                     const postCommentsCount = comments.filter((c) => c.post_id === post.id).length;
                     const daysLeft = post.purge_after
-                      ? Math.max(0, Math.ceil((new Date(post.purge_after).getTime() - Date.now()) / (24 * 60 * 60 * 1000)))
+                      ? Math.max(0, Math.ceil((new Date(post.purge_after).getTime() - nowMs) / (24 * 60 * 60 * 1000)))
                       : 30;
                     return (
                       <div
