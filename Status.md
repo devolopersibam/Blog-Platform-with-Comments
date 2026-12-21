@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Dynamic XML Sitemap & `robots.txt` (`api/sitemap.ts`, `public/robots.txt`, `vercel.json`)**:
+  - Added `/api/sitemap` (`api/sitemap.ts`) generating a dynamic `sitemap.xml` with all public routes, published `/post/:slug` articles, and `/author/:authorId` profiles from Firestore, plus `public/robots.txt` and `/sitemap.xml` rewrite in `vercel.json`.
 - **Fix Google Sign-In Popup Blocking (`LoginPage.tsx`, `RegisterPage.tsx`, `authService.ts`)**:
   - Removed the `await verifyRecaptchaAction(...)` call *before* `loginWithGoogle()` in `LoginPage.tsx` and `RegisterPage.tsx` so `signInWithPopup` runs synchronously within the user click gesture (preventing browsers from blocking the popup), and moved `verifyRecaptchaAction` right after `loginWithGoogle()` (signing out immediately if verification fails).
   - Added mobile standalone PWA detection in `authService.ts` to use `signInWithRedirect` automatically on mobile PWAs, plus clearer `auth/popup-closed-by-user` handling.

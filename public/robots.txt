@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /editorial-console
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /create-post
+Disallow: /edit-post
+
+Sitemap: https://bjournal.us.ci/sitemap.xml
