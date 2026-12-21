@@ -1,4 +1,4 @@
-const CACHE_NAME = 'journal-pwa-v1';
+const CACHE_NAME = 'journal-pwa-v2';
 
 const PRECACHE_URLS = [
   '/',
@@ -44,34 +44,43 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for HTML/navigation requests so users always get fresh app shells
+  // Network-first for HTML/navigation requests; always return a valid Response
   if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) {
+          if (response && response.ok) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined);
           }
           return response;
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match('/')))
+        .catch(async () => {
+          const cached = (await caches.match(request)) || (await caches.match('/'));
+          return (
+            cached ||
+            new Response('Offline — please check your connection.', {
+              status: 503,
+              headers: { 'Content-Type': 'text/html; charset=utf-8' },
+            })
+          );
+        })
     );
     return;
   }
 
-  // Stale-while-revalidate for static same-origin assets (JS, CSS, images, manifest)
+  // Stale-while-revalidate for static same-origin assets; always return a valid Response
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
         .then((response) => {
-          if (response.ok && response.type === 'basic') {
+          if (response && response.ok && response.type === 'basic') {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined);
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => cached || Response.error());
 
       return cached || networkFetch;
     })

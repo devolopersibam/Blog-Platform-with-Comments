@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Service Worker Response Fix, Meta Tag & Production UI Guard (`public/sw.js`, `index.html`, `productionGuard.ts`, `main.tsx`)**:
+  - Fixed `sw.js` `TypeError: Failed to convert value to 'Response'` by ensuring navigation and static fetch fallbacks always resolve to a valid `Response` (or `Response.error()`), and bumped cache to `journal-pwa-v2`.
+  - Replaced deprecated `apple-mobile-web-app-capable` meta tag with `mobile-web-app-capable` in `index.html`.
+  - Added `initProductionUiGuard()` in `src/lib/productionGuard.ts` (invoked in `src/main.tsx`) to disable right-click and DevTools shortcuts in production mode without stopping the site if DevTools is open.
 - **Dynamic XML Sitemap & `robots.txt` (`api/sitemap.ts`, `public/robots.txt`, `vercel.json`)**:
   - Added `/api/sitemap` (`api/sitemap.ts`) generating a dynamic `sitemap.xml` with all public routes, published `/post/:slug` articles, and `/author/:authorId` profiles from Firestore, plus `public/robots.txt` and `/sitemap.xml` rewrite in `vercel.json`.
 - **Fix Google Sign-In Popup Blocking (`LoginPage.tsx`, `RegisterPage.tsx`, `authService.ts`)**:
