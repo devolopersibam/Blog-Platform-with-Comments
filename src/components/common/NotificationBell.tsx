@@ -86,19 +86,26 @@ export const NotificationBell: React.FC = () => {
   useEffect(() => {
     if (!db || !isFirebaseConfigured()) return;
 
-    const q = query(collection(db, 'notifications'), orderBy('created_at', 'desc'), limit(25));
-    const unsubscribe = onSnapshot(
-      q,
-      (snap) => {
-        const items = snap.docs.map((d) => ({ id: d.id, ...d.data() } as SiteNotification));
-        setBroadcasts(items);
-      },
-      (err) => {
-        console.warn('Unable to listen to notifications:', err);
-      }
-    );
+    let unsubscribe: (() => void) | undefined;
+    const timerId = window.setTimeout(() => {
+      if (!db) return;
+      const q = query(collection(db, 'notifications'), orderBy('created_at', 'desc'), limit(25));
+      unsubscribe = onSnapshot(
+        q,
+        (snap) => {
+          const items = snap.docs.map((d) => ({ id: d.id, ...d.data() } as SiteNotification));
+          setBroadcasts(items);
+        },
+        (err) => {
+          console.warn('Unable to listen to notifications:', err);
+        }
+      );
+    }, 1500);
 
-    return () => unsubscribe();
+    return () => {
+      window.clearTimeout(timerId);
+      unsubscribe?.();
+    };
   }, []);
 
   useEffect(() => {

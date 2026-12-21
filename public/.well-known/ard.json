@@ -1,0 +1,26 @@
+{
+  "version": "1.0",
+  "name": "Journal",
+  "description": "Editorial blog platform for long-form essays and community discussions.",
+  "url": "https://bjournal.us.ci",
+  "contact": "mailto:support@bjournal.us.ci",
+  "documentation": "https://bjournal.us.ci/llms.txt",
+  "sitemap": "https://bjournal.us.ci/sitemap.xml",
+  "resources": [
+    {
+      "name": "Articles Directory",
+      "url": "https://bjournal.us.ci/blog",
+      "type": "webpage"
+    },
+    {
+      "name": "Help & Support",
+      "url": "https://bjournal.us.ci/help",
+      "type": "webpage"
+    },
+    {
+      "name": "Contact",
+      "url": "https://bjournal.us.ci/contact",
+      "type": "webpage"
+    }
+  ]
+}

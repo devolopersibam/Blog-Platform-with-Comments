@@ -1,0 +1,17 @@
+# Journal — Editorial Blog Platform with Comments
+
+Journal is an independent editorial publishing platform for long-form essays on design, technology, software engineering, productivity, and tutorials, with interactive reader discussions.
+
+## Public Pages
+- [Home](https://bjournal.us.ci/): Featured essays and latest community articles.
+- [Explore Articles](https://bjournal.us.ci/blog): Full directory with search, category filters, and sorting.
+- [Sitemap](https://bjournal.us.ci/sitemap.xml): Dynamic XML index of all published articles and author profiles.
+- [Help & Support](https://bjournal.us.ci/help): Writer support and ticket system.
+- [Contact Us](https://bjournal.us.ci/contact): Direct inquiries and feedback (`support@bjournal.us.ci`).
+
+## Policies
+- [Privacy Policy](https://bjournal.us.ci/privacy-policy)
+- [Terms of Service](https://bjournal.us.ci/terms-of-service)
+- [Community Guidelines](https://bjournal.us.ci/community-guidelines)
+- [Copyright & DMCA](https://bjournal.us.ci/copyright-policy)
+- [Moderation Policy](https://bjournal.us.ci/moderation-policy)

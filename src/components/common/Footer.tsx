@@ -75,31 +75,31 @@ export const Footer: React.FC = () => {
 
         {/* Bottom Bar */}
         <div
-          className={`flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-4 ${
+          className={`flex flex-col sm:flex-row items-center justify-between text-xs text-slate-600 gap-4 ${
             isPwaMode ? '' : 'pt-6 border-t border-slate-200/40'
           }`}
         >
           <p>© {new Date().getFullYear()} Journal Publishing Inc.</p>
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
-            <Link to="/privacy-policy" className="hover:text-slate-700 transition">
+            <Link to="/privacy-policy" className="hover:text-slate-900 transition">
               Privacy Policy
             </Link>
-            <Link to="/terms-of-service" className="hover:text-slate-700 transition">
+            <Link to="/terms-of-service" className="hover:text-slate-900 transition">
               Terms of Service
             </Link>
-            <Link to="/community-guidelines" className="hover:text-slate-700 transition">
+            <Link to="/community-guidelines" className="hover:text-slate-900 transition">
               Community Guidelines
             </Link>
-            <Link to="/copyright-policy" className="hover:text-slate-700 transition">
+            <Link to="/copyright-policy" className="hover:text-slate-900 transition">
               Copyright &amp; DMCA
             </Link>
-            <Link to="/moderation-policy" className="hover:text-slate-700 transition">
+            <Link to="/moderation-policy" className="hover:text-slate-900 transition">
               Moderation Policy
             </Link>
-            <Link to="/contact" className="hover:text-slate-700 transition">
+            <Link to="/contact" className="hover:text-slate-900 transition">
               Contact Us
             </Link>
-            <Link to="/help" className="hover:text-slate-700 transition">
+            <Link to="/help" className="hover:text-slate-900 transition">
               Help
             </Link>
           </div>

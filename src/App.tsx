@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { PwaInstallProvider } from './context/PwaInstallContext';
@@ -7,29 +7,27 @@ import { AnnouncementBanner } from './components/common/AnnouncementBanner';
 import { Footer } from './components/common/Footer';
 import { ProtectedRoute, AdminRoute } from './components/common/ProtectedRoute';
 import { PageTransition } from './components/common/MotionPrimitives';
-
 import { HomePage } from './pages/HomePage';
-import { BlogListPage } from './pages/BlogListPage';
-import { PostDetailPage } from './pages/PostDetailPage';
-import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { ResetPasswordPage } from './pages/ResetPasswordPage';
-import { UnsubscribePage } from './pages/UnsubscribePage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { ContactPage } from './pages/ContactPage';
-import { HelpPage } from './pages/HelpPage';
-import { CreateEditPostPage } from './pages/CreateEditPostPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { AdminPanelPage } from './pages/AdminPanelPage';
-import { AuthorProfilePage } from './pages/AuthorProfilePage';
-import {
-  PrivacyPolicyPage,
-  TermsOfServicePage,
-  CommunityGuidelinesPage,
-  CopyrightPolicyPage,
-  ModerationPolicyPage,
-} from './pages/PolicyPages';
+
+const BlogListPage = lazy(() => import('./pages/BlogListPage').then((m) => ({ default: m.BlogListPage })));
+const PostDetailPage = lazy(() => import('./pages/PostDetailPage').then((m) => ({ default: m.PostDetailPage })));
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })));
+const UnsubscribePage = lazy(() => import('./pages/UnsubscribePage').then((m) => ({ default: m.UnsubscribePage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
+const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
+const HelpPage = lazy(() => import('./pages/HelpPage').then((m) => ({ default: m.HelpPage })));
+const CreateEditPostPage = lazy(() => import('./pages/CreateEditPostPage').then((m) => ({ default: m.CreateEditPostPage })));
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const AdminPanelPage = lazy(() => import('./pages/AdminPanelPage').then((m) => ({ default: m.AdminPanelPage })));
+const AuthorProfilePage = lazy(() => import('./pages/AuthorProfilePage').then((m) => ({ default: m.AuthorProfilePage })));
+const PrivacyPolicyPage = lazy(() => import('./pages/PolicyPages').then((m) => ({ default: m.PrivacyPolicyPage })));
+const TermsOfServicePage = lazy(() => import('./pages/PolicyPages').then((m) => ({ default: m.TermsOfServicePage })));
+const CommunityGuidelinesPage = lazy(() => import('./pages/PolicyPages').then((m) => ({ default: m.CommunityGuidelinesPage })));
+const CopyrightPolicyPage = lazy(() => import('./pages/PolicyPages').then((m) => ({ default: m.CopyrightPolicyPage })));
+const ModerationPolicyPage = lazy(() => import('./pages/PolicyPages').then((m) => ({ default: m.ModerationPolicyPage })));
 
 export function App() {
   return (
@@ -41,7 +39,14 @@ export function App() {
           <Navbar />
           <main className="flex-grow">
             <PageTransition>
-              <Routes>
+              <Suspense
+                fallback={
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center text-xs text-slate-500">
+                    Loading...
+                  </div>
+                }
+              >
+                <Routes>
               {/* Public Routes */}
               <Route path="/" element={<HomePage />} />
               <Route path="/blog" element={<BlogListPage />} />
@@ -102,7 +107,8 @@ export function App() {
                 }
               />
               <Route path="*" element={<NotFoundPage />} />
-              </Routes>
+                </Routes>
+              </Suspense>
             </PageTransition>
           </main>
           <Footer />

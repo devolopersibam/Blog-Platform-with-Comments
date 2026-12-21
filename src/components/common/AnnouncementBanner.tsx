@@ -15,24 +15,31 @@ export const AnnouncementBanner: React.FC = () => {
   useEffect(() => {
     if (!db || !isFirebaseConfigured()) return;
 
-    const settingsRef = doc(db, 'settings', 'platform');
-    const unsubscribe = onSnapshot(
-      settingsRef,
-      (snap) => {
-        if (!snap.exists()) {
-          setNotice('');
-          return;
+    let unsubscribe: (() => void) | undefined;
+    const timerId = window.setTimeout(() => {
+      if (!db) return;
+      const settingsRef = doc(db, 'settings', 'platform');
+      unsubscribe = onSnapshot(
+        settingsRef,
+        (snap) => {
+          if (!snap.exists()) {
+            setNotice('');
+            return;
+          }
+          const data = snap.data() as Partial<PlatformSettings>;
+          setNotice(typeof data.maintenance_notice === 'string' ? data.maintenance_notice : '');
+          setEnabled(data.maintenance_notice_enabled !== false);
+        },
+        (err) => {
+          console.warn('Unable to listen to site announcement:', err);
         }
-        const data = snap.data() as Partial<PlatformSettings>;
-        setNotice(typeof data.maintenance_notice === 'string' ? data.maintenance_notice : '');
-        setEnabled(data.maintenance_notice_enabled !== false);
-      },
-      (err) => {
-        console.warn('Unable to listen to site announcement:', err);
-      }
-    );
+      );
+    }, 1200);
 
-    return () => unsubscribe();
+    return () => {
+      window.clearTimeout(timerId);
+      unsubscribe?.();
+    };
   }, []);
 
   const trimmed = notice.trim();

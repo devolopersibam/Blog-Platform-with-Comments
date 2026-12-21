@@ -88,7 +88,7 @@ export const HomePage: React.FC = () => {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-sm font-medium text-slate-500">
+              <h2 className="text-sm font-medium text-slate-600">
                 Editor's Choice
               </h2>
             </div>
@@ -105,7 +105,7 @@ export const HomePage: React.FC = () => {
               <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
                 Latest Essays & Guides
               </h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-600 mt-1">
                 Fresh insights published by community authors
               </p>
             </div>
@@ -129,7 +129,7 @@ export const HomePage: React.FC = () => {
             <h2 className="text-xl font-semibold tracking-tight text-slate-900">
               Built for focused reading and writing
             </h2>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-slate-600 mt-1">
               Quiet tools that stay out of the way of the words
             </p>
           </div>

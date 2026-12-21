@@ -9,6 +9,11 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **PageSpeed, Accessibility & Agent Discoverability Optimizations (`index.html`, `App.tsx`, `vite.config.ts`, `Footer.tsx`, `HomePage.tsx`, `public/llms.txt`, `public/.well-known/ard.json`)**:
+  - Deferred Google Fonts loading (`media="print" onload="this.media='all'"`) to eliminate render-blocking CSS.
+  - Added `React.lazy()` + `<Suspense>` route code-splitting in `src/App.tsx`, `manualChunks` (`react-vendor`, `firebase`, `lexical`, `icons`), and `sourcemap: true` in `vite.config.ts`.
+  - Resized `public/app-logo.png` to `64x64` (`1.2 KB`) for displayed navbar/footer dimensions.
+  - Improved WCAG AA contrast (`text-slate-600`) in `Footer.tsx` and `HomePage.tsx`, deferred non-critical `onSnapshot` listeners in `AnnouncementBanner.tsx` and `NotificationBell.tsx`, and added `public/llms.txt` + `public/.well-known/ard.json`.
 - **Google Sign-In Loading Spinner & PWA Auth Fix (`LoginPage.tsx`, `RegisterPage.tsx`, `authService.ts`)**:
   - Added `googleSubmitting` loading spinner (`Loader2` + `Verifying with Google...`) on the Google Sign-In button in `LoginPage.tsx` and `RegisterPage.tsx`, plus auto-navigation when a redirect session completes.
   - Fixed Google Auth failing in mobile PWAs by removing the forced `signInWithRedirect` branch (which failed on cross-origin third-party storage partitioning between `bjournal.us.ci` and `firebaseapp.com`), using `signInWithPopup` first and falling back to `signInWithRedirect` only if the popup is blocked or unsupported.
