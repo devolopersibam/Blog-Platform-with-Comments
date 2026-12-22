@@ -110,7 +110,7 @@ import {
 } from 'lucide-react';
 import { CodeBlockCustomColors, CodeBlockStyle } from '../../types';
 import { ImageNode, $createImageNode, IMAGE_TRANSFORMER } from './LexicalImageNode';
-import { parseGoogleDriveImageUrl } from '../../lib/media';
+import { parseTrustedCloudImageUrl } from '../../lib/media';
 import {
   GOOGLE_FONTS,
   GoogleFontCategory,
@@ -651,7 +651,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
   const [imageAltInput, setImageAltInput] = useState('');
   const [imageError, setImageError] = useState<string | null>(null);
 
-  const parsedDrivePreview = parseGoogleDriveImageUrl(driveLinkInput);
+  const parsedDrivePreview = parseTrustedCloudImageUrl(driveLinkInput);
   const [drivePreviewUrl, setDrivePreviewUrl] = useState<string>('');
   const [drivePreviewStatus, setDrivePreviewStatus] = useState<'idle' | 'loading' | 'loaded' | 'error'>('idle');
   const [driveFallbackIndex, setDriveFallbackIndex] = useState<number>(0);
@@ -1155,11 +1155,13 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
       setDriveFallbackIndex(0);
       return;
     }
-    const parsed = parseGoogleDriveImageUrl(trimmed);
+    const parsed = parseTrustedCloudImageUrl(trimmed);
     if (!parsed) {
       setDrivePreviewUrl('');
       setDrivePreviewStatus('error');
-      setImageError('Only Google Drive image links (drive.google.com) are allowed.');
+      setImageError(
+        'Enter an HTTPS image link from a supported cloud drive or storage provider (Google Drive, OneDrive, Dropbox, iCloud, Box, pCloud, JioCloud, Zoho, Firebase, S3, R2, Cloudinary, GitHub, Unsplash, or Picsum).'
+      );
       return;
     }
     setDriveFallbackIndex(0);
@@ -1172,11 +1174,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
       setDrivePreviewStatus('error');
       return;
     }
-    const fallbacks = [
-      `https://lh3.googleusercontent.com/d/${parsedDrivePreview.fileId}`,
-      `https://drive.google.com/thumbnail?id=${parsedDrivePreview.fileId}&sz=w1600`,
-      `https://drive.google.com/uc?export=view&id=${parsedDrivePreview.fileId}`,
-    ];
+    const fallbacks = parsedDrivePreview.fallbackUrls;
     const nextIdx = driveFallbackIndex + 1;
     if (nextIdx < fallbacks.length) {
       setDriveFallbackIndex(nextIdx);
@@ -1184,16 +1182,18 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
       setDrivePreviewStatus('loading');
     } else {
       setDrivePreviewStatus('error');
-      setImageError('Could not load preview. Make sure the Google Drive file is shared as "Anyone with the link".');
+      setImageError(
+        `Could not load preview from ${parsedDrivePreview.provider}. Make sure the file is shared publicly or uses a direct image URL.`
+      );
     }
   };
 
   const handleInsertDriveImage = () => {
     if (!parsedDrivePreview || drivePreviewStatus !== 'loaded' || !drivePreviewUrl) {
       if (!parsedDrivePreview) {
-        setImageError('Only Google Drive image links (drive.google.com) are allowed.');
+        setImageError('Please paste a valid image link from a supported cloud drive or storage provider.');
       } else if (drivePreviewStatus === 'loading') {
-        setImageError('Please wait for the Google Drive image preview to finish loading.');
+        setImageError('Please wait for the cloud image preview to finish loading.');
       }
       return;
     }
@@ -1833,7 +1833,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             type="button"
             onClick={openImagePopup}
             className={btnClass(imagePopupOpen)}
-            data-tooltip="Insert Google Drive Image" aria-label="Insert Google Drive Image"
+            data-tooltip="Insert Cloud Image" aria-label="Insert Cloud Image"
           >
             <ImageIcon className="w-4 h-4" />
           </button>
@@ -2433,122 +2433,153 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
         </div>
       )}
 
-      {/* Insert Google Drive Image UI Popup */}
-      {imagePopupOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/25 backdrop-blur-[2px]"
-          onClick={() => setImagePopupOpen(false)}
-        >
+      {/* Insert Trusted Cloud Drive / Storage Image UI Popup */}
+      {imagePopupOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="w-full max-w-md bg-white rounded-2xl border border-slate-200/90 shadow-xl p-5 space-y-3.5"
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.preventDefault();
-                setImagePopupOpen(false);
-              } else if (e.key === 'Enter') {
-                e.preventDefault();
-                handleInsertDriveImage();
-              }
-            }}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/30 backdrop-blur-[2px] journal-backdrop-enter"
+            onClick={() => setImagePopupOpen(false)}
           >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ImageIcon className="w-4 h-4 text-slate-700" />
-                <h3 className="text-sm font-semibold text-slate-900">
-                  Insert Google Drive Image
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setImagePopupOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors"
-                aria-label="Close"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <p className="text-xs text-slate-500">
-              Paste a Google Drive share link. For security, only{' '}
-              <span className="font-medium text-slate-700">drive.google.com</span> links are accepted
-              and converted to a direct preview.
-            </p>
-
-            <div className="space-y-2.5">
-              <div className="relative">
-                <Link2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="url"
-                  value={driveLinkInput}
-                  onChange={(e) => handleDriveLinkChange(e.target.value)}
-                  placeholder="https://drive.google.com/file/d/.../view"
-                  autoFocus
-                  className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
-                />
-              </div>
-
-              <div className="relative">
-                <AlignLeft className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={imageAltInput}
-                  onChange={(e) => setImageAltInput(e.target.value)}
-                  placeholder="Caption / Alt text (optional)"
-                  className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
-                />
-              </div>
-
-              {drivePreviewUrl && drivePreviewStatus !== 'error' && (
-                <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 space-y-1.5">
-                  {drivePreviewStatus === 'loading' && (
-                    <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-500">
-                      <span className="w-4 h-4 rounded-full border-2 border-slate-300 border-t-slate-800 animate-spin" />
-                      <span>Processing Google Drive link &amp; loading preview...</span>
-                    </div>
-                  )}
-                  <img
-                    src={drivePreviewUrl}
-                    alt={imageAltInput || 'Google Drive preview'}
-                    onLoad={() => setDrivePreviewStatus('loaded')}
-                    onError={handleDriveImageError}
-                    className={`w-full max-h-44 object-contain rounded-lg ${
-                      drivePreviewStatus === 'loaded' ? 'block' : 'hidden'
-                    }`}
-                  />
-                  {drivePreviewStatus === 'loaded' && (
-                    <p className="text-[11px] text-emerald-700 font-medium px-1">
-                      Preview ready — click Insert Image to add it to your article
-                    </p>
-                  )}
+            <div
+              className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl border-t sm:border border-slate-200/90 shadow-xl p-5 sm:p-6 space-y-4 journal-modal-enter"
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setImagePopupOpen(false);
+                } else if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleInsertDriveImage();
+                }
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ImageIcon className="w-4 h-4 text-slate-700 shrink-0" />
+                  <h3 className="text-sm sm:text-base font-semibold text-slate-900">
+                    Insert Cloud Image
+                  </h3>
                 </div>
-              )}
+                <button
+                  type="button"
+                  onClick={() => setImagePopupOpen(false)}
+                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
+                  aria-label="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
 
-              {imageError && (
-                <p className="text-xs text-rose-600 font-medium">{imageError}</p>
-              )}
-            </div>
+              <div className="space-y-2">
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Paste a share or direct image link from a trusted cloud drive or storage provider:
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    'Google Drive',
+                    'OneDrive',
+                    'Dropbox',
+                    'iCloud',
+                    'Box',
+                    'pCloud',
+                    'JioCloud',
+                    'Zoho',
+                    'Firebase / S3 / R2',
+                    'Cloudinary / GitHub',
+                  ].map((providerName) => (
+                    <span
+                      key={providerName}
+                      className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium"
+                    >
+                      {providerName}
+                    </span>
+                  ))}
+                </div>
+              </div>
 
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setImagePopupOpen(false)}
-                className="px-4 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={drivePreviewStatus !== 'loaded'}
-                onClick={handleInsertDriveImage}
-                className="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-colors disabled:opacity-40"
-              >
-                Insert Image
-              </button>
+              <div className="space-y-2.5">
+                <div className="relative">
+                  <Link2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input
+                    type="url"
+                    value={driveLinkInput}
+                    onChange={(e) => handleDriveLinkChange(e.target.value)}
+                    placeholder="https://drive.google.com/... or https://dropbox.com/..."
+                    autoFocus
+                    className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+                  />
+                </div>
+
+                <div className="relative">
+                  <AlignLeft className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={imageAltInput}
+                    onChange={(e) => setImageAltInput(e.target.value)}
+                    placeholder="Caption / Alt text (optional)"
+                    className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+                  />
+                </div>
+
+                {drivePreviewUrl && drivePreviewStatus !== 'error' && (
+                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2.5 space-y-2">
+                    {parsedDrivePreview && (
+                      <div className="flex items-center justify-between px-1">
+                        <span className="text-[11px] font-medium text-slate-500">
+                          Provider: <span className="text-slate-800">{parsedDrivePreview.provider}</span>
+                        </span>
+                        {drivePreviewStatus === 'loaded' && (
+                          <span className="text-[11px] text-emerald-700 font-medium">
+                            Preview ready
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {drivePreviewStatus === 'loading' && (
+                      <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-500">
+                        <span className="w-4 h-4 rounded-full border-2 border-slate-300 border-t-slate-800 animate-spin" />
+                        <span>Loading preview from {parsedDrivePreview?.provider || 'cloud'}...</span>
+                      </div>
+                    )}
+                    <img
+                      src={drivePreviewUrl}
+                      alt={imageAltInput || 'Cloud image preview'}
+                      onLoad={() => setDrivePreviewStatus('loaded')}
+                      onError={handleDriveImageError}
+                      className={`w-full max-h-44 object-contain rounded-lg ${
+                        drivePreviewStatus === 'loaded' ? 'block' : 'hidden'
+                      }`}
+                    />
+                  </div>
+                )}
+
+                {imageError && (
+                  <p className="text-xs text-rose-600 font-medium leading-relaxed">{imageError}</p>
+                )}
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setImagePopupOpen(false)}
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-full transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={drivePreviewStatus !== 'loaded'}
+                  onClick={handleInsertDriveImage}
+                  className="w-full sm:w-auto px-5 py-2.5 sm:py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-colors disabled:opacity-40 cursor-pointer"
+                >
+                  Insert Image
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       {/* Paste Markdown Popup (Bottom Sheet on Mobile, Centered Split/Toggle Dialog on Desktop) */}
       {pasteMdOpen &&

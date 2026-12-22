@@ -166,13 +166,32 @@ const TRUSTED_DRIVE_HOST_PATTERNS: RegExp[] = [
   // Apple
   /(^|\.)icloud\.com$/,
   /(^|\.)icloud-content\.com$/,
-  // Jio
+  // Dropbox & Box & pCloud
+  /(^|\.)dropbox\.com$/,
+  /^dl\.dropboxusercontent\.com$/,
+  /(^|\.)box\.com$/,
+  /^dl\.boxcloud\.com$/,
+  /(^|\.)pcloud\.com$/,
+  /(^|\.)filedn\.com$/,
+  // Jio & Zoho
   /(^|\.)jiocloud\.com$/,
-  // Zoho
   /(^|\.)zoho\.com$/,
   /(^|\.)zoho\.in$/,
   /(^|\.)zohopublic\.com$/,
   /(^|\.)zohopublic\.in$/,
+  // Cloud Object Storage & Developer CDNs
+  /^firebasestorage\.googleapis\.com$/,
+  /(^|\.)firebasestorage\.app$/,
+  /(^|\.)r2\.dev$/,
+  /(^|\.)r2\.cloudflarestorage\.com$/,
+  /(^|\.)s3\.amazonaws\.com$/,
+  /^s3\.[a-z0-9-]+\.amazonaws\.com$/,
+  /(^|\.)digitaloceanspaces\.com$/,
+  /^res\.cloudinary\.com$/,
+  /^raw\.githubusercontent\.com$/,
+  /^user-images\.githubusercontent\.com$/,
+  /^private-user-images\.githubusercontent\.com$/,
+  /^i\.imgur\.com$/,
   // Built-in platform media
   /^images\.unsplash\.com$/,
   /^picsum\.photos$/,
@@ -184,18 +203,39 @@ export const isTrustedDriveHost = (hostname: string): boolean => {
   return TRUSTED_DRIVE_HOST_PATTERNS.some((pattern) => pattern.test(host));
 };
 
-/**
- * Validates that an image URL belongs to a trusted drive/media provider
- * (Google, Microsoft, Apple, Jio, Zoho, or built-in Unsplash/Picsum/DiceBear),
- * and converts Google Drive share links to direct preview URLs.
- */
-export const normalizeTrustedImageUrl = (rawUrl: string): string | null => {
+export const getTrustedCloudProviderLabel = (hostname: string): string => {
+  const host = hostname.toLowerCase();
+  if (host === 'drive.google.com' || host.endsWith('.googleusercontent.com')) return 'Google Drive';
+  if (host.includes('photos.google') || host === 'photos.app.goo.gl') return 'Google Photos';
+  if (host === 'storage.googleapis.com') return 'Google Cloud Storage';
+  if (host.includes('onedrive') || host.includes('1drv') || host.includes('sharepoint')) return 'Microsoft OneDrive';
+  if (host.includes('icloud')) return 'Apple iCloud';
+  if (host.includes('dropbox')) return 'Dropbox';
+  if (host.includes('box.com') || host.includes('boxcloud')) return 'Box';
+  if (host.includes('pcloud') || host.includes('filedn')) return 'pCloud';
+  if (host.includes('jiocloud')) return 'JioCloud';
+  if (host.includes('zoho')) return 'Zoho WorkDrive';
+  if (host.includes('firebasestorage')) return 'Firebase Storage';
+  if (host.includes('r2.dev') || host.includes('r2.cloudflarestorage')) return 'Cloudflare R2';
+  if (host.includes('amazonaws.com')) return 'AWS S3';
+  if (host.includes('digitaloceanspaces')) return 'DigitalOcean Spaces';
+  if (host.includes('cloudinary')) return 'Cloudinary';
+  if (host.includes('githubusercontent')) return 'GitHub';
+  if (host === 'i.imgur.com') return 'Imgur';
+  if (host === 'images.unsplash.com') return 'Unsplash';
+  if (host === 'picsum.photos') return 'Lorem Picsum';
+  return hostname;
+};
+
+export interface ParsedCloudImage {
+  provider: string;
+  directUrl: string;
+  fallbackUrls: string[];
+}
+
+export const parseTrustedCloudImageUrl = (rawUrl: string): ParsedCloudImage | null => {
   const trimmed = rawUrl.trim();
   if (!trimmed) return null;
-
-  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
-    return trimmed;
-  }
 
   let parsed: URL;
   try {
@@ -208,16 +248,59 @@ export const normalizeTrustedImageUrl = (rawUrl: string): string | null => {
     return null;
   }
 
-  if (!isTrustedDriveHost(parsed.hostname)) {
+  const host = parsed.hostname.toLowerCase();
+  if (!isTrustedDriveHost(host)) {
     return null;
   }
 
-  if (parsed.hostname.toLowerCase() === 'drive.google.com') {
-    const converted = parseGoogleDriveImageUrl(trimmed);
-    return converted ? converted.directUrl : null;
+  const provider = getTrustedCloudProviderLabel(host);
+
+  if (host === 'drive.google.com') {
+    const gdrive = parseGoogleDriveImageUrl(trimmed);
+    if (!gdrive) return null;
+    return {
+      provider,
+      directUrl: gdrive.directUrl,
+      fallbackUrls: [
+        `https://lh3.googleusercontent.com/d/${gdrive.fileId}`,
+        `https://drive.google.com/thumbnail?id=${gdrive.fileId}&sz=w1600`,
+        `https://drive.google.com/uc?export=view&id=${gdrive.fileId}`,
+      ],
+    };
   }
 
-  return parsed.href;
+  if (host === 'dropbox.com' || host === 'www.dropbox.com') {
+    const nextUrl = new URL(parsed.href);
+    nextUrl.searchParams.delete('dl');
+    nextUrl.searchParams.set('raw', '1');
+    return {
+      provider,
+      directUrl: nextUrl.toString(),
+      fallbackUrls: [nextUrl.toString()],
+    };
+  }
+
+  return {
+    provider,
+    directUrl: parsed.href,
+    fallbackUrls: [parsed.href],
+  };
+};
+
+/**
+ * Validates that an image URL belongs to a trusted drive/storage provider,
+ * and converts share links (e.g. Google Drive, Dropbox) to direct preview URLs.
+ */
+export const normalizeTrustedImageUrl = (rawUrl: string): string | null => {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+    return trimmed;
+  }
+
+  const parsedCloud = parseTrustedCloudImageUrl(trimmed);
+  return parsedCloud ? parsedCloud.directUrl : null;
 };
 
 export const isSafeImageUrl = (url: string): boolean => {
