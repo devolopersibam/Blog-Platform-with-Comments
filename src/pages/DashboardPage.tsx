@@ -21,7 +21,8 @@ import {
   LifeBuoy,
   Globe,
   Link2,
-  Lock
+  Lock,
+  Copy
 } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
@@ -485,6 +486,23 @@ export const DashboardPage: React.FC = () => {
                         <option value="private">Private</option>
                       </select>
                     </div>
+                    {post.visibility === 'unlisted' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const url = `${window.location.origin}/post/${post.published ? post.slug : post.id}`;
+                          void navigator.clipboard
+                            .writeText(url)
+                            .then(() => setToastMessage('Unlisted link copied to clipboard'))
+                            .catch(() => setToastMessage('Could not copy link'));
+                        }}
+                        className="p-2 text-slate-500 hover:text-slate-900 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
+                        data-tooltip="Copy Unlisted Link"
+                        aria-label="Copy Unlisted Link"
+                      >
+                        <Copy className="w-4 h-4" />
+                      </button>
+                    )}
                     <Link
                       to={`/post/${post.published ? post.slug : post.id}`}
                       className="p-2 text-slate-400 hover:text-slate-900 rounded-full hover:bg-slate-100 transition"

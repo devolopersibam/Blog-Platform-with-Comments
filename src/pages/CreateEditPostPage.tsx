@@ -16,7 +16,7 @@ import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
 import { MediaPickerModal } from '../components/common/MediaPickerModal';
 import { LexicalEditor, LexicalContentRenderer, stripMarkdownToPlainText } from '../components/blog/LexicalEditor';
-import { ArrowLeft, Save, Eye, EyeOff, PenSquare, Image as ImageIcon, Trash2, AlertTriangle, Clock, LayoutTemplate, BookOpen, ChevronDown, LifeBuoy, Globe, Link2, Lock, WifiOff, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Save, Eye, EyeOff, PenSquare, Image as ImageIcon, Trash2, AlertTriangle, Clock, LayoutTemplate, BookOpen, ChevronDown, LifeBuoy, Globe, Link2, Lock, WifiOff, ShieldCheck, Copy, Check } from 'lucide-react';
 
 export const CreateEditPostPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -37,6 +37,7 @@ export const CreateEditPostPage: React.FC = () => {
   const [codeBlockColors, setCodeBlockColors] = useState<CodeBlockCustomColors | null>(null);
   const [published, setPublished] = useState<boolean>(false);
   const [visibility, setVisibility] = useState<PostVisibility>('public');
+  const [copiedUnlistedLink, setCopiedUnlistedLink] = useState<boolean>(false);
   const [moderationStatus, setModerationStatus] = useState<ModerationStatus>('draft');
   const [rejectionReason, setRejectionReason] = useState<string>('');
   const [rejectedAt, setRejectedAt] = useState<string>('');
@@ -823,6 +824,56 @@ export const CreateEditPostPage: React.FC = () => {
                   ? 'Unlisted: Hidden from Home, Explore, search, author page, and sitemap — anyone with the direct link can read it.'
                   : 'Private: Hidden from everyone except you and admins, even with the direct link.'}
             </p>
+            {visibility === 'unlisted' && (() => {
+              const targetSegment = slug || draftId;
+              const unlistedUrl =
+                typeof window !== 'undefined' && targetSegment
+                  ? `${window.location.origin}/post/${targetSegment}`
+                  : '';
+
+              const handleCopyUnlisted = async () => {
+                if (!unlistedUrl) return;
+                try {
+                  await navigator.clipboard.writeText(unlistedUrl);
+                  setCopiedUnlistedLink(true);
+                  setToastMessage('Unlisted link copied to clipboard');
+                  window.setTimeout(() => setCopiedUnlistedLink(false), 2000);
+                } catch {
+                  setToastMessage('Could not copy link');
+                }
+              };
+
+              return (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div className="min-w-0 flex-1">
+                    <span className="block text-[11px] font-medium text-slate-500">
+                      Direct Share Link
+                    </span>
+                    <p className="text-xs font-mono text-slate-800 truncate mt-0.5">
+                      {unlistedUrl || 'Add a title or save draft to generate link'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!unlistedUrl}
+                    onClick={() => void handleCopyUnlisted()}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 transition-colors disabled:opacity-40 shrink-0 cursor-pointer"
+                  >
+                    {copiedUnlistedLink ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5 text-slate-600" />
+                        <span>Copy Link</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Cover Image Input + Popup Picker */}
