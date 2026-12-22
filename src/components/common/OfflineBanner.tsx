@@ -33,7 +33,7 @@ export const OfflineBanner: React.FC = () => {
       <div className="max-w-7xl mx-auto flex items-center justify-center gap-2 text-center">
         <WifiOff className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
         <p className="font-medium leading-snug">
-          You are offline — cached articles remain readable and changes will sync when reconnected
+          You are offline , Please connect to internet
         </p>
       </div>
     </div>
