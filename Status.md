@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Encrypted Temp-Cache & 10-Day Inactivity Session Expiry (`memoryCache.ts`, `sessionSecurity.ts`, `authService.ts`, `AuthContext.tsx`, `postService.ts`)**:
+  - Upgraded `TempMemoryCache` to encrypt all cached payloads using an ephemeral, non-extractable Web Crypto `AES-GCM-256` key (random 12-byte IV per write, key rotated on `clear()`), plus strict hard expiry (`expiresAt` / `10m` default `maxAgeMs`) and automatic expired-entry pruning.
+  - Added `src/lib/sessionSecurity.ts` (`SESSION_INACTIVITY_LIMIT_MS` = 10 days) and wired it into `authService.ts` + `AuthContext.tsx` so inactive sessions expire automatically on restore, tab return, or periodic check, signing out and clearing the encrypted cache.
 - **Temp-Cache Memory System (`src/lib/memoryCache.ts`, `postService.ts`, `commentService.ts`, `authService.ts`)**:
   - Added `TempMemoryCache` (`memoryCache` singleton) with per-key TTL, in-flight request deduplication, stale-while-revalidate (SWR) background refresh, and bounded LRU eviction (`250` entries).
   - Cached profiles (`5m`), post lists (`60s`), post details (`2m`), comment counts (`60s`), and post comments (`45s`), with automatic prefix invalidation on post/comment writes and full `memoryCache.clear()` on `logout()`.

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, Profile } from '../types';
 import { authService } from '../services/authService';
+import { isSessionInactiveExpired, touchSessionActivity } from '../lib/sessionSecurity';
 
 interface AuthContextType {
   user: User | null;
@@ -54,6 +55,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isMounted = false;
     };
   }, []);
+
+  // Enforce 10-day inactivity session expiration and track active usage
+  useEffect(() => {
+    if (!user) return;
+
+    const checkExpiryOrTouch = () => {
+      if (isSessionInactiveExpired()) {
+        void authService.logout().finally(() => {
+          setUser(null);
+          setProfile(null);
+        });
+        return;
+      }
+      touchSessionActivity();
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        checkExpiryOrTouch();
+      }
+    };
+
+    window.addEventListener('pointerdown', checkExpiryOrTouch, { passive: true });
+    window.addEventListener('keydown', checkExpiryOrTouch, { passive: true });
+    window.addEventListener('scroll', checkExpiryOrTouch, { passive: true });
+    document.addEventListener('visibilitychange', handleVisibility);
+    const intervalId = window.setInterval(checkExpiryOrTouch, 5 * 60_000);
+
+    return () => {
+      window.removeEventListener('pointerdown', checkExpiryOrTouch);
+      window.removeEventListener('keydown', checkExpiryOrTouch);
+      window.removeEventListener('scroll', checkExpiryOrTouch);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.clearInterval(intervalId);
+    };
+  }, [user]);
 
   const login = async (email: string, password: string) => {
     setLoading(true);

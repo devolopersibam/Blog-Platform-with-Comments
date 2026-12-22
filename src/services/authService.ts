@@ -24,6 +24,11 @@ import {
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 import { memoryCache } from '../lib/memoryCache';
+import {
+  clearSessionActivity,
+  isSessionInactiveExpired,
+  touchSessionActivity,
+} from '../lib/sessionSecurity';
 import { adminService } from './adminService';
 import { Profile, User, UserRole } from '../types';
 import { getAvatarUrl } from '../lib/media';
@@ -153,6 +158,10 @@ export const authService = {
 
       const fbUser = auth.currentUser;
       if (!fbUser) return { user: null, profile: null };
+      if (isSessionInactiveExpired()) {
+        await this.logout();
+        return { user: null, profile: null };
+      }
       await assertNotDeletedUser(fbUser);
       if (!fbUser.emailVerified) {
         await signOut(auth);
@@ -161,6 +170,7 @@ export const authService = {
 
       const user = mapFirebaseUser(fbUser);
       const profile = await fetchFirestoreProfile(user);
+      touchSessionActivity(true);
       return { user, profile };
     } catch (err) {
       console.error('Error fetching Firebase session:', err);
@@ -208,6 +218,7 @@ export const authService = {
     clearAuthRateLimit('login', cleanEmail);
     const user = mapFirebaseUser(cred.user);
     const profile = await fetchFirestoreProfile(user);
+    touchSessionActivity(true);
     return { user, profile };
   },
 
@@ -311,6 +322,7 @@ export const authService = {
 
     if (snap.exists()) {
       const profile = await fetchFirestoreProfile(user);
+      touchSessionActivity(true);
       return { user, profile, isNewRegistration: false };
     }
 
@@ -363,6 +375,7 @@ export const authService = {
     };
 
     await setDoc(doc(db!, 'profiles', user.id), profile, { merge: true });
+    touchSessionActivity(true);
     return profile;
   },
 
@@ -432,6 +445,7 @@ export const authService = {
   // Logout
   async logout(): Promise<void> {
     memoryCache.clear();
+    clearSessionActivity();
     if (auth && isFirebaseConfigured()) {
       await signOut(auth);
     }
@@ -449,6 +463,8 @@ export const authService = {
     };
 
     await setDoc(doc(db!, 'profiles', currentProfile.id), updatedProfile, { merge: true });
+    memoryCache.invalidate(`profile:${currentProfile.id}`);
+    memoryCache.invalidate('posts:');
     if (auth?.currentUser && (updates.display_name || updates.avatar_url)) {
       await updateFirebaseAuthProfile(auth.currentUser, {
         displayName: updatedProfile.display_name,

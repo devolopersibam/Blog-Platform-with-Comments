@@ -189,7 +189,7 @@ export const postService = {
     if (!db || !isFirebaseConfigured()) return null;
 
     // Fast path: check cached published posts list before hitting Firestore
-    const cachedPublished = memoryCache.get<BlogPost[]>('posts:published');
+    const cachedPublished = await memoryCache.get<BlogPost[]>('posts:published');
     if (cachedPublished && !cachedPublished.isStale) {
       const hit = cachedPublished.data.find((p) => p.slug === slug || p.id === slug);
       if (hit) return hit;
