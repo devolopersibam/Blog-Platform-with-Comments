@@ -18,15 +18,28 @@ import {
   TableNode,
   TableRowNode,
   TableCellNode,
+  TableCellHeaderStates,
   INSERT_TABLE_COMMAND,
+  $createTableNode,
+  $createTableRowNode,
+  $createTableCellNode,
   $isTableNode,
+  $isTableRowNode,
+  $isTableCellNode,
   $insertTableRowAtSelection,
   $insertTableColumnAtSelection,
   $deleteTableRowAtSelection,
   $deleteTableColumnAtSelection,
 } from '@lexical/table';
 import { LinkNode, AutoLinkNode, TOGGLE_LINK_COMMAND, $createLinkNode, $isLinkNode } from '@lexical/link';
-import { $convertFromMarkdownString, $convertToMarkdownString, $generateNodesFromMarkdownString, TRANSFORMERS } from '@lexical/markdown';
+import {
+  $convertFromMarkdownString,
+  $convertToMarkdownString,
+  $generateNodesFromMarkdownString,
+  ElementTransformer,
+  isTableRowDivider,
+  TRANSFORMERS,
+} from '@lexical/markdown';
 import { $getSelectionStyleValueForProperty, $patchStyleText, $setBlocksType } from '@lexical/selection';
 import { $findMatchingParent, $getNearestNodeOfType, mergeRegister } from '@lexical/utils';
 import {
@@ -101,7 +114,87 @@ import {
   loadGoogleFontsFromEditorState,
 } from '../../lib/googleFonts';
 
-const EDITOR_TRANSFORMERS = [IMAGE_TRANSFORMER, ...TRANSFORMERS];
+const TABLE_ROW_REG_EXP = /^\|(.+)\|$/;
+
+const parseMarkdownTableCells = (rowText: string): string[] =>
+  rowText
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((cell) => cell.trim());
+
+const TABLE_TRANSFORMER: ElementTransformer = {
+  dependencies: [TableNode, TableRowNode, TableCellNode],
+  export: (node) => {
+    if (!$isTableNode(node)) return null;
+    const rows = node.getChildren().filter($isTableRowNode);
+    if (rows.length === 0) return null;
+
+    const lines: string[] = [];
+    rows.forEach((row, rowIndex) => {
+      const cells = row.getChildren().filter($isTableCellNode);
+      const cellTexts = cells.map((cell) => cell.getTextContent().replace(/\n+/g, ' ').trim());
+      lines.push(`| ${cellTexts.join(' | ')} |`);
+      if (rowIndex === 0) {
+        lines.push(`| ${cellTexts.map(() => '---').join(' | ')} |`);
+      }
+    });
+    return lines.join('\n');
+  },
+  regExp: TABLE_ROW_REG_EXP,
+  replace: (parentNode, children, match) => {
+    const rowText = match[0];
+
+    // Divider row (| --- | --- |): promote previous row to header cells
+    if (isTableRowDivider(rowText)) {
+      const prevSibling = parentNode.getPreviousSibling();
+      if (prevSibling && $isTableNode(prevSibling)) {
+        const lastRow = prevSibling.getLastChild();
+        if (lastRow && $isTableRowNode(lastRow)) {
+          for (const cell of lastRow.getChildren()) {
+            if ($isTableCellNode(cell)) {
+              cell.setHeaderStyles(TableCellHeaderStates.ROW);
+            }
+          }
+        }
+        parentNode.remove();
+        return;
+      }
+    }
+
+    const cells = parseMarkdownTableCells(rowText);
+    if (cells.length === 0) return;
+
+    const tableRow = $createTableRowNode();
+    for (const cellText of cells) {
+      const cell = $createTableCellNode(TableCellHeaderStates.NO_STATUS);
+      const paragraph = $createParagraphNode();
+      if (cellText) {
+        paragraph.append($createTextNode(cellText));
+      }
+      cell.append(paragraph);
+      tableRow.append(cell);
+    }
+
+    const prevSibling = parentNode.getPreviousSibling();
+    if (prevSibling && $isTableNode(prevSibling)) {
+      prevSibling.append(tableRow);
+      parentNode.remove();
+      return;
+    }
+
+    // Also preserve inline children if single cell fallback not needed
+    void children;
+    const tableNode = $createTableNode();
+    tableNode.append(tableRow);
+    parentNode.replace(tableNode);
+  },
+  type: 'element',
+};
+
+const normalizeMarkdownLineEndings = (md: string): string => md.replace(/\r\n?/g, '\n');
+
+const EDITOR_TRANSFORMERS = [IMAGE_TRANSFORMER, TABLE_TRANSFORMER, ...TRANSFORMERS];
 
 const FONT_SIZE_OPTIONS = ['12px', '14px', '16px', '18px', '20px', '24px', '28px', '32px'];
 
@@ -816,7 +909,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
   };
 
   const handleInsertPastedMarkdown = (replaceAll: boolean) => {
-    const trimmed = pasteMdText.trim();
+    const trimmed = normalizeMarkdownLineEndings(pasteMdText).trim();
     if (!trimmed) return;
     editor.update(() => {
       if (replaceAll) {
@@ -2605,7 +2698,7 @@ const StateSyncPlugin: React.FC<StateSyncPluginProps> = ({
     }
 
     editor.update(() => {
-      $convertFromMarkdownString(value || '', EDITOR_TRANSFORMERS);
+      $convertFromMarkdownString(normalizeMarkdownLineEndings(value || ''), EDITOR_TRANSFORMERS);
     });
   }, [editor, value, editorStateJson, lastEmittedMarkdownRef, lastEmittedJsonRef]);
 
@@ -3454,7 +3547,7 @@ const ReadOnlySyncPlugin: React.FC<LexicalContentRendererProps> = ({ content, ed
       }
     }
     editor.update(() => {
-      $convertFromMarkdownString(content || '', EDITOR_TRANSFORMERS);
+      $convertFromMarkdownString(normalizeMarkdownLineEndings(content || ''), EDITOR_TRANSFORMERS);
     });
   }, [editor, content, editorStateJson]);
   return null;
