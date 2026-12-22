@@ -32,14 +32,16 @@ import {
   $deleteTableColumnAtSelection,
 } from '@lexical/table';
 import { LinkNode, AutoLinkNode, TOGGLE_LINK_COMMAND, $createLinkNode, $isLinkNode } from '@lexical/link';
+import { $generateNodesFromDOM } from '@lexical/html';
 import {
   $convertFromMarkdownString,
   $convertToMarkdownString,
-  $generateNodesFromMarkdownString,
   ElementTransformer,
   isTableRowDivider,
   TRANSFORMERS,
 } from '@lexical/markdown';
+import DOMPurify from 'dompurify';
+import { marked } from 'marked';
 import { $getSelectionStyleValueForProperty, $patchStyleText, $setBlocksType } from '@lexical/selection';
 import { $findMatchingParent, $getNearestNodeOfType, mergeRegister } from '@lexical/utils';
 import {
@@ -48,6 +50,7 @@ import {
   $createTextNode,
   $getRoot,
   $getSelection,
+  $isElementNode,
   $isLineBreakNode,
   $isRangeSelection,
   $isRootOrShadowRoot,
@@ -59,6 +62,7 @@ import {
   FORMAT_ELEMENT_COMMAND,
   FORMAT_TEXT_COMMAND,
   LexicalEditor as LexicalEditorInstance,
+  LexicalNode,
   REDO_COMMAND,
   SELECTION_CHANGE_COMMAND,
   UNDO_COMMAND,
@@ -193,6 +197,73 @@ const TABLE_TRANSFORMER: ElementTransformer = {
 };
 
 const normalizeMarkdownLineEndings = (md: string): string => md.replace(/\r\n?/g, '\n');
+
+const isInlineForRoot = (node: LexicalNode): boolean =>
+  $isTextNode(node) || $isLineBreakNode(node) || ($isElementNode(node) && node.isInline());
+
+const wrapInlineNodesForRoot = (nodes: LexicalNode[]): LexicalNode[] => {
+  const result: LexicalNode[] = [];
+  let inlineBuffer: LexicalNode[] = [];
+
+  const flushBuffer = () => {
+    if (inlineBuffer.length === 0) return;
+    const paragraph = $createParagraphNode();
+    paragraph.append(...inlineBuffer);
+    result.push(paragraph);
+    inlineBuffer = [];
+  };
+
+  for (const node of nodes) {
+    if (isInlineForRoot(node)) {
+      // Skip pure whitespace text nodes between block elements
+      if ($isTextNode(node) && !node.getTextContent().trim() && inlineBuffer.length === 0) {
+        continue;
+      }
+      inlineBuffer.push(node);
+    } else {
+      flushBuffer();
+      result.push(node);
+    }
+  }
+  flushBuffer();
+  return result;
+};
+
+const parseMarkdownAndHtmlToLexicalNodes = (
+  editor: LexicalEditorInstance,
+  rawMarkdown: string
+): LexicalNode[] => {
+  const normalized = normalizeMarkdownLineEndings(rawMarkdown || '').trim();
+  if (!normalized) return [];
+
+  const renderedHtml = marked.parse(normalized, {
+    gfm: true,
+    breaks: true,
+    async: false,
+  }) as string;
+
+  const cleanHtml = DOMPurify.sanitize(renderedHtml, {
+    USE_PROFILES: { html: true },
+    FORBID_TAGS: ['style', 'script', 'iframe', 'object', 'embed', 'form'],
+    FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover'],
+  });
+
+  const parser = new DOMParser();
+  const dom = parser.parseFromString(cleanHtml, 'text/html');
+
+  // Resolve Vite public/ asset paths (e.g. "public/pwa-192x192.png" -> "/pwa-192x192.png")
+  dom.querySelectorAll('img[src]').forEach((img) => {
+    const src = img.getAttribute('src') || '';
+    if (src.startsWith('public/')) {
+      img.setAttribute('src', `/${src.slice('public/'.length)}`);
+    } else if (src.startsWith('./public/')) {
+      img.setAttribute('src', `/${src.slice('./public/'.length)}`);
+    }
+  });
+
+  const generated = $generateNodesFromDOM(editor, dom);
+  return wrapInlineNodesForRoot(generated);
+};
 
 const EDITOR_TRANSFORMERS = [IMAGE_TRANSFORMER, TABLE_TRANSFORMER, ...TRANSFORMERS];
 
@@ -912,12 +983,14 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
     const trimmed = normalizeMarkdownLineEndings(pasteMdText).trim();
     if (!trimmed) return;
     editor.update(() => {
+      const nodes = parseMarkdownAndHtmlToLexicalNodes(editor, trimmed);
+      if (nodes.length === 0) return;
       if (replaceAll) {
-        $convertFromMarkdownString(trimmed, EDITOR_TRANSFORMERS);
+        const root = $getRoot();
+        root.clear();
+        root.append(...nodes);
         return;
       }
-      const nodes = $generateNodesFromMarkdownString(trimmed, EDITOR_TRANSFORMERS);
-      if (nodes.length === 0) return;
       const selection = $getSelection();
       if ($isRangeSelection(selection)) {
         selection.insertNodes(nodes);
@@ -2698,7 +2771,14 @@ const StateSyncPlugin: React.FC<StateSyncPluginProps> = ({
     }
 
     editor.update(() => {
-      $convertFromMarkdownString(normalizeMarkdownLineEndings(value || ''), EDITOR_TRANSFORMERS);
+      const root = $getRoot();
+      root.clear();
+      const nodes = parseMarkdownAndHtmlToLexicalNodes(editor, value || '');
+      if (nodes.length > 0) {
+        root.append(...nodes);
+      } else {
+        $convertFromMarkdownString(normalizeMarkdownLineEndings(value || ''), EDITOR_TRANSFORMERS);
+      }
     });
   }, [editor, value, editorStateJson, lastEmittedMarkdownRef, lastEmittedJsonRef]);
 
@@ -3547,7 +3627,14 @@ const ReadOnlySyncPlugin: React.FC<LexicalContentRendererProps> = ({ content, ed
       }
     }
     editor.update(() => {
-      $convertFromMarkdownString(normalizeMarkdownLineEndings(content || ''), EDITOR_TRANSFORMERS);
+      const root = $getRoot();
+      root.clear();
+      const nodes = parseMarkdownAndHtmlToLexicalNodes(editor, content || '');
+      if (nodes.length > 0) {
+        root.append(...nodes);
+      } else {
+        $convertFromMarkdownString(normalizeMarkdownLineEndings(content || ''), EDITOR_TRANSFORMERS);
+      }
     });
   }, [editor, content, editorStateJson]);
   return null;
