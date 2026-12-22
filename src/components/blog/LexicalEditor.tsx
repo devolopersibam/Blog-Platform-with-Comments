@@ -2472,6 +2472,110 @@ const CodeHighlightPlugin: React.FC = () => {
   return null;
 };
 
+const ExitBlockOnOutsideClickPlugin: React.FC = () => {
+  const [editor] = useLexicalComposerContext();
+
+  useEffect(() => {
+    let cleanup: (() => void) | undefined;
+
+    const attach = (rootElement: HTMLElement | null) => {
+      cleanup?.();
+      cleanup = undefined;
+      if (!rootElement) return;
+
+      const handleMouseDown = (e: MouseEvent) => {
+        if (e.button !== 0) return;
+        const target = e.target as HTMLElement | null;
+        if (!target) return;
+
+        // If user clicked directly inside a code block or table, keep normal editing
+        if (target.closest('.journal-code-block, code, pre, table')) return;
+
+        // Only intercept clicks on empty editor space (rootElement itself)
+        if (target !== rootElement) return;
+
+        let handled = false;
+        editor.update(() => {
+          const root = $getRoot();
+          const children = root.getChildren();
+          if (children.length === 0) return;
+
+          const firstChild = children[0];
+          const lastChild = children[children.length - 1];
+          const firstElem = editor.getElementByKey(firstChild.getKey());
+          const lastElem = editor.getElementByKey(lastChild.getKey());
+
+          // Click above first block when it's a CodeNode or TableNode
+          if (
+            ($isCodeNode(firstChild) || $isTableNode(firstChild)) &&
+            firstElem &&
+            e.clientY <= firstElem.getBoundingClientRect().top + 4
+          ) {
+            const paragraph = $createParagraphNode();
+            firstChild.insertBefore(paragraph);
+            paragraph.select();
+            handled = true;
+            return;
+          }
+
+          // Click below last block when it's a CodeNode or TableNode
+          if (
+            ($isCodeNode(lastChild) || $isTableNode(lastChild)) &&
+            lastElem &&
+            e.clientY >= lastElem.getBoundingClientRect().bottom - 4
+          ) {
+            const paragraph = $createParagraphNode();
+            root.append(paragraph);
+            paragraph.select();
+            handled = true;
+            return;
+          }
+
+          // Click in empty margin beside a CodeNode or TableNode
+          for (const child of children) {
+            if (!$isCodeNode(child) && !$isTableNode(child)) continue;
+            const elem = editor.getElementByKey(child.getKey());
+            if (!elem) continue;
+            const rect = elem.getBoundingClientRect();
+            if (e.clientY >= rect.top && e.clientY <= rect.bottom) {
+              const next = child.getNextSibling();
+              if (next && !$isCodeNode(next) && !$isTableNode(next)) {
+                next.selectStart();
+              } else {
+                const paragraph = $createParagraphNode();
+                child.insertAfter(paragraph);
+                paragraph.select();
+              }
+              handled = true;
+              return;
+            }
+          }
+        });
+
+        if (handled) {
+          e.preventDefault();
+          rootElement.focus();
+        }
+      };
+
+      rootElement.addEventListener('mousedown', handleMouseDown);
+      cleanup = () => rootElement.removeEventListener('mousedown', handleMouseDown);
+    };
+
+    attach(editor.getRootElement());
+    const unregisterRoot = editor.registerRootListener((nextRoot) => {
+      attach(nextRoot);
+    });
+
+    return () => {
+      unregisterRoot();
+      cleanup?.();
+    };
+  }, [editor]);
+
+  return null;
+};
+
 export const LexicalEditor: React.FC<LexicalEditorProps> = ({
   value,
   editorStateJson,
@@ -2769,6 +2873,7 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
             <LinkPlugin validateUrl={isSafeLinkUrl} />
             <TablePlugin hasCellMerge={false} hasCellBackgroundColor={true} hasTabHandler={true} />
             <CodeHighlightPlugin />
+            <ExitBlockOnOutsideClickPlugin />
             <MarkdownShortcutPlugin transformers={EDITOR_TRANSFORMERS} />
             <OnChangePlugin onChange={handleEditorChange} ignoreSelectionChange />
             <EditorRefPlugin editorRef={lexicalEditorRef} />
