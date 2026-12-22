@@ -55,14 +55,20 @@ const YouTubeComponent: React.FC<{
   if (!SAFE_YT_ID.test(videoId)) return null;
 
   return (
-    <figure className="my-5 relative group rounded-2xl border border-slate-200/80 bg-slate-950">
-      <div className={`relative aspect-video w-full overflow-hidden bg-slate-950 ${title ? 'rounded-t-2xl' : 'rounded-2xl'}`}>
+    <figure className="not-prose my-6 relative group w-full rounded-xl border border-slate-900/10 bg-neutral-950 overflow-hidden shadow-xs">
+      <div
+        className="relative w-full h-0 overflow-hidden bg-neutral-950"
+        style={{ paddingBottom: '56.25%' }}
+      >
         {playing && !isEditable ? (
           <iframe
-            src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`}
+            src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0`}
             title={title || 'YouTube video player'}
-            className="absolute inset-0 w-full h-full border-0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            width="100%"
+            height="100%"
+            className="absolute inset-0 w-full h-full border-0 block"
+            style={{ width: '100%', height: '100%' }}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
           />
@@ -73,7 +79,7 @@ const YouTubeComponent: React.FC<{
               if (!isEditable) setPlaying(true);
             }}
             aria-label={isEditable ? 'YouTube video preview' : `Play ${title || 'YouTube video'}`}
-            className={`relative w-full h-full block text-left ${isEditable ? 'cursor-default' : 'cursor-pointer'}`}
+            className={`absolute inset-0 w-full h-full block p-0 border-0 bg-neutral-950 text-left ${isEditable ? 'cursor-default' : 'cursor-pointer'}`}
           >
             <img
               src={thumbSrc}
@@ -82,17 +88,17 @@ const YouTubeComponent: React.FC<{
                 const fallback = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
                 if (thumbSrc !== fallback) setThumbSrc(fallback);
               }}
-              className="w-full h-full object-cover"
+              className="absolute inset-0 w-full h-full object-cover m-0"
               loading="lazy"
             />
             <div className="absolute inset-0 bg-black/20 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-              <span className="w-14 h-14 rounded-full bg-white/95 text-slate-900 shadow-lg flex items-center justify-center transition-transform group-hover:scale-105">
-                <Play className="w-6 h-6 fill-slate-900 ml-0.5" />
+              <span className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/95 text-neutral-900 shadow-sm flex items-center justify-center">
+                <Play className="w-5 h-5 sm:w-6 sm:h-6 fill-neutral-900 ml-0.5" strokeWidth={1.5} />
               </span>
             </div>
-            <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/75 text-white text-[11px] font-medium backdrop-blur-xs">
-              <Video className="w-3.5 h-3.5 text-rose-400" />
-              <span>{isEditable ? 'YouTube Video (plays in article)' : 'Click to play'}</span>
+            <span className="absolute bottom-3 left-3 inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-black/75 text-white text-xs font-medium">
+              <Video className="w-4 h-4 text-white/80" strokeWidth={1.5} />
+              <span>{isEditable ? 'YouTube video' : 'Play video'}</span>
             </span>
           </button>
         )}
@@ -102,17 +108,17 @@ const YouTubeComponent: React.FC<{
         <button
           type="button"
           onClick={handleRemove}
-          className="absolute top-3 right-3 z-10 p-2 rounded-full bg-white/95 text-rose-600 border border-slate-200/90 shadow-sm opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity hover:bg-rose-50 cursor-pointer"
+          className="absolute top-3 right-3 z-10 p-2 rounded-lg bg-white/95 text-neutral-700 hover:text-rose-600 border border-slate-900/10 shadow-xs opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity hover:bg-rose-50 cursor-pointer"
           data-tooltip="Remove video"
           data-tooltip-pos="bottom"
           aria-label="Remove video"
         >
-          <Trash2 className="w-3.5 h-3.5" />
+          <Trash2 className="w-4 h-4" strokeWidth={1.5} />
         </button>
       )}
 
       {title && (
-        <figcaption className="px-4 py-2.5 text-xs text-slate-600 border-t border-slate-200/60 bg-white rounded-b-2xl">
+        <figcaption className="px-4 py-2.5 text-xs text-slate-600 border-t border-slate-900/10 bg-slate-50/70">
           {title}
         </figcaption>
       )}
@@ -182,7 +188,9 @@ export class YouTubeNode extends DecoratorNode<React.ReactElement> {
   }
 
   createDOM(): HTMLElement {
-    return document.createElement('div');
+    const div = document.createElement('div');
+    div.style.width = '100%';
+    return div;
   }
 
   updateDOM(): false {

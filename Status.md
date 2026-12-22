@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Mobile YouTube Embed Sizing & Unslop Polish (`src/components/blog/LexicalYouTubeNode.tsx`)**:
+  - Replaced `aspect-video` + non-absolute button sizing with an intrinsic 16:9 `paddingBottom: '56.25%'` container, explicit `width="100%"` / `height="100%"` + `playsinline=1` on the YouTube `iframe`, `not-prose` on `<figure>`, and `width: 100%` on the Lexical DOM wrapper so the video and thumbnail fill the full card width cleanly on mobile.
+  - Polished the card with `unslop` tokens (4px grid spacing, quiet neutral `neutral-950` surface, `16px` `1.5`-stroke icons, and always-accessible mobile remove button in edit mode).
 - **Firestore Offline Network Pause (`src/lib/firebase.ts`)**:
   - Wired `disableNetwork(db)` on initial offline state / `offline` window events and `enableNetwork(db)` on `online` events in `src/lib/firebase.ts` so Firestore stops WebChannel `Listen/channel` / `Write/channel` / `cleardot.gif` retry loops and console errors when the browser is offline.
 - **YouTube Video Link Preview & Inline Blog Player (`LexicalYouTubeNode.tsx`, `LexicalEditor.tsx`, `media.ts`)**:
