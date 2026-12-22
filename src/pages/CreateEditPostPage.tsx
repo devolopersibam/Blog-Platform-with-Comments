@@ -35,7 +35,7 @@ export const CreateEditPostPage: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'write' | 'preview'>('write');
   const [guideOpen, setGuideOpen] = useState<boolean>(true);
-  const [excerptGuideOpen, setExcerptGuideOpen] = useState<boolean>(true);
+  const [excerptGuideOpen, setExcerptGuideOpen] = useState<boolean>(false);
   const [desktopFindSlot, setDesktopFindSlot] = useState<HTMLDivElement | null>(null);
   const [coverPickerOpen, setCoverPickerOpen] = useState<boolean>(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState<boolean>(false);
@@ -311,7 +311,7 @@ export const CreateEditPostPage: React.FC = () => {
         setPublished(nextPublished);
         setToastMessage(
           needsApproval
-            ? 'Submitted for admin approval! It will publish once accepted.'
+            ? 'Submitted for admin approval — it will publish once accepted.'
             : isEditMode && published
               ? 'Post updated successfully'
               : 'Post published successfully'
@@ -428,32 +428,33 @@ export const CreateEditPostPage: React.FC = () => {
         )}
 
         <div
-          className={`relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4 ${
-            coverImage && coverImage !== sampleCovers[0] ? 'pt-8 pb-16 sm:pb-20' : 'py-7'
+          className={`relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+            coverImage && coverImage !== sampleCovers[0] ? 'pt-6 pb-12 sm:pt-8 sm:pb-16' : 'py-5 sm:py-7'
           }`}
         >
-        <div className="flex items-center gap-3 rounded-2xl bg-white/65 backdrop-blur-md px-3.5 py-2 border border-white/60 shadow-2xs">
+        <div className="w-full sm:w-auto flex items-center gap-3 rounded-2xl bg-white/75 backdrop-blur-md px-3.5 py-2.5 border border-white/70 shadow-2xs">
           <Link
             to="/dashboard"
-            className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition"
+            aria-label="Back to Dashboard"
+            className="p-2 text-slate-500 hover:text-slate-900 rounded-full hover:bg-slate-100 transition-colors shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 truncate">
               {isEditMode ? 'Edit Article' : 'Draft New Article'}
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-600 truncate">
               {isEditMode ? 'Update your published or draft story' : 'Write and share your thoughts with the community'}
             </p>
           </div>
         </div>
 
         {/* Auto-Draft Status + Action Toggle Write/Preview */}
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100/80 border border-slate-200/70 text-[11px] font-medium text-slate-600">
+        <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2.5">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 border border-slate-200/80 text-[11px] font-medium text-slate-600">
             <span
-              className={`w-1.5 h-1.5 rounded-full ${
+              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                 autoSaveStatus === 'saving'
                   ? 'bg-amber-500'
                   : autoSaveStatus === 'saved'
@@ -463,48 +464,50 @@ export const CreateEditPostPage: React.FC = () => {
                       : 'bg-slate-400'
               }`}
             />
-            <span>
+            <span className="truncate max-w-[130px] sm:max-w-none">
               {autoSaveStatus === 'saving'
                 ? 'Saving draft...'
                 : autoSaveStatus === 'saved' && lastSavedAt
-                  ? `Draft saved ${lastSavedAt}`
+                  ? `Saved ${lastSavedAt}`
                   : autoSaveStatus === 'offline'
-                    ? 'Offline — saved locally'
+                    ? 'Offline — local'
                     : autoSaveStatus === 'error'
-                      ? 'Auto-save failed'
-                      : 'Auto-draft on'}
+                      ? 'Sync failed'
+                      : 'Auto-draft'}
             </span>
           </div>
 
-          <Link
-            to="/help"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 border border-slate-200/80 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
-          >
-            <LifeBuoy className="w-3.5 h-3.5 text-slate-600" />
-            <span>Help</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/help"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 border border-slate-200/80 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+            >
+              <LifeBuoy className="w-3.5 h-3.5 text-slate-600" />
+              <span>Help</span>
+            </Link>
 
-          <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-full text-xs font-medium">
-          <button
-            type="button"
-            onClick={() => setActiveTab('write')}
-            className={`px-3 py-1 rounded-full transition flex items-center gap-1.5 ${
-              activeTab === 'write' ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-500 hover:text-slate-900'
-            }`}
-          >
-            <PenSquare className="w-3.5 h-3.5" />
-            <span>Write</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('preview')}
-            className={`px-3 py-1 rounded-full transition flex items-center gap-1.5 ${
-              activeTab === 'preview' ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-500 hover:text-slate-900'
-            }`}
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>Preview</span>
-          </button>
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-full text-xs font-medium">
+              <button
+                type="button"
+                onClick={() => setActiveTab('write')}
+                className={`px-3 py-1 rounded-full transition-colors flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'write' ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <PenSquare className="w-3.5 h-3.5" />
+                <span>Write</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('preview')}
+                className={`px-3 py-1 rounded-full transition-colors flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'preview' ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>Preview</span>
+              </button>
+            </div>
           </div>
         </div>
         </div>
@@ -540,8 +543,8 @@ export const CreateEditPostPage: React.FC = () => {
       )}
 
       {activeTab === 'write' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <form onSubmit={handleSubmit} className="lg:col-span-8 order-2 lg:order-1 space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          <form onSubmit={handleSubmit} className="lg:col-span-8 order-1 space-y-5 sm:space-y-6">
           {/* Title */}
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">
@@ -553,7 +556,7 @@ export const CreateEditPostPage: React.FC = () => {
               onChange={e => handleTitleChange(e.target.value)}
               placeholder="e.g. Designing Interfaces People Love"
               required
-              className="w-full text-xl sm:text-2xl font-semibold px-4 py-3 bg-white border border-slate-200/80 rounded-2xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition"
+              className="w-full text-lg sm:text-2xl font-semibold px-4 py-3 bg-white border border-slate-200/80 rounded-2xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-colors"
             />
             {slug && (
               <p className="text-[11px] text-slate-400 mt-1 font-mono">
@@ -725,13 +728,13 @@ export const CreateEditPostPage: React.FC = () => {
           </div>
 
           {/* Form Actions */}
-          <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-slate-200/60">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 sm:gap-3 pt-4 border-t border-slate-200/60">
             {!published && (draftId || title.trim() || content.trim() || excerpt.trim()) && (
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => setDeleteModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 rounded-full transition disabled:opacity-50"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 rounded-full transition-colors disabled:opacity-50 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Delete Draft</span>
@@ -739,14 +742,14 @@ export const CreateEditPostPage: React.FC = () => {
             )}
             <Link
               to="/dashboard"
-              className="px-5 py-2.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-full transition"
+              className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={submitting || (moderationStatus === 'rejected' && !isAdmin && getReapplyCooldown(rejectedAt).isLocked)}
-              className="inline-flex items-center gap-2 px-6 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition shadow-sm disabled:opacity-50"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
             >
               {moderationStatus === 'rejected' && !isAdmin && getReapplyCooldown(rejectedAt).isLocked ? (
                 <>
@@ -771,8 +774,8 @@ export const CreateEditPostPage: React.FC = () => {
           </div>
         </form>
 
-        {/* Right Desktop Sidebar / Mobile Top Collapsible Template Placement Guide */}
-        <aside className="lg:col-span-4 order-1 lg:order-2 lg:sticky lg:top-24 space-y-4">
+        {/* Right Desktop Sidebar / Mobile Bottom Collapsible Template Placement Guide */}
+        <aside className="lg:col-span-4 order-2 lg:sticky lg:top-24 space-y-4">
           <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
