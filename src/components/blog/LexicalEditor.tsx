@@ -1065,8 +1065,8 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
   }, [fontMenuOpen, caseMenuOpen, highlightOpen, textColorOpen]);
 
   return (
-    <div ref={toolbarRef} className="relative">
-      <div className="px-3 py-2 border-b border-slate-200/80 bg-slate-50/70 rounded-t-2xl space-y-1.5">
+    <div ref={toolbarRef} className="sticky top-16 z-30 rounded-t-2xl bg-slate-50/95 backdrop-blur-md">
+      <div className="px-3 py-2 border-b border-slate-200/80 rounded-t-2xl space-y-1.5">
         {/* Row 1: History, Google Font Family, Size, Case, Clear Formatting + Mode Toggle */}
         <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1">
@@ -2960,7 +2960,7 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
         </LexicalComposer>
       ) : (
         <div>
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-slate-200/80 bg-slate-50/70 rounded-t-2xl">
+          <div className="sticky top-16 z-30 flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-slate-200/80 bg-slate-50/95 backdrop-blur-md rounded-t-2xl">
             <div className="flex items-center gap-2 text-xs text-slate-600">
               <FileText className="w-4 h-4 text-slate-700" />
               <span className="font-semibold text-slate-800">Markdown Mode</span>
