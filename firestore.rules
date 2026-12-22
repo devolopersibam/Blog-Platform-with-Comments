@@ -76,7 +76,10 @@ service cloud.firestore {
           || request.auth.token.email == 'sibambijali@gmail.com'
         );
       allow update: if isSignedIn() && (
-        (isAdmin() && resource.data.get('visibility', 'public') == 'public')
+        (isAdmin() && (
+          resource.data.get('visibility', 'public') == 'public'
+          || resource.data.get('moderation_status', 'draft') == 'pending'
+        ))
         || (
           request.auth.uid == userId
           && (!('role' in request.resource.data) || request.resource.data.role == resource.data.get('role', 'author') || request.auth.token.email == 'sibambijali@gmail.com')
@@ -92,7 +95,8 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Posts: public/unlisted published posts readable by everyone; private/unlisted drafts readable by author only; admins can read public posts only
+    // Posts: public/unlisted published posts readable by everyone; private/unlisted drafts readable by author only;
+    // admins can read public posts or any post currently pending verification (`moderation_status == 'pending'`)
     // Non-admins cannot publish directly when submitting; admin approval sets published = true
     match /posts/{postId} {
       allow read: if (
@@ -100,7 +104,13 @@ service cloud.firestore {
           && resource.data.get('visibility', 'public') != 'private'
         )
         || (isSignedIn() && request.auth.uid == resource.data.author_id)
-        || (isAdmin() && resource.data.get('visibility', 'public') == 'public');
+        || (
+          isAdmin()
+          && (
+            resource.data.get('visibility', 'public') == 'public'
+            || resource.data.get('moderation_status', 'draft') == 'pending'
+          )
+        );
       allow create: if isSignedIn()
         && !isUserBlocked()
         && request.resource.data.author_id == request.auth.uid
@@ -118,7 +128,10 @@ service cloud.firestore {
           && request.resource.data.get('moderation_status', 'draft') != 'approved'
         ));
       allow update: if isSignedIn() && (
-        (isAdmin() && resource.data.get('visibility', 'public') == 'public')
+        (isAdmin() && (
+          resource.data.get('visibility', 'public') == 'public'
+          || resource.data.get('moderation_status', 'draft') == 'pending'
+        ))
         || (
           !isUserBlocked()
           && resource.data.author_id == request.auth.uid

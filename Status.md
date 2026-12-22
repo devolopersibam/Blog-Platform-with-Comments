@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Admin Verification for Pending Private/Unlisted Submissions (`firestore.rules`, `postService.ts`, `PostDetailPage.tsx`, `PolicyPages.tsx`)**:
+  - Allowed admins to view and verify (`Approve` / `Reject`) `private` and `unlisted` articles while `moderation_status == 'pending'`, while continuing to block admin access to other users' non-pending `private` and `unlisted` posts/drafts.
+  - Updated `PrivacyPolicyPage` and `ModerationPolicyPage` in `PolicyPages.tsx` to reflect pre-publication verification for all submitted articles alongside post-verification privacy for Private and Unlisted content.
 - **Author-Only Privacy for Private & Unlisted Articles + Policy Update (`firestore.rules`, `postService.ts`, `PostDetailPage.tsx`, `CreateEditPostPage.tsx`, `PolicyPages.tsx`)**:
   - Updated `firestore.rules` and `postService.getAllPostsForAdmin()` so administrators cannot read, moderate, or browse other users' `private` or `unlisted` articles/drafts.
   - Updated `PostDetailPage.tsx` (`!isAuthor` guard on `private` and unpublished `unlisted` posts) and `CreateEditPostPage.tsx` helper copy.

@@ -223,12 +223,13 @@ export const PostDetailPage: React.FC = () => {
   }
 
   const isAuthor = user?.id === post.author_id;
+  const isPendingVerification = post.moderation_status === 'pending' && !post.published;
   const isRestrictedVisibility = post.visibility === 'private' || post.visibility === 'unlisted';
-  const canManage = isAuthor || (isAdmin && !isRestrictedVisibility);
+  const canManage = isAuthor || (isAdmin && (!isRestrictedVisibility || isPendingVerification));
 
   if (
-    (post.visibility === 'private' && !isAuthor) ||
-    (post.visibility === 'unlisted' && !post.published && !isAuthor)
+    (post.visibility === 'private' && !isAuthor && !(isAdmin && isPendingVerification)) ||
+    (post.visibility === 'unlisted' && !post.published && !isAuthor && !(isAdmin && isPendingVerification))
   ) {
     return (
       <div className="max-w-md mx-auto px-4 py-16 sm:py-20 text-center">

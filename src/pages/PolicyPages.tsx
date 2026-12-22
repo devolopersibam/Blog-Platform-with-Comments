@@ -65,11 +65,13 @@ export const PrivacyPolicyPage: React.FC = () => (
       </h2>
       <p>
         Authors control article visibility using <strong>Public</strong>, <strong>Unlisted</strong>,
-        and <strong>Private</strong> settings. <strong>Private</strong> articles are strictly
-        accessible only to the author and cannot be viewed or read by anyone else, including
-        platform administrators. <strong>Unlisted</strong> articles are excluded from public feeds,
-        search, author profiles, sitemaps, and the Admin Panel — administrators cannot browse or
-        read other users&apos; Private or Unlisted articles or drafts.
+        and <strong>Private</strong> settings. When any article (including Private or Unlisted) is
+        submitted to publish, it enters <strong>Pending Approval</strong> for administrator
+        verification before publication. Once verified/published (or while saved as a draft),{' '}
+        <strong>Private</strong> articles are accessible only to the author and{' '}
+        <strong>Unlisted</strong> articles are excluded from public feeds, search, author
+        profiles, sitemaps, and the Admin Panel — administrators cannot browse or read other
+        users&apos; Private or Unlisted articles after verification.
       </p>
     </section>
 
@@ -246,11 +248,13 @@ export const ModerationPolicyPage: React.FC = () => (
     <section className="space-y-2">
       <h2 className="text-base font-semibold text-slate-900">1. Pre-Publication Article Review</h2>
       <p>
-        To maintain editorial quality and safety, newly submitted <strong>Public</strong> articles
-        by authors enter a <strong>Pending Approval</strong> state until reviewed and accepted by
-        an administrator. Rejected articles include a reason visible in the author&apos;s Dashboard.
-        Authors&apos; <strong>Private</strong> and <strong>Unlisted</strong> articles are excluded
-        from the Admin Panel and cannot be read or accessed by administrators.
+        To maintain editorial quality and safety, newly submitted articles by authors — including{' '}
+        <strong>Public</strong>, <strong>Unlisted</strong>, and <strong>Private</strong>{' '}
+        submissions — enter a <strong>Pending Approval</strong> state until verified and accepted
+        by an administrator. Rejected articles include a reason visible in the author&apos;s
+        Dashboard. Once verified or while saved as a draft, <strong>Private</strong> and{' '}
+        <strong>Unlisted</strong> articles are excluded from the Admin Panel and cannot be read or
+        browsed by administrators.
       </p>
     </section>
 

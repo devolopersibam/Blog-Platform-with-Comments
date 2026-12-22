@@ -166,19 +166,27 @@ export const postService = {
     }
   },
 
-  // Get all public posts across all authors (Admin only — excludes other users' private/unlisted posts)
+  // Get public posts + pending verification posts across all authors (Admin only)
+  // Excludes other users' non-pending private/unlisted posts
   async getAllPostsForAdmin(): Promise<BlogPost[]> {
     if (!db || !isFirebaseConfigured()) return [];
     const currentUid = auth?.currentUser?.uid;
     const isVisibleToAdmin = (p: BlogPost) =>
-      p.author_id === currentUid || (p.visibility !== 'private' && p.visibility !== 'unlisted');
+      p.author_id === currentUid ||
+      p.moderation_status === 'pending' ||
+      (p.visibility !== 'private' && p.visibility !== 'unlisted');
 
     try {
-      const q = query(collection(db, 'posts'), where('visibility', '==', 'public'));
-      const snapshot = await getDocs(q);
-      const rawPosts = snapshot.docs
-        .map((d) => ({ id: d.id, ...d.data() }) as BlogPost)
-        .filter(isVisibleToAdmin);
+      const [publicSnap, pendingSnap] = await Promise.all([
+        getDocs(query(collection(db, 'posts'), where('visibility', '==', 'public'))),
+        getDocs(query(collection(db, 'posts'), where('moderation_status', '==', 'pending'))),
+      ]);
+      const mergedMap = new Map<string, BlogPost>();
+      for (const d of [...publicSnap.docs, ...pendingSnap.docs]) {
+        const post = { id: d.id, ...d.data() } as BlogPost;
+        if (isVisibleToAdmin(post)) mergedMap.set(post.id, post);
+      }
+      const rawPosts = Array.from(mergedMap.values());
       const profilesMap = await fetchProfilesMap(rawPosts.map((p) => p.author_id));
       const enriched = rawPosts.map((p) => ({
         ...p,
