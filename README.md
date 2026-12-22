@@ -149,3 +149,23 @@ npm run preview  # Preview the production build locally
 1. Push the repository to GitHub and import it into [Vercel](https://vercel.com).
 2. Add the environment variables from `.env.example` in **Project Settings → Environment Variables** (along with `FIREBASE_SERVICE_ACCOUNT_JSON` and `RECAPTCHA_SECRET_KEY` for `/api/*` endpoints).
 3. Deploy — `vercel.json` handles security headers, `/sitemap.xml`, crawler Open Graph rewrites, `/api/*` routes, and SPA fallbacks.
+
+---
+
+<div align="center">
+  <p>
+    Created by <a href="https://github.com/devolopersibam"><strong>Sibam Developer</strong></a> ·
+    Managed by <strong>Editing Studio</strong> ·
+    <a href="https://www.linkedin.com/in/sibambijali/">LinkedIn</a> ·
+    <a href="mailto:support@bjournal.us.ci">support@bjournal.us.ci</a>
+  </p>
+  <p>
+    <a href="https://bjournal.us.ci">Home</a> ·
+    <a href="https://bjournal.us.ci/blog">Explore</a> ·
+    <a href="https://bjournal.us.ci/help">Help</a> ·
+    <a href="https://bjournal.us.ci/contact">Contact Us</a> ·
+    <a href="https://bjournal.us.ci/privacy-policy">Privacy Policy</a> ·
+    <a href="https://bjournal.us.ci/terms-of-service">Terms of Service</a>
+  </p>
+  <p><sub>© 2026 Journal Publishing Inc. All rights reserved.</sub></p>
+</div>
