@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Mobile YouTube App Redirect & Site-Matched Card UI (`LexicalYouTubeNode.tsx`)**:
+  - Updated `YouTubeComponent` so clicking the video card on mobile viewports (`< 640px`) opens `https://www.youtube.com/watch?v=...` directly (triggering the YouTube app on iOS/Android), while desktop (`>= 640px`) continues playing inline in the embedded player.
+  - Matched card chrome to the Journal editorial palette (`bg-white`, `border-slate-200/80`, `rounded-xl`, `shadow-2xs`, crisp white `<figcaption>` footer with `px-4 py-3` and `16px` `1.5`-stroke icons).
 - **YouTube Iframe Block-Flow `aspect-ratio` Fix (`index.css`, `LexicalYouTubeNode.tsx`)**:
   - Removed conflicting `width="100%"`/`height="100%"` HTML attributes, `position: absolute`, and `min-height` from `.journal-youtube-frame` so `iframe` and preview `button` size natively in block flow via `width: 100%; height: auto; aspect-ratio: 16 / 9; display: block`.
 - **Responsive YouTube Frame CSS & Watch-on-YouTube Footer (`index.css`, `LexicalYouTubeNode.tsx`)**:
