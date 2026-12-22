@@ -95,6 +95,7 @@ import {
   Mail,
   Palette,
   Pilcrow,
+  Play,
   Quote,
   Redo2,
   RotateCcw,
@@ -106,11 +107,13 @@ import {
   Trash2,
   Underline,
   Undo2,
+  Video,
   X,
 } from 'lucide-react';
 import { CodeBlockCustomColors, CodeBlockStyle } from '../../types';
 import { ImageNode, $createImageNode, IMAGE_TRANSFORMER } from './LexicalImageNode';
-import { parseTrustedCloudImageUrl } from '../../lib/media';
+import { YouTubeNode, $createYouTubeNode, YOUTUBE_TRANSFORMER } from './LexicalYouTubeNode';
+import { parseTrustedCloudImageUrl, parseYouTubeVideoUrl } from '../../lib/media';
 import {
   GOOGLE_FONTS,
   GoogleFontCategory,
@@ -265,7 +268,7 @@ const parseMarkdownAndHtmlToLexicalNodes = (
   return wrapInlineNodesForRoot(generated);
 };
 
-const EDITOR_TRANSFORMERS = [IMAGE_TRANSFORMER, TABLE_TRANSFORMER, ...TRANSFORMERS];
+const EDITOR_TRANSFORMERS = [IMAGE_TRANSFORMER, YOUTUBE_TRANSFORMER, TABLE_TRANSFORMER, ...TRANSFORMERS];
 
 const FONT_SIZE_OPTIONS = ['12px', '14px', '16px', '18px', '20px', '24px', '28px', '32px'];
 
@@ -569,6 +572,7 @@ const LEXICAL_NODES = [
   LinkNode,
   AutoLinkNode,
   ImageNode,
+  YouTubeNode,
 ];
 
 interface ToolbarPluginProps {
@@ -1133,6 +1137,33 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
     editor.dispatchCommand(TOGGLE_LINK_COMMAND, null);
     setLinkPopupOpen(false);
     setLinkError(null);
+  };
+
+  const parsedYouTubeLink = parseYouTubeVideoUrl(linkUrl);
+
+  const handleInsertYouTubeVideo = () => {
+    if (!parsedYouTubeLink) return;
+    const videoTitle = linkText.trim();
+    editor.update(() => {
+      const selection = $getSelection();
+      const ytNode = $createYouTubeNode({
+        videoId: parsedYouTubeLink.videoId,
+        title: videoTitle,
+      });
+      if ($isRangeSelection(selection)) {
+        selection.insertNodes([ytNode]);
+      } else {
+        const root = $getRoot();
+        const paragraph = $createParagraphNode();
+        paragraph.append(ytNode);
+        root.append(paragraph);
+      }
+    });
+    setLinkPopupOpen(false);
+    setLinkText('');
+    setLinkUrl('');
+    setLinkError(null);
+    editor.focus();
   };
 
   const openImagePopup = () => {
@@ -2293,145 +2324,194 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
         </div>
       )}
 
-      {/* Insert / Edit Link UI Popup */}
-      {linkPopupOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/25 backdrop-blur-[2px]"
-          onClick={() => setLinkPopupOpen(false)}
-        >
+      {/* Insert / Edit Link UI Popup (supports YouTube Thumbnail Video Embed) */}
+      {linkPopupOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="w-full max-w-md bg-white rounded-2xl border border-slate-200/90 shadow-xl p-5 space-y-3.5"
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.preventDefault();
-                setLinkPopupOpen(false);
-              } else if (e.key === 'Enter') {
-                e.preventDefault();
-                handleApplyLink();
-              }
-            }}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/30 backdrop-blur-[2px] journal-backdrop-enter"
+            onClick={() => setLinkPopupOpen(false)}
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900">
-                {editingExistingLink ? 'Edit Link' : 'Insert Link'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setLinkPopupOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors"
-                aria-label="Close"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-2.5">
-              <div className="relative">
-                <AlignLeft className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={linkText}
-                  onChange={(e) => setLinkText(e.target.value)}
-                  placeholder="Text"
-                  autoFocus
-                  className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
-                />
-              </div>
-
-              <div className="relative">
-                <Link2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="url"
-                  value={linkUrl}
-                  onChange={(e) => {
-                    setLinkUrl(e.target.value);
-                    if (linkError) setLinkError(null);
-                  }}
-                  placeholder="Paste a link (https://...)"
-                  className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
-                />
-              </div>
-
-              {parsedLinkPreview && (
-                <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/90">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center shrink-0 overflow-hidden">
-                      {parsedLinkPreview.isMailto ? (
-                        <Mail className="w-4 h-4 text-slate-600" />
-                      ) : parsedLinkPreview.faviconUrl ? (
-                        <img
-                          src={parsedLinkPreview.faviconUrl}
-                          alt=""
-                          className="w-4 h-4 object-contain"
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                          }}
-                        />
-                      ) : (
-                        <Globe className="w-4 h-4 text-slate-500" />
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-900 truncate">
-                        {parsedLinkPreview.displayTitle}
-                      </p>
-                      <p className="text-[11px] text-slate-500 truncate">
-                        {parsedLinkPreview.domain} • {parsedLinkPreview.href}
-                      </p>
-                    </div>
-                  </div>
-                  <a
-                    href={parsedLinkPreview.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-1.5 text-slate-400 hover:text-slate-800 rounded-lg hover:bg-slate-200/60 transition-colors shrink-0"
-                    data-tooltip="Open link in new tab" aria-label="Open link in new tab"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-              )}
-
-              {linkError && (
-                <p className="text-xs text-rose-600 font-medium">{linkError}</p>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between pt-1">
-              <div>
-                {editingExistingLink && (
-                  <button
-                    type="button"
-                    onClick={handleRemoveLink}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-full transition-colors"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Remove Link</span>
-                  </button>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
+            <div
+              className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl border-t sm:border border-slate-200/90 shadow-xl p-5 space-y-3.5 journal-modal-enter"
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setLinkPopupOpen(false);
+                } else if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleApplyLink();
+                }
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-slate-900">
+                  {editingExistingLink ? 'Edit Link' : 'Insert Link'}
+                </h3>
                 <button
                   type="button"
                   onClick={() => setLinkPopupOpen(false)}
-                  className="px-4 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
+                  aria-label="Close"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={!linkUrl.trim()}
-                  onClick={handleApplyLink}
-                  className="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-colors disabled:opacity-40"
-                >
-                  Apply
+                  <X className="w-4 h-4" />
                 </button>
               </div>
+
+              <div className="space-y-2.5">
+                <div className="relative">
+                  <AlignLeft className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={linkText}
+                    onChange={(e) => setLinkText(e.target.value)}
+                    placeholder={parsedYouTubeLink ? 'Video caption / title (optional)' : 'Text'}
+                    autoFocus
+                    className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+                  />
+                </div>
+
+                <div className="relative">
+                  <Link2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input
+                    type="url"
+                    value={linkUrl}
+                    onChange={(e) => {
+                      setLinkUrl(e.target.value);
+                      if (linkError) setLinkError(null);
+                    }}
+                    placeholder="Paste a link (https://... or YouTube URL)"
+                    className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+                  />
+                </div>
+
+                {parsedYouTubeLink ? (
+                  <div className="rounded-xl border border-slate-200/90 bg-slate-50 overflow-hidden">
+                    <div className="relative aspect-video w-full bg-slate-950">
+                      <img
+                        src={parsedYouTubeLink.thumbnailUrl}
+                        alt={linkText.trim() || 'YouTube video thumbnail'}
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                        <span className="w-10 h-10 rounded-full bg-white/95 text-slate-900 shadow-md flex items-center justify-center">
+                          <Play className="w-4 h-4 fill-slate-900 ml-0.5" />
+                        </span>
+                      </div>
+                      <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/75 text-white text-[11px] font-medium">
+                        <Video className="w-3 h-3 text-rose-400" />
+                        <span>YouTube Video</span>
+                      </span>
+                    </div>
+                    <div className="px-3 py-2 flex items-center justify-between gap-2 bg-white border-t border-slate-200/70">
+                      <span className="text-[11px] text-slate-600 truncate">
+                        Embed playable video with thumbnail in your blog
+                      </span>
+                      <a
+                        href={parsedYouTubeLink.watchUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-1 text-slate-400 hover:text-slate-800 rounded-md shrink-0"
+                        data-tooltip="Open on YouTube"
+                        aria-label="Open on YouTube"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  </div>
+                ) : (
+                  parsedLinkPreview && (
+                    <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/90">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center shrink-0 overflow-hidden">
+                          {parsedLinkPreview.isMailto ? (
+                            <Mail className="w-4 h-4 text-slate-600" />
+                          ) : parsedLinkPreview.faviconUrl ? (
+                            <img
+                              src={parsedLinkPreview.faviconUrl}
+                              alt=""
+                              className="w-4 h-4 object-contain"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                              }}
+                            />
+                          ) : (
+                            <Globe className="w-4 h-4 text-slate-500" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-slate-900 truncate">
+                            {parsedLinkPreview.displayTitle}
+                          </p>
+                          <p className="text-[11px] text-slate-500 truncate">
+                            {parsedLinkPreview.domain} • {parsedLinkPreview.href}
+                          </p>
+                        </div>
+                      </div>
+                      <a
+                        href={parsedLinkPreview.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-1.5 text-slate-400 hover:text-slate-800 rounded-lg hover:bg-slate-200/60 transition-colors shrink-0"
+                        data-tooltip="Open link in new tab" aria-label="Open link in new tab"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  )
+                )}
+
+                {linkError && (
+                  <p className="text-xs text-rose-600 font-medium">{linkError}</p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div>
+                  {editingExistingLink && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveLink}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-full transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Remove Link</span>
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 ml-auto">
+                  <button
+                    type="button"
+                    onClick={() => setLinkPopupOpen(false)}
+                    className="px-3.5 py-2 sm:py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-full transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  {parsedYouTubeLink && !editingExistingLink && (
+                    <button
+                      type="button"
+                      onClick={handleInsertYouTubeVideo}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-full transition-colors cursor-pointer"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-slate-900" />
+                      <span>Add Video Card</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!linkUrl.trim()}
+                    onClick={handleApplyLink}
+                    className="px-4 py-2 sm:py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-colors disabled:opacity-40 cursor-pointer"
+                  >
+                    {parsedYouTubeLink ? 'Insert Link' : 'Apply'}
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       {/* Insert Trusted Cloud Drive / Storage Image UI Popup */}
       {imagePopupOpen &&

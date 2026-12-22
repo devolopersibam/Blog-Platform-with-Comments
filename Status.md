@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **YouTube Video Link Preview & Inline Blog Player (`LexicalYouTubeNode.tsx`, `LexicalEditor.tsx`, `media.ts`)**:
+  - Added `parseYouTubeVideoUrl()` in `src/lib/media.ts` supporting `youtube.com/watch`, `youtu.be`, `youtube.com/shorts`, and `embed` URLs.
+  - Created `YouTubeNode` (`src/components/blog/LexicalYouTubeNode.tsx`) rendering a 16:9 thumbnail card with a play button that plays the embedded privacy-enhanced YouTube video (`youtube-nocookie.com/embed/...`) inline in Preview and `PostDetailPage`.
+  - Upgraded the **Insert Link** popup in `LexicalEditor.tsx` to preview YouTube thumbnails and offer **Add Video Card** alongside **Insert Link**.
 - **Admin Verification for Pending Private/Unlisted Submissions (`firestore.rules`, `postService.ts`, `PostDetailPage.tsx`, `PolicyPages.tsx`)**:
   - Allowed admins to view and verify (`Approve` / `Reject`) `private` and `unlisted` articles while `moderation_status == 'pending'`, while continuing to block admin access to other users' non-pending `private` and `unlisted` posts/drafts.
   - Updated `PrivacyPolicyPage` and `ModerationPolicyPage` in `PolicyPages.tsx` to reflect pre-publication verification for all submitted articles alongside post-verification privacy for Private and Unlisted content.

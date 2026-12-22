@@ -303,6 +303,66 @@ export const normalizeTrustedImageUrl = (rawUrl: string): string | null => {
   return parsedCloud ? parsedCloud.directUrl : null;
 };
 
+export interface ParsedYouTubeVideo {
+  videoId: string;
+  watchUrl: string;
+  embedUrl: string;
+  thumbnailUrl: string;
+  maxResThumbnailUrl: string;
+}
+
+/**
+ * Parses a YouTube watch, share, shorts, or embed URL into validated video metadata & thumbnails.
+ */
+export const parseYouTubeVideoUrl = (rawUrl: string): ParsedYouTubeVideo | null => {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return null;
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  let videoId: string | null = null;
+
+  if (host === 'youtu.be') {
+    const seg = parsed.pathname.split('/').filter(Boolean)[0];
+    if (seg) videoId = seg;
+  } else if (
+    host === 'youtube.com' ||
+    host === 'www.youtube.com' ||
+    host === 'm.youtube.com' ||
+    host === 'youtube-nocookie.com' ||
+    host === 'www.youtube-nocookie.com'
+  ) {
+    if (parsed.pathname === '/watch') {
+      videoId = parsed.searchParams.get('v');
+    } else {
+      const match = parsed.pathname.match(/^\/(?:embed|shorts|live|v)\/([A-Za-z0-9_-]{11})/);
+      if (match) videoId = match[1];
+    }
+  }
+
+  if (!videoId || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+    return null;
+  }
+
+  return {
+    videoId,
+    watchUrl: `https://www.youtube.com/watch?v=${videoId}`,
+    embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`,
+    thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    maxResThumbnailUrl: `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`,
+  };
+};
+
 export const isSafeImageUrl = (url: string): boolean => {
   const trimmed = url.trim();
   if (!trimmed) return false;
