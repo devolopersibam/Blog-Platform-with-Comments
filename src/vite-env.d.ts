@@ -11,6 +11,7 @@ interface ImportMetaEnv {
   readonly EMAILJS_SERVICE_ID?: string;
   readonly EMAILJS_TEMPLATE_ID?: string;
   readonly EMAILJS_PUBLIC_KEY?: string;
+  readonly RECAPTCHA_SITE_KEY?: string;
 }
 
 interface ImportMeta {

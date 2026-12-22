@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  envPrefix: ['FIREBASE_', 'UNSPLASH_', 'EMAILJS_'],
+  envPrefix: ['FIREBASE_', 'UNSPLASH_', 'EMAILJS_', 'RECAPTCHA_'],
   server: {
     headers: {
       'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',

@@ -326,7 +326,9 @@ export const AdminPanelPage: React.FC = () => {
             </p>
           </div>
           <a
-            href="https://console.firebase.google.com/project/my-blogs-d1903/firestore/rules"
+            href={`https://console.firebase.google.com/project/${
+              import.meta.env.FIREBASE_PROJECT_ID || 'my-blogs-d1903'
+            }/firestore/rules`}
             target="_blank"
             rel="noreferrer"
             className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-full transition-[background-color,transform] duration-150 active:scale-[0.98] shrink-0 text-center"

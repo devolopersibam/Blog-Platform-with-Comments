@@ -1,4 +1,4 @@
-export const RECAPTCHA_SITE_KEY = '6LcHi0wuAAAAADabzVnTO17S_OByDgmUIACiTGPL';
+export const RECAPTCHA_SITE_KEY = (import.meta.env.RECAPTCHA_SITE_KEY || '').trim();
 
 export type RecaptchaAction = 'login' | 'register' | 'forgot_password' | 'comment';
 
@@ -28,7 +28,9 @@ export const isLocalRecaptchaDisabled = (): boolean => {
 };
 
 export const loadRecaptchaScript = (): Promise<void> => {
-  if (typeof window === 'undefined' || isLocalRecaptchaDisabled()) return Promise.resolve();
+  if (typeof window === 'undefined' || !RECAPTCHA_SITE_KEY || isLocalRecaptchaDisabled()) {
+    return Promise.resolve();
+  }
   const existing = document.querySelector<HTMLScriptElement>(
     'script[data-journal-recaptcha="true"]'
   );
@@ -58,7 +60,7 @@ export const loadRecaptchaScript = (): Promise<void> => {
 };
 
 export const executeRecaptcha = async (action: RecaptchaAction): Promise<string | null> => {
-  if (isLocalRecaptchaDisabled()) return null;
+  if (!RECAPTCHA_SITE_KEY || isLocalRecaptchaDisabled()) return null;
   try {
     await loadRecaptchaScript();
     const grecaptcha = window.grecaptcha;
@@ -82,7 +84,7 @@ export const executeRecaptcha = async (action: RecaptchaAction): Promise<string 
 };
 
 export const verifyRecaptchaAction = async (action: RecaptchaAction): Promise<void> => {
-  if (isLocalRecaptchaDisabled()) return;
+  if (!RECAPTCHA_SITE_KEY || isLocalRecaptchaDisabled()) return;
   const token = await executeRecaptcha(action);
   if (!token) return;
 

@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Environment Variable Audit (`vibe-security-audit`) (`recaptcha.ts`, `vite.config.ts`, `vite-env.d.ts`, `.env.example`, `AdminPanelPage.tsx`)**:
+  - Moved hardcoded `RECAPTCHA_SITE_KEY` out of `src/lib/recaptcha.ts` into `import.meta.env.RECAPTCHA_SITE_KEY` (added `RECAPTCHA_` to `envPrefix` in `vite.config.ts`, typed in `src/vite-env.d.ts`, and documented in `.env.example`).
+  - Updated `AdminPanelPage.tsx` Firebase Rules console link to read `import.meta.env.FIREBASE_PROJECT_ID`.
 - **PageSpeed, Accessibility & Agent Discoverability Optimizations (`index.html`, `App.tsx`, `vite.config.ts`, `Footer.tsx`, `HomePage.tsx`, `public/llms.txt`, `public/.well-known/ard.json`)**:
   - Deferred Google Fonts loading (`media="print" onload="this.media='all'"`) to eliminate render-blocking CSS.
   - Added `React.lazy()` + `<Suspense>` route code-splitting in `src/App.tsx`, `manualChunks` (`react-vendor`, `firebase`, `lexical`, `icons`), and `sourcemap: true` in `vite.config.ts`.
