@@ -480,8 +480,14 @@ export const stripMarkdownToPlainText = (markdown: string): string =>
     .trim();
 
 const isSafeLinkUrl = (url: string): boolean => {
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  // Allow safe relative paths and hash anchors on the user's own side (blocking // protocol-relative)
+  if (/^(\/(?!\/)|#|\.\.?\/)[^\s"'<>]*$/.test(trimmed)) {
+    return true;
+  }
   try {
-    const parsed = new URL(url);
+    const parsed = new URL(trimmed);
     return parsed.protocol === 'https:' || parsed.protocol === 'http:' || parsed.protocol === 'mailto:';
   } catch {
     return false;
@@ -2572,7 +2578,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                     </h3>
                   </div>
                   <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
-                    Paste Markdown code, preview the rendered result, and insert into Rich Text
+                    Processed locally on your device — preview Markdown, links &amp; code before inserting
                   </p>
                 </div>
 
@@ -3339,7 +3345,10 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
             />
             <HistoryPlugin />
             <ListPlugin />
-            <LinkPlugin validateUrl={isSafeLinkUrl} />
+            <LinkPlugin
+          validateUrl={isSafeLinkUrl}
+          attributes={{ target: '_blank', rel: 'noopener noreferrer' }}
+        />
             <TablePlugin hasCellMerge={false} hasCellBackgroundColor={true} hasTabHandler={true} />
             <CodeHighlightPlugin />
             <ExitBlockOnOutsideClickPlugin />
@@ -3669,7 +3678,10 @@ export const LexicalContentRenderer: React.FC<LexicalContentRendererProps> = ({
           placeholder={null}
           ErrorBoundary={LexicalErrorBoundary}
         />
-        <LinkPlugin validateUrl={isSafeLinkUrl} />
+        <LinkPlugin
+          validateUrl={isSafeLinkUrl}
+          attributes={{ target: '_blank', rel: 'noopener noreferrer' }}
+        />
         <CodeHighlightPlugin />
         <ReadOnlySyncPlugin content={content} editorStateJson={editorStateJson} />
       </LexicalComposer>
