@@ -1,6 +1,12 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth, Auth } from 'firebase/auth';
-import { initializeFirestore, getFirestore, Firestore } from 'firebase/firestore';
+import {
+  initializeFirestore,
+  getFirestore,
+  Firestore,
+  disableNetwork,
+  enableNetwork,
+} from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: import.meta.env.FIREBASE_API_KEY || '',
@@ -34,6 +40,31 @@ if (isFirebaseConfigured()) {
   db = alreadyInitialized
     ? getFirestore(app)
     : initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+
+  // Pause Firestore's WebChannel network retries while offline to prevent console error loops
+  if (db && typeof window !== 'undefined') {
+    const firestoreDb = db;
+    let isNetworkPaused = false;
+
+    const pauseFirestoreNetwork = () => {
+      if (isNetworkPaused) return;
+      isNetworkPaused = true;
+      void disableNetwork(firestoreDb).catch(() => {});
+    };
+
+    const resumeFirestoreNetwork = () => {
+      if (!isNetworkPaused) return;
+      isNetworkPaused = false;
+      void enableNetwork(firestoreDb).catch(() => {});
+    };
+
+    if (!window.navigator.onLine) {
+      pauseFirestoreNetwork();
+    }
+
+    window.addEventListener('offline', pauseFirestoreNetwork);
+    window.addEventListener('online', resumeFirestoreNetwork);
+  }
 }
 
 export { app, auth, db };
