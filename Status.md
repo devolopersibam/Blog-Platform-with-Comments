@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **YouTube Iframe Block-Flow `aspect-ratio` Fix (`index.css`, `LexicalYouTubeNode.tsx`)**:
+  - Removed conflicting `width="100%"`/`height="100%"` HTML attributes, `position: absolute`, and `min-height` from `.journal-youtube-frame` so `iframe` and preview `button` size natively in block flow via `width: 100%; height: auto; aspect-ratio: 16 / 9; display: block`.
 - **Responsive YouTube Frame CSS & Watch-on-YouTube Footer (`index.css`, `LexicalYouTubeNode.tsx`)**:
   - Replaced the `h-0` + `paddingBottom` wrapper with `.journal-youtube-frame` (`aspect-ratio: 16 / 9`, explicit `min-height: 180px` mobile / `320px` desktop, and `!important` full-bleed `iframe`/`button` sizing) so cross-origin embeds never receive a `0px` initial height.
   - Added a quiet `unslop` `<figcaption>` bar with a direct **Watch on YouTube** link for mobile and laptop fallback.

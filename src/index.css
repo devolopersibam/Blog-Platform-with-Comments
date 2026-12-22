@@ -579,24 +579,15 @@
 .journal-youtube-frame {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  min-height: 180px;
   overflow: hidden;
   background-color: #0a0a0a;
 }
 
-@media (min-width: 640px) {
-  .journal-youtube-frame {
-    min-height: 320px;
-  }
-}
-
 .journal-youtube-frame iframe,
 .journal-youtube-frame button {
-  position: absolute;
-  inset: 0;
-  width: 100% !important;
-  height: 100% !important;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
   border: 0;
   display: block;
 }

@@ -61,8 +61,7 @@ const YouTubeComponent: React.FC<{
           <iframe
             src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0&modestbranding=1`}
             title={title || 'YouTube video player'}
-            width="100%"
-            height="100%"
+            className="w-full aspect-video block border-0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
@@ -74,7 +73,7 @@ const YouTubeComponent: React.FC<{
               if (!isEditable) setPlaying(true);
             }}
             aria-label={isEditable ? 'YouTube video preview' : `Play ${title || 'YouTube video'}`}
-            className={`p-0 bg-neutral-950 text-left ${isEditable ? 'cursor-default' : 'cursor-pointer'}`}
+            className={`relative w-full aspect-video block p-0 bg-neutral-950 text-left ${isEditable ? 'cursor-default' : 'cursor-pointer'}`}
           >
             <img
               src={thumbSrc}
