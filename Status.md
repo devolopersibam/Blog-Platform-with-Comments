@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Article Detail (`/post/*`) Mobile UI Polish (`unslop`) (`PostDetailPage.tsx`, `CommentSection.tsx`)**:
+  - Updated `/post/*` mobile layout on a 4px grid: wrapping metadata row with `tabular-nums`, mobile-proportioned title & hero cover (`max-h-[240px] sm:max-h-[420px]`), stacked author card with labeled mobile action buttons (`Publisher`, `Article`, `Share`), `overflow-x-hidden` + `break-words` article container, and full-width mobile comment cards (`rounded-xl`, `strokeWidth={1.5}` icons, `transition-colors`).
 - **Mobile YouTube Embed Sizing & Unslop Polish (`src/components/blog/LexicalYouTubeNode.tsx`)**:
   - Replaced `aspect-video` + non-absolute button sizing with an intrinsic 16:9 `paddingBottom: '56.25%'` container, explicit `width="100%"` / `height="100%"` + `playsinline=1` on the YouTube `iframe`, `not-prose` on `<figure>`, and `width: 100%` on the Lexical DOM wrapper so the video and thumbnail fill the full card width cleanly on mobile.
   - Polished the card with `unslop` tokens (4px grid spacing, quiet neutral `neutral-950` surface, `16px` `1.5`-stroke icons, and always-accessible mobile remove button in edit mode).

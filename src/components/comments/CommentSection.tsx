@@ -134,7 +134,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId, postAuth
   };
 
   return (
-    <section id="comments" className="mt-16 pt-12 border-t border-slate-200/80 scroll-mt-20">
+    <section id="comments" className="mt-10 pt-8 sm:mt-16 sm:pt-12 border-t border-slate-200/80 scroll-mt-20">
       {toastMessage && (
         <Toast
           message={toastMessage}
@@ -165,9 +165,9 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId, postAuth
         />
       )}
 
-      <div className="flex items-center justify-between mb-8">
-        <h3 className="text-xl font-semibold tracking-tight text-slate-900 flex items-center gap-2">
-          <MessageSquare className="w-5 h-5 text-slate-700" />
+      <div className="flex items-center justify-between mb-6 sm:mb-8">
+        <h3 className="text-lg sm:text-xl font-semibold tracking-tight text-slate-900 flex items-center gap-2">
+          <MessageSquare className="w-5 h-5 text-slate-700" strokeWidth={1.5} />
           <span className="tabular-nums">Discussion ({comments.length})</span>
         </h3>
       </div>
@@ -206,16 +206,16 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId, postAuth
           </div>
 
           <div className="flex items-center justify-between pt-2">
-            <span className="text-[11px] text-slate-400 font-medium">
+            <span className="text-[11px] text-slate-400 font-medium tabular-nums">
               {500 - newComment.length} characters left
             </span>
 
             <button
               type="submit"
               disabled={submitting || !newComment.trim()}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-black rounded-full transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-black rounded-lg transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Send className="w-3.5 h-3.5" />
+              <Send className="w-4 h-4" strokeWidth={1.5} />
               <span>{submitting ? 'Posting...' : 'Post Comment'}</span>
             </button>
           </div>
@@ -262,11 +262,11 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId, postAuth
           ))}
         </div>
       ) : comments.length === 0 ? (
-        <div className="text-center py-8 text-xs text-slate-400">
-          No comments yet. Be the first to share a thought!
+        <div className="text-center py-8 text-xs text-slate-500">
+          No comments yet. Be the first to share a thought
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           {comments.map(comment => {
             const isOwner = user?.id === comment.user_id;
             const canDelete = isOwner || isAdmin;
@@ -281,96 +281,100 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ postId, postAuth
             return (
               <div
                 key={comment.id}
-                className={`p-5 rounded-2xl border shadow-2xs flex items-start justify-between gap-4 group transition-colors ${
+                className={`p-4 sm:p-5 rounded-xl border flex flex-col gap-3 group transition-colors duration-150 ${
                   comment.pinned
                     ? 'bg-slate-50/90 border-slate-300/90'
-                    : 'bg-white border-slate-200/60'
+                    : 'bg-white border-slate-200/70'
                 }`}
               >
-                <div className="flex items-start gap-3">
-                  <AvatarImg
-                    src={comment.user?.avatar_url}
-                    fallbackSeed={comment.user_id}
-                    alt={comment.user?.display_name || 'User'}
-                    className="w-8 h-8 rounded-full object-cover border border-slate-200 mt-0.5 shrink-0"
-                  />
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <span className="text-xs font-semibold text-slate-900">
-                        {comment.user?.display_name || 'Community Member'}
-                      </span>
-                      {comment.pinned && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-slate-900 text-white">
-                          <Pin className="w-2.5 h-2.5" />
-                          <span>Pinned by Author</span>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <AvatarImg
+                      src={comment.user?.avatar_url}
+                      fallbackSeed={comment.user_id}
+                      alt={comment.user?.display_name || 'User'}
+                      className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="text-xs font-medium text-slate-900 truncate">
+                          {comment.user?.display_name || 'Community Member'}
                         </span>
-                      )}
-                      <span className="text-[11px] text-slate-400">•</span>
-                      <span className="text-[11px] text-slate-400">{formattedTime}</span>
-                    </div>
-                    {comment.blocked ? (
-                      <div className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200/70 text-xs text-rose-700">
-                        <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-                        <span>
-                          {comment.blocked_reason || 'This comment was blocked due to a privacy policy breach.'}
-                        </span>
+                        {comment.pinned && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-900 text-white">
+                            <Pin className="w-3 h-3" strokeWidth={1.5} />
+                            <span>Pinned</span>
+                          </span>
+                        )}
                       </div>
-                    ) : (
-                      <p className="text-xs text-slate-700 leading-relaxed font-normal">
-                        {comment.content}
-                      </p>
-                    )}
+                      <span className="block text-[11px] text-slate-400 tabular-nums mt-0.5">
+                        {formattedTime}
+                      </span>
+                    </div>
                   </div>
+
+                  {(canPin || canDelete || isAdmin || (user && !isOwner)) && (
+                    <div className="flex flex-wrap items-center justify-end gap-1 shrink-0">
+                      {canPin && (
+                        <button
+                          type="button"
+                          onClick={() => void handleTogglePinComment(comment)}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium rounded-lg transition-colors duration-150 ${
+                            comment.pinned
+                              ? 'bg-slate-900 text-white hover:bg-black'
+                              : 'text-slate-600 bg-slate-100 hover:bg-slate-200'
+                          }`}
+                          data-tooltip={comment.pinned ? 'Unpin comment' : 'Pin comment to top'}
+                          aria-label={comment.pinned ? 'Unpin comment' : 'Pin comment to top'}
+                        >
+                          {comment.pinned ? <PinOff className="w-3.5 h-3.5" strokeWidth={1.5} /> : <Pin className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                          <span className="hidden sm:inline">{comment.pinned ? 'Unpin' : 'Pin'}</span>
+                        </button>
+                      )}
+                      {user && !isOwner && (
+                        <button
+                          onClick={() => setReportCommentTarget(comment)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors duration-150"
+                          data-tooltip="Report comment"
+                          aria-label="Report comment"
+                        >
+                          <Flag className="w-4 h-4" strokeWidth={1.5} />
+                        </button>
+                      )}
+                      {isAdmin && (
+                        <button
+                          onClick={() => void handleToggleBlockComment(comment)}
+                          className="px-2.5 py-1.5 text-[11px] font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg transition-colors duration-150"
+                          data-tooltip={comment.blocked ? 'Unblock comment' : 'Block for privacy policy breach'}
+                        >
+                          {comment.blocked ? 'Unblock' : 'Privacy Block'}
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          onClick={() => setDeleteTargetId(comment.id)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors duration-150"
+                          data-tooltip={isOwner ? 'Delete your comment' : 'Delete comment (Admin)'}
+                          aria-label={isOwner ? 'Delete your comment' : 'Delete comment (Admin)'}
+                        >
+                          <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
 
-                {(canPin || canDelete || isAdmin || (user && !isOwner)) && (
-                  <div className="flex items-center gap-1 shrink-0">
-                    {canPin && (
-                      <button
-                        type="button"
-                        onClick={() => void handleTogglePinComment(comment)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-full transition-colors ${
-                          comment.pinned
-                            ? 'bg-slate-900 text-white hover:bg-black'
-                            : 'text-slate-600 bg-slate-100 hover:bg-slate-200'
-                        }`}
-                        data-tooltip={comment.pinned ? 'Unpin comment' : 'Pin comment to top'}
-                        aria-label={comment.pinned ? 'Unpin comment' : 'Pin comment to top'}
-                      >
-                        {comment.pinned ? <PinOff className="w-3 h-3" /> : <Pin className="w-3 h-3" />}
-                        <span className="hidden sm:inline">{comment.pinned ? 'Unpin' : 'Pin'}</span>
-                      </button>
-                    )}
-                    {user && !isOwner && (
-                      <button
-                        onClick={() => setReportCommentTarget(comment)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded-full hover:bg-rose-50 transition opacity-80 group-hover:opacity-100"
-                        data-tooltip="Report comment"
-                        aria-label="Report comment"
-                      >
-                        <Flag className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                    {isAdmin && (
-                      <button
-                        onClick={() => void handleToggleBlockComment(comment)}
-                        className="px-2.5 py-1 text-[11px] font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-full transition"
-                        data-tooltip={comment.blocked ? 'Unblock comment' : 'Block for privacy policy breach'}
-                      >
-                        {comment.blocked ? 'Unblock' : 'Privacy Block'}
-                      </button>
-                    )}
-                    {canDelete && (
-                      <button
-                        onClick={() => setDeleteTargetId(comment.id)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded-full hover:bg-rose-50 transition opacity-80 group-hover:opacity-100"
-                        data-tooltip={isOwner ? 'Delete your comment' : 'Delete comment (Admin)'}
-                        aria-label={isOwner ? 'Delete your comment' : 'Delete comment (Admin)'}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+                {comment.blocked ? (
+                  <div className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200/70 text-xs text-rose-700">
+                    <ShieldAlert className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                    <span>
+                      {comment.blocked_reason || 'This comment was blocked due to a privacy policy breach.'}
+                    </span>
                   </div>
+                ) : (
+                  <p className="text-sm sm:text-xs text-slate-700 leading-relaxed font-normal break-words">
+                    {comment.content}
+                  </p>
                 )}
               </div>
             );

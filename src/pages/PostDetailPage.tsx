@@ -256,7 +256,7 @@ export const PostDetailPage: React.FC = () => {
   });
 
   return (
-    <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
+    <article className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10 overflow-x-hidden">
       {toastMessage && (
         <Toast
           message={toastMessage}
@@ -289,34 +289,34 @@ export const PostDetailPage: React.FC = () => {
       )}
 
       {/* Back Link */}
-      <div className="mb-8 flex items-center justify-between">
+      <div className="mb-5 sm:mb-8 flex flex-wrap items-center justify-between gap-2">
         <Link
           to="/blog"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 transition"
+          className="inline-flex items-center gap-1.5 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors duration-150"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
           <span>Back to Explore</span>
         </Link>
 
         {canManage && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {isAdmin && !isAuthor && (
-              <span className="px-2.5 py-1 text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80 rounded-full">
-                Admin Access
+              <span className="px-2.5 py-1 text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/80 rounded-md">
+                Admin access
               </span>
             )}
             <Link
               to={`/edit-post/${post.id}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200/80 rounded-full hover:bg-slate-50 transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200/80 rounded-lg hover:bg-slate-50 transition-colors duration-150"
             >
-              <Edit className="w-3.5 h-3.5" />
+              <Edit className="w-4 h-4" strokeWidth={1.5} />
               <span>Edit</span>
             </Link>
             <button
               onClick={() => setDeleteModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 border border-rose-100 rounded-full hover:bg-rose-100 transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200/70 rounded-lg hover:bg-rose-100 transition-colors duration-150"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-4 h-4" strokeWidth={1.5} />
               <span>Delete</span>
             </button>
           </div>
@@ -501,56 +501,51 @@ export const PostDetailPage: React.FC = () => {
       )}
 
       {/* Category & Metadata */}
-      <div className="flex items-center gap-3 text-xs text-slate-500 mb-4">
-        <span className="px-3 py-1 bg-slate-900 text-white font-semibold rounded-full text-[11px]">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-500 mb-4">
+        <span className="px-2.5 py-1 bg-slate-900 text-white font-medium rounded-md text-[11px]">
           {post.category}
         </span>
-        <span>•</span>
-        <span className="flex items-center gap-1">
-          <Calendar className="w-3.5 h-3.5" />
-          {formattedDate}
+        <span className="flex items-center gap-1.5">
+          <Calendar className="w-4 h-4 text-slate-400" strokeWidth={1.5} />
+          <span>{formattedDate}</span>
         </span>
-        <span>•</span>
-        <span className="flex items-center gap-1">
-          <Clock className="w-3.5 h-3.5" />
-          {post.read_time_minutes} min read
+        <span className="flex items-center gap-1.5 tabular-nums">
+          <Clock className="w-4 h-4 text-slate-400" strokeWidth={1.5} />
+          <span>{post.read_time_minutes} min read</span>
         </span>
         {(post.visibility === 'unlisted' || post.visibility === 'private') && (
-          <>
-            <span>•</span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium">
-              {post.visibility === 'unlisted' ? (
-                <Link2 className="w-3 h-3 text-slate-500" />
-              ) : (
-                <Lock className="w-3 h-3 text-slate-500" />
-              )}
-              <span>{post.visibility === 'unlisted' ? 'Unlisted • Link only' : 'Private • Only you'}</span>
-            </span>
-          </>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-[11px] font-medium">
+            {post.visibility === 'unlisted' ? (
+              <Link2 className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.5} />
+            ) : (
+              <Lock className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.5} />
+            )}
+            <span>{post.visibility === 'unlisted' ? 'Unlisted' : 'Private'}</span>
+          </span>
         )}
       </div>
 
       {/* Article Title */}
-      <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-slate-900 leading-[1.15] mb-8">
+      <h1 className="text-2xl sm:text-5xl font-semibold tracking-tight text-slate-900 leading-[1.2] sm:leading-[1.15] mb-5 sm:mb-8">
         {post.title}
       </h1>
 
       {/* Author Card */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-6 sm:pb-8 mb-6 border-b border-slate-200/60">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 sm:pb-8 mb-6 border-b border-slate-200/70">
         <div className="flex items-center gap-3 min-w-0">
           <Link to={`/author/${post.author_id}`} className="shrink-0">
             <AvatarImg
               src={post.author?.avatar_url}
               fallbackSeed={post.author_id}
               alt={post.author?.display_name || 'Author'}
-              className="w-11 h-11 rounded-full object-cover border border-slate-200 shadow-2xs"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-cover border border-slate-200 shadow-2xs"
             />
           </Link>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 to={`/author/${post.author_id}`}
-                className="text-sm font-semibold text-slate-900 hover:text-slate-700 transition-colors truncate"
+                className="text-sm font-medium text-slate-900 hover:text-slate-700 transition-colors duration-150 truncate"
               >
                 {post.author?.display_name || 'Journal Author'}
               </Link>
@@ -562,22 +557,22 @@ export const PostDetailPage: React.FC = () => {
                     href={safeLinkedin}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-full transition-colors"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-md transition-colors duration-150"
                   >
-                    <Briefcase className="w-3 h-3" />
+                    <Briefcase className="w-3.5 h-3.5" strokeWidth={1.5} />
                     <span>LinkedIn</span>
-                    <ArrowUpRight className="w-3 h-3" />
+                    <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </a>
                 );
               })()}
             </div>
-            <p className="text-xs text-slate-500 line-clamp-1 max-w-[220px] sm:max-w-sm">
+            <p className="text-xs text-slate-500 line-clamp-1">
               {post.author?.bio || 'Technical Writer & Contributor'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {user && !isAuthor && (
             <button
               onClick={() =>
@@ -587,11 +582,12 @@ export const PostDetailPage: React.FC = () => {
                   label: post.author?.display_name || 'Journal Author',
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-200/80 rounded-full hover:text-rose-600 hover:border-rose-200 transition-[color,border-color,transform] duration-150 active:scale-[0.98] shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-200/80 rounded-lg hover:text-rose-600 hover:border-rose-200 transition-[color,border-color,transform] duration-150 active:scale-[0.98]"
               data-tooltip="Report Publisher"
               aria-label="Report Publisher"
             >
-              <Flag className="w-3.5 h-3.5" />
+              <Flag className="w-4 h-4" strokeWidth={1.5} />
+              <span className="sm:hidden">Publisher</span>
               <span className="hidden sm:inline">Report Publisher</span>
             </button>
           )}
@@ -604,21 +600,22 @@ export const PostDetailPage: React.FC = () => {
                   label: post.title,
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-200/80 rounded-full hover:text-rose-600 hover:border-rose-200 transition-[color,border-color,transform] duration-150 active:scale-[0.98] shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-200/80 rounded-lg hover:text-rose-600 hover:border-rose-200 transition-[color,border-color,transform] duration-150 active:scale-[0.98]"
               data-tooltip="Report Article"
               aria-label="Report Article"
             >
-              <Flag className="w-3.5 h-3.5" />
+              <Flag className="w-4 h-4" strokeWidth={1.5} />
+              <span className="sm:hidden">Article</span>
               <span className="hidden sm:inline">Report Article</span>
             </button>
           )}
           <button
             onClick={handleShare}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200/80 rounded-full hover:bg-slate-50 transition-[background-color,transform] duration-150 active:scale-[0.98] shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200/80 rounded-lg hover:bg-slate-50 transition-[background-color,transform] duration-150 active:scale-[0.98] ml-auto sm:ml-0"
             data-tooltip="Share Article Link"
             aria-label="Share Article Link"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-4 h-4 text-emerald-600" strokeWidth={1.5} /> : <Share2 className="w-4 h-4" strokeWidth={1.5} />}
             <span>{copied ? 'Copied' : 'Share'}</span>
           </button>
         </div>
@@ -626,7 +623,7 @@ export const PostDetailPage: React.FC = () => {
 
       {/* Short Excerpt */}
       {post.excerpt && (
-        <div className="mb-8">
+        <div className="mb-6 sm:mb-8">
           <LexicalContentRenderer
             content={post.excerpt}
             editorStateJson={post.excerpt_editor_state}
@@ -637,7 +634,7 @@ export const PostDetailPage: React.FC = () => {
 
       {/* Hero Cover Image */}
       {post.cover_image && (
-        <div className="mb-10 rounded-3xl overflow-hidden shadow-sm bg-slate-100 max-h-[420px]">
+        <div className="mb-6 sm:mb-10 rounded-xl sm:rounded-2xl overflow-hidden border border-slate-900/10 bg-slate-100 max-h-[240px] sm:max-h-[420px]">
           <img
             src={post.cover_image}
             alt={post.title}
@@ -647,7 +644,7 @@ export const PostDetailPage: React.FC = () => {
       )}
 
       {/* Article Content */}
-      <div className="prose prose-slate max-w-none text-slate-800 leading-relaxed font-normal space-y-6 text-base sm:text-lg">
+      <div className="prose prose-slate max-w-none text-slate-800 leading-relaxed font-normal space-y-6 text-base sm:text-lg break-words">
         <LexicalContentRenderer
           content={post.content}
           editorStateJson={post.editor_state}
