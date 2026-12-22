@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { PwaInstallProvider } from './context/PwaInstallContext';
 import { Navbar } from './components/common/Navbar';
+import { OfflineBanner } from './components/common/OfflineBanner';
 import { AnnouncementBanner } from './components/common/AnnouncementBanner';
 import { Footer } from './components/common/Footer';
 import { ProtectedRoute, AdminRoute } from './components/common/ProtectedRoute';
@@ -35,6 +36,7 @@ export function App() {
       <AuthProvider>
         <PwaInstallProvider>
           <div className="min-h-screen flex flex-col justify-between selection:bg-slate-900 selection:text-white">
+          <OfflineBanner />
           <AnnouncementBanner />
           <Navbar />
           <main className="flex-grow">

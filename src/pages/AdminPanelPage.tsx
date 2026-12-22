@@ -6,6 +6,8 @@ import {
   Ban,
   Bell,
   CheckCircle2,
+  Edit,
+  ExternalLink,
   Eye,
   FileText,
   Flag,
@@ -496,70 +498,106 @@ export const AdminPanelPage: React.FC = () => {
                   All Platform Articles ({activePosts.length})
                 </h2>
                 <div className="divide-y divide-slate-100">
-                  {activePosts.map((post) => (
-                    <div
-                      key={post.id}
-                      className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <Link
-                            to={`/post/${post.id}`}
-                            className="text-sm font-semibold text-slate-900 hover:text-blue-600 transition-colors truncate"
-                          >
-                            {post.title}
-                          </Link>
-                          <span
-                            className={`px-2 py-0.5 text-[11px] font-semibold rounded-full ${
-                              post.published
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : post.moderation_status === 'pending'
-                                  ? 'bg-amber-50 text-amber-700'
-                                  : post.moderation_status === 'rejected'
-                                    ? 'bg-rose-50 text-rose-700'
-                                    : 'bg-slate-100 text-slate-600'
-                            }`}
-                          >
-                            {post.published
-                              ? 'Published'
-                              : post.moderation_status === 'pending'
-                                ? 'Pending'
-                                : post.moderation_status === 'rejected'
-                                  ? 'Rejected'
-                                  : 'Draft'}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-500">
-                          {post.author?.display_name || 'Unknown'} • {post.category}
-                        </p>
-                      </div>
+                  {activePosts.map((post) => {
+                    const formattedDate = new Date(post.created_at).toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                    });
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        {!post.published && (
-                          <button
-                            onClick={() => void handleApprovePost(post.id)}
-                            className="px-3 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-full transition"
+                    return (
+                      <div
+                        key={post.id}
+                        className="py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 group"
+                      >
+                        <div className="flex items-start gap-4 flex-1 min-w-0">
+                          <div className="w-16 h-12 rounded-xl overflow-hidden bg-slate-100 shrink-0">
+                            {post.cover_image ? (
+                              <img src={post.cover_image} alt="" className="w-full h-full object-cover" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-slate-300">
+                                <FileText className="w-5 h-5" />
+                              </div>
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2 mb-1">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                                  post.published
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : post.moderation_status === 'pending'
+                                      ? 'bg-sky-100 text-sky-800'
+                                      : post.moderation_status === 'rejected'
+                                        ? 'bg-rose-100 text-rose-800'
+                                        : 'bg-amber-100 text-amber-800'
+                                }`}
+                              >
+                                {post.published
+                                  ? 'Published'
+                                  : post.moderation_status === 'pending'
+                                    ? 'Pending Approval'
+                                    : post.moderation_status === 'rejected'
+                                      ? 'Rejected'
+                                      : 'Draft'}
+                              </span>
+                              <span className="text-[11px] text-slate-500">{post.category}</span>
+                              <span className="text-[11px] text-slate-400">•</span>
+                              <span className="text-[11px] text-slate-500">{formattedDate}</span>
+                              <span className="text-[11px] text-slate-400">•</span>
+                              <span className="text-[11px] text-slate-500 truncate">
+                                {post.author?.display_name || 'Unknown'}
+                              </span>
+                            </div>
+
+                            <Link
+                              to={`/post/${post.published ? post.slug : post.id}`}
+                              className="text-sm font-semibold text-slate-900 hover:text-slate-600 transition-colors line-clamp-1"
+                            >
+                              {post.title}
+                            </Link>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+                          {!post.published && (
+                            <button
+                              type="button"
+                              onClick={() => void handleApprovePost(post.id)}
+                              className="px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-full transition-colors cursor-pointer mr-1"
+                            >
+                              Publish
+                            </button>
+                          )}
+                          <Link
+                            to={`/post/${post.published ? post.slug : post.id}`}
+                            className="p-2 text-slate-400 hover:text-slate-900 rounded-full hover:bg-slate-100 transition-colors"
+                            data-tooltip="View Article"
+                            aria-label="View Article"
                           >
-                            Publish
+                            <ExternalLink className="w-4 h-4" />
+                          </Link>
+                          <Link
+                            to={`/edit-post/${post.id}`}
+                            className="p-2 text-slate-400 hover:text-slate-900 rounded-full hover:bg-slate-100 transition-colors"
+                            data-tooltip="Edit Article"
+                            aria-label="Edit Article"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeletePost(post.id)}
+                            className="p-2 text-slate-400 hover:text-rose-600 rounded-full hover:bg-rose-50 transition-colors cursor-pointer"
+                            data-tooltip="Delete Article"
+                            aria-label="Delete Article"
+                          >
+                            <Trash2 className="w-4 h-4" />
                           </button>
-                        )}
-                        <Link
-                          to={`/edit-post/${post.id}`}
-                          className="px-3 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full transition"
-                        >
-                          Edit
-                        </Link>
-                        <button
-                          onClick={() => void handleDeletePost(post.id)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-full hover:bg-rose-50 transition"
-                          data-tooltip="Delete article"
-                          aria-label="Delete article"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>

@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Admin Article List View & Offline Top Banner (`AdminPanelPage.tsx`, `OfflineBanner.tsx`, `App.tsx`)**:
+  - Updated **All Platform Articles** in `AdminPanelPage.tsx` to match the user `DashboardPage.tsx` list layout (cover thumbnail, status pill, category, date, author name, clickable title, and `Publish` + View/Edit/Delete icon actions).
+  - Added `src/components/common/OfflineBanner.tsx` listening to `online`/`offline` events and mounted it above `AnnouncementBanner` in `src/App.tsx`.
 - **Encrypted Temp-Cache & 10-Day Inactivity Session Expiry (`memoryCache.ts`, `sessionSecurity.ts`, `authService.ts`, `AuthContext.tsx`, `postService.ts`)**:
   - Upgraded `TempMemoryCache` to encrypt all cached payloads using an ephemeral, non-extractable Web Crypto `AES-GCM-256` key (random 12-byte IV per write, key rotated on `clear()`), plus strict hard expiry (`expiresAt` / `10m` default `maxAgeMs`) and automatic expired-entry pruning.
   - Added `src/lib/sessionSecurity.ts` (`SESSION_INACTIVITY_LIMIT_MS` = 10 days) and wired it into `authService.ts` + `AuthContext.tsx` so inactive sessions expire automatically on restore, tab return, or periodic check, signing out and clearing the encrypted cache.
