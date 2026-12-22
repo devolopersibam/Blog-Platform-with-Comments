@@ -262,6 +262,19 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
   const [isCode, setIsCode] = useState(false);
   const [isLink, setIsLink] = useState(false);
   const [codeLanguage, setCodeLanguage] = useState('');
+  const [codeLangMenuOpen, setCodeLangMenuOpen] = useState(false);
+  const [codeLangSearch, setCodeLangSearch] = useState('');
+  const [customLanguages, setCustomLanguages] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('journal_custom_code_languages');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+  const codeLangRef = useRef<HTMLDivElement | null>(null);
   const [isInTable, setIsInTable] = useState(false);
 
   const [tablePopupOpen, setTablePopupOpen] = useState(false);
@@ -519,6 +532,49 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
         $setBlocksType(selection, () => $createCodeNode(codeLanguage.trim() || undefined));
       }
     });
+  };
+
+  useEffect(() => {
+    if (!codeLangMenuOpen) return;
+    const handleDown = (e: PointerEvent) => {
+      if (codeLangRef.current && !codeLangRef.current.contains(e.target as Node)) {
+        setCodeLangMenuOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCodeLangMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', handleDown);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('pointerdown', handleDown);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [codeLangMenuOpen]);
+
+  const allCodeLanguages = Array.from(new Set([...CODE_LANGUAGES, ...customLanguages]));
+  const normalizedLangSearch = codeLangSearch.trim().toLowerCase();
+  const filteredCodeLanguages = allCodeLanguages.filter((lang) =>
+    !normalizedLangSearch || lang.toLowerCase().includes(normalizedLangSearch)
+  );
+  const canAddCustomLanguage =
+    Boolean(normalizedLangSearch) &&
+    !allCodeLanguages.some((l) => l.toLowerCase() === normalizedLangSearch);
+
+  const handleSelectOrAddLanguage = (lang: string) => {
+    const clean = lang.trim();
+    if (clean && !allCodeLanguages.some((l) => l.toLowerCase() === clean.toLowerCase())) {
+      const nextCustom = [...customLanguages, clean];
+      setCustomLanguages(nextCustom);
+      try {
+        localStorage.setItem('journal_custom_code_languages', JSON.stringify(nextCustom));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+    handleCodeLanguageChange(clean);
+    setCodeLangSearch('');
+    setCodeLangMenuOpen(false);
   };
 
   const handleCodeLanguageChange = (nextLang: string) => {
@@ -1486,25 +1542,85 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
       {/* Contextual Code Block Bar (Language Name Input + 6 UI Styles) */}
       {blockType === 'code' && (
         <div className="flex flex-wrap items-center justify-between gap-2.5 px-3 py-2 border-b border-slate-200/80 bg-slate-50 text-xs">
-          <div className="flex items-center gap-2">
+          <div ref={codeLangRef} className="relative flex items-center gap-2">
             <FileCode className="w-3.5 h-3.5 text-slate-600 shrink-0" />
-            <label htmlFor="journal-code-lang" className="font-medium text-slate-700 shrink-0">
-              Language:
-            </label>
-            <input
-              id="journal-code-lang"
-              type="text"
-              list="journal-code-languages"
-              value={codeLanguage}
-              onChange={(e) => handleCodeLanguageChange(e.target.value)}
-              placeholder="e.g. typescript, python"
-              className="w-40 sm:w-44 px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 font-mono"
-            />
-            <datalist id="journal-code-languages">
-              {CODE_LANGUAGES.map((lang) => (
-                <option key={lang} value={lang} />
-              ))}
-            </datalist>
+            <span className="font-medium text-slate-700 shrink-0">Language:</span>
+            <button
+              type="button"
+              onClick={() => setCodeLangMenuOpen((prev) => !prev)}
+              aria-expanded={codeLangMenuOpen}
+              className="inline-flex items-center justify-between gap-2 w-40 sm:w-44 px-2.5 py-1 text-xs bg-white border border-slate-200 hover:border-slate-300 rounded-lg font-mono text-slate-800 transition-colors cursor-pointer"
+            >
+              <span className="truncate">{codeLanguage || 'Select language'}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            </button>
+
+            {codeLangMenuOpen && (
+              <div className="absolute left-0 top-full mt-1.5 w-60 bg-white rounded-xl border border-slate-200/90 shadow-xl p-2 z-50 space-y-1.5">
+                <input
+                  type="text"
+                  value={codeLangSearch}
+                  onChange={(e) => setCodeLangSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && normalizedLangSearch) {
+                      e.preventDefault();
+                      handleSelectOrAddLanguage(codeLangSearch);
+                    }
+                  }}
+                  placeholder="Search or add custom..."
+                  autoFocus
+                  className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 font-mono"
+                />
+
+                <div className="max-h-48 overflow-y-auto divide-y divide-slate-50">
+                  {filteredCodeLanguages.map((lang) => {
+                    const active = codeLanguage.toLowerCase() === lang.toLowerCase();
+                    return (
+                      <button
+                        key={lang}
+                        type="button"
+                        onClick={() => handleSelectOrAddLanguage(lang)}
+                        className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-mono flex items-center justify-between transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-slate-900 text-white font-semibold'
+                            : 'text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        <span className="truncate">{lang}</span>
+                        {active && <span className="text-[10px]">Active</span>}
+                      </button>
+                    );
+                  })}
+
+                  {filteredCodeLanguages.length === 0 && !canAddCustomLanguage && (
+                    <p className="px-2.5 py-3 text-[11px] text-slate-400 text-center">
+                      Type a language name to add
+                    </p>
+                  )}
+                </div>
+
+                {canAddCustomLanguage && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectOrAddLanguage(codeLangSearch)}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-black text-white text-xs font-medium flex items-center justify-between transition-colors cursor-pointer"
+                  >
+                    <span className="truncate">+ Add &ldquo;{codeLangSearch.trim()}&rdquo;</span>
+                    <span className="text-[10px] text-slate-300">Custom</span>
+                  </button>
+                )}
+
+                {codeLanguage && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectOrAddLanguage('')}
+                    className="w-full px-2.5 py-1 rounded-lg text-[11px] text-slate-500 hover:text-slate-900 hover:bg-slate-100 text-center transition-colors cursor-pointer"
+                  >
+                    Clear language
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
