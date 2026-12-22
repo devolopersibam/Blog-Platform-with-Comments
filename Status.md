@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Responsive YouTube Frame CSS & Watch-on-YouTube Footer (`index.css`, `LexicalYouTubeNode.tsx`)**:
+  - Replaced the `h-0` + `paddingBottom` wrapper with `.journal-youtube-frame` (`aspect-ratio: 16 / 9`, explicit `min-height: 180px` mobile / `320px` desktop, and `!important` full-bleed `iframe`/`button` sizing) so cross-origin embeds never receive a `0px` initial height.
+  - Added a quiet `unslop` `<figcaption>` bar with a direct **Watch on YouTube** link for mobile and laptop fallback.
 - **Article Detail (`/post/*`) Mobile UI Polish (`unslop`) (`PostDetailPage.tsx`, `CommentSection.tsx`)**:
   - Updated `/post/*` mobile layout on a 4px grid: wrapping metadata row with `tabular-nums`, mobile-proportioned title & hero cover (`max-h-[240px] sm:max-h-[420px]`), stacked author card with labeled mobile action buttons (`Publisher`, `Article`, `Share`), `overflow-x-hidden` + `break-words` article container, and full-width mobile comment cards (`rounded-xl`, `strokeWidth={1.5}` icons, `transition-colors`).
 - **Mobile YouTube Embed Sizing & Unslop Polish (`src/components/blog/LexicalYouTubeNode.tsx`)**:

@@ -12,7 +12,7 @@ import {
 } from 'lexical';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { TextMatchTransformer } from '@lexical/markdown';
-import { Play, Trash2, Video } from 'lucide-react';
+import { ExternalLink, Play, Trash2, Video } from 'lucide-react';
 
 export interface YouTubePayload {
   videoId: string;
@@ -56,18 +56,13 @@ const YouTubeComponent: React.FC<{
 
   return (
     <figure className="not-prose my-6 relative group w-full rounded-xl border border-slate-900/10 bg-neutral-950 overflow-hidden shadow-xs">
-      <div
-        className="relative w-full h-0 overflow-hidden bg-neutral-950"
-        style={{ paddingBottom: '56.25%' }}
-      >
+      <div className="journal-youtube-frame">
         {playing && !isEditable ? (
           <iframe
-            src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0`}
+            src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0&modestbranding=1`}
             title={title || 'YouTube video player'}
             width="100%"
             height="100%"
-            className="absolute inset-0 w-full h-full border-0 block"
-            style={{ width: '100%', height: '100%' }}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
@@ -79,7 +74,7 @@ const YouTubeComponent: React.FC<{
               if (!isEditable) setPlaying(true);
             }}
             aria-label={isEditable ? 'YouTube video preview' : `Play ${title || 'YouTube video'}`}
-            className={`absolute inset-0 w-full h-full block p-0 border-0 bg-neutral-950 text-left ${isEditable ? 'cursor-default' : 'cursor-pointer'}`}
+            className={`p-0 bg-neutral-950 text-left ${isEditable ? 'cursor-default' : 'cursor-pointer'}`}
           >
             <img
               src={thumbSrc}
@@ -117,11 +112,21 @@ const YouTubeComponent: React.FC<{
         </button>
       )}
 
-      {title && (
-        <figcaption className="px-4 py-2.5 text-xs text-slate-600 border-t border-slate-900/10 bg-slate-50/70">
-          {title}
-        </figcaption>
-      )}
+      <figcaption className="px-3.5 py-2.5 sm:px-4 text-xs text-slate-600 border-t border-slate-900/10 bg-slate-50/80 flex items-center justify-between gap-3">
+        <span className="truncate font-medium text-slate-700">
+          {title || 'YouTube video'}
+        </span>
+        <a
+          href={`https://www.youtube.com/watch?v=${videoId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          className="inline-flex items-center gap-1.5 shrink-0 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors"
+        >
+          <span>Watch on YouTube</span>
+          <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+        </a>
+      </figcaption>
     </figure>
   );
 };
