@@ -2359,8 +2359,25 @@ const EditorRefPlugin: React.FC<EditorRefPluginProps> = ({ editorRef }) => {
   return null;
 };
 
+const KEYWORDS_SET = new Set([
+  'const', 'let', 'var', 'function', 'return', 'if', 'else', 'for', 'while', 'do',
+  'switch', 'case', 'break', 'continue', 'default', 'import', 'export', 'from',
+  'async', 'await', 'def', 'class', 'extends', 'implements', 'type', 'interface',
+  'enum', 'try', 'catch', 'finally', 'throw', 'new', 'in', 'of', 'as', 'typeof',
+  'instanceof', 'void', 'delete', 'yield', 'static', 'public', 'private', 'protected',
+  'npm', 'npx', 'pnpm', 'yarn', 'git', 'sudo', 'cd', 'ls', 'echo', 'curl', 'docker', 'kubectl',
+]);
+
+const BOOLEANS_SET = new Set(['true', 'false', 'null', 'undefined', 'None', 'True', 'False', 'NaN', 'Infinity']);
+
+const BUILTINS_SET = new Set([
+  'JSON', 'Math', 'Promise', 'Object', 'Array', 'String', 'Number', 'Boolean',
+  'Date', 'RegExp', 'Error', 'Map', 'Set', 'URL', 'Headers', 'Request', 'Response',
+  'console', 'process', 'window', 'document', 'fetch', 'crypto', 'Buffer',
+]);
+
 const CODE_TOKEN_REGEX =
-  /(\/\/[^\n]*|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b(?:const|let|var|function|return|if|else|for|while|import|export|from|async|await|def|class|type|interface|try|catch|throw|new|in|of|as|true|false|null|undefined|None|True|False|npm|npx|pnpm|yarn|git|sudo|cd|ls|echo|curl|docker|kubectl)\b|\b\d+(?:\.\d+)?\b|--?[a-zA-Z0-9-]+|[a-zA-Z_]\w*(?=\()|[=<>!+\-*/|&]+)/g;
+  /(\/\/[^\n]*|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b[A-Z][A-Z0-9_]{2,}\b|\b(?:const|let|var|function|return|if|else|for|while|do|switch|case|break|continue|default|import|export|from|async|await|def|class|extends|implements|type|interface|enum|try|catch|finally|throw|new|in|of|as|typeof|instanceof|void|delete|yield|static|public|private|protected|true|false|null|undefined|None|True|False|NaN|Infinity|npm|npx|pnpm|yarn|git|sudo|cd|ls|echo|curl|docker|kubectl|JSON|Math|Promise|Object|Array|String|Number|Boolean|Date|RegExp|Error|Map|Set|URL|Headers|Request|Response|console|process|window|document|fetch|crypto|Buffer)\b|\b\d+(?:\.\d+)?\b|--?[a-zA-Z0-9-]+|[a-zA-Z_$][\w$]*(?=\s*:)|[a-zA-Z_$][\w$]*(?=\s*\()|[=<>!+\-*/|&?:]+|[{}()[\].,;])/g;
 
 const tokenizeCodeLine = (line: string): Array<{ text: string; type: string | null }> => {
   if (!line) return [];
@@ -2373,17 +2390,28 @@ const tokenizeCodeLine = (line: string): Array<{ text: string; type: string | nu
       tokens.push({ text: line.slice(lastIndex, match.index), type: null });
     }
     const token = match[0];
-    let type: string | null = 'keyword';
-    if (token.startsWith('//') || token.startsWith('#')) type = 'comment';
-    else if (token.startsWith('"') || token.startsWith("'") || token.startsWith('`')) type = 'string';
-    else if (/^\d/.test(token)) type = 'number';
-    else if (token.startsWith('-')) type = 'property';
-    else if (/^[=<>!+\-*/|&]+$/.test(token)) type = 'operator';
-    else if (
-      !/^(const|let|var|function|return|if|else|for|while|import|export|from|async|await|def|class|type|interface|try|catch|throw|new|in|of|as|true|false|null|undefined|None|True|False|npm|npx|pnpm|yarn|git|sudo|cd|ls|echo|curl|docker|kubectl)$/.test(
-        token
-      )
-    ) {
+    let type: string | null = null;
+    if (token.startsWith('//') || token.startsWith('#')) {
+      type = 'comment';
+    } else if (token.startsWith('"') || token.startsWith("'") || token.startsWith('`')) {
+      type = 'string';
+    } else if (KEYWORDS_SET.has(token)) {
+      type = 'keyword';
+    } else if (BOOLEANS_SET.has(token) || /^\d/.test(token)) {
+      type = 'number';
+    } else if (BUILTINS_SET.has(token)) {
+      type = 'class';
+    } else if (/^[A-Z][A-Z0-9_]{2,}$/.test(token)) {
+      type = 'constant';
+    } else if (token.startsWith('-')) {
+      type = 'property';
+    } else if (/^[{}()[\].,;]$/.test(token)) {
+      type = 'punctuation';
+    } else if (/^[=<>!+\-*/|&?:]+$/.test(token)) {
+      type = 'operator';
+    } else if (match.index + token.length < line.length && /^\s*:/.test(line.slice(match.index + token.length))) {
+      type = 'property';
+    } else {
       type = 'function';
     }
     tokens.push({ text: token, type });

@@ -536,21 +536,35 @@
 [data-code-style='terminal'] .journal-code-token-comment {
   color: #71717a;
 }
+[data-code-style='terminal'] .journal-code-token-punctuation {
+  color: #abb2bf;
+}
+[data-code-style='terminal'] .journal-code-token-operator,
+[data-code-style='terminal'] .journal-code-token-url {
+  color: #56b6c2;
+}
 [data-code-style='terminal'] .journal-code-token-string,
 [data-code-style='terminal'] .journal-code-token-char,
 [data-code-style='terminal'] .journal-code-token-attr {
-  color: var(--code-accent, #4ade80);
+  color: var(--code-accent, #98c379);
 }
 [data-code-style='terminal'] .journal-code-token-keyword,
 [data-code-style='terminal'] .journal-code-token-atrule {
-  color: #f472b6;
+  color: #c678dd;
 }
-[data-code-style='terminal'] .journal-code-token-function,
-[data-code-style='terminal'] .journal-code-token-class {
-  color: #38bdf8;
+[data-code-style='terminal'] .journal-code-token-function {
+  color: #61afef;
+}
+[data-code-style='terminal'] .journal-code-token-class,
+[data-code-style='terminal'] .journal-code-token-builtin {
+  color: #e5c07b;
+}
+[data-code-style='terminal'] .journal-code-token-property,
+[data-code-style='terminal'] .journal-code-token-variable {
+  color: #e06c75;
 }
 [data-code-style='terminal'] .journal-code-token-number,
 [data-code-style='terminal'] .journal-code-token-boolean,
-[data-code-style='terminal'] .journal-code-token-property {
-  color: #fbbf24;
+[data-code-style='terminal'] .journal-code-token-constant {
+  color: #d19a66;
 }
