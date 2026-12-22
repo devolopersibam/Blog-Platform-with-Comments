@@ -1651,7 +1651,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             </button>
 
             {tablePopupOpen && (
-              <div className="fixed inset-x-4 bottom-4 sm:inset-auto sm:bottom-auto sm:absolute sm:right-0 sm:top-full sm:mt-1.5 sm:w-64 bg-white rounded-2xl border border-slate-200/90 shadow-xl p-4 sm:p-3.5 z-50 space-y-3">
+              <div className="fixed inset-x-4 bottom-4 sm:inset-auto sm:bottom-auto sm:absolute sm:left-0 sm:top-full sm:mt-2 sm:w-64 bg-white rounded-2xl border border-slate-200/90 shadow-xl p-4 z-50 space-y-3 origin-bottom sm:origin-top-left journal-modal-enter">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-900">
                     {hoverGrid ? `${hoverGrid.r} × ${hoverGrid.c} Table` : 'Insert Table'}
