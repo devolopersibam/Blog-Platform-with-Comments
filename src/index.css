@@ -340,11 +340,13 @@
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.84rem;
   line-height: 1.6;
-  padding: 2.25rem 1rem 1rem;
+  padding: 2.35rem 1rem 1rem;
   border-radius: 0.85rem;
   margin: 1rem 0;
   overflow-x: auto;
-  border: 1px solid transparent;
+  border: 1px solid var(--code-border, transparent);
+  background-color: var(--code-bg, #0f172a);
+  color: var(--code-text, #e2e8f0);
 }
 
 .journal-code-block::before {
@@ -353,7 +355,7 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 1.75rem;
+  height: 1.85rem;
   padding: 0 0.85rem;
   display: flex;
   align-items: center;
@@ -361,74 +363,194 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: lowercase;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  background-color: var(--code-header-bg, #1e293b);
+  color: var(--code-header-text, #94a3b8);
+  border-bottom: 1px solid var(--code-border, rgba(148, 163, 184, 0.18));
 }
 
 /* 1. Obsidian Dark (Default) */
 [data-code-style='obsidian'] .journal-code-block {
-  background-color: #0f172a;
-  color: #e2e8f0;
-  border-color: #1e293b;
+  background-color: var(--code-bg, #0f172a);
+  color: var(--code-text, #e2e8f0);
+  border-color: var(--code-border, #1e293b);
 }
 [data-code-style='obsidian'] .journal-code-block::before {
-  background-color: #1e293b;
-  color: #94a3b8;
+  background-color: var(--code-header-bg, #1e293b);
+  color: var(--code-header-text, #94a3b8);
 }
 
 /* 2. GitHub Light */
 [data-code-style='github-light'] .journal-code-block {
-  background-color: #f8fafc;
-  color: #0f172a;
-  border-color: #e2e8f0;
+  background-color: var(--code-bg, #f8fafc);
+  color: var(--code-text, #0f172a);
+  border-color: var(--code-border, #e2e8f0);
 }
 [data-code-style='github-light'] .journal-code-block::before {
-  background-color: #f1f5f9;
-  color: #475569;
-  border-bottom-color: #e2e8f0;
+  background-color: var(--code-header-bg, #f1f5f9);
+  color: var(--code-header-text, #475569);
+  border-bottom-color: var(--code-border, #e2e8f0);
 }
 
 /* 3. Monokai Pro */
 [data-code-style='monokai'] .journal-code-block {
-  background-color: #1e1e1e;
-  color: #f8f8f2;
-  border-color: #333333;
+  background-color: var(--code-bg, #1e1e1e);
+  color: var(--code-text, #f8f8f2);
+  border-color: var(--code-border, #333333);
 }
 [data-code-style='monokai'] .journal-code-block::before {
-  background-color: #2d2d2d;
-  color: #a6e22e;
+  background-color: var(--code-header-bg, #2d2d2d);
+  color: var(--code-header-text, #a6e22e);
 }
 
 /* 4. Nord Frost */
 [data-code-style='nord'] .journal-code-block {
-  background-color: #2e3440;
-  color: #eceff4;
-  border-color: #3b4252;
+  background-color: var(--code-bg, #2e3440);
+  color: var(--code-text, #eceff4);
+  border-color: var(--code-border, #3b4252);
 }
 [data-code-style='nord'] .journal-code-block::before {
-  background-color: #3b4252;
-  color: #88c0d0;
+  background-color: var(--code-header-bg, #3b4252);
+  color: var(--code-header-text, #88c0d0);
 }
 
 /* 5. Solarized Warm */
 [data-code-style='solarized'] .journal-code-block {
-  background-color: #fdf6e3;
-  color: #586e75;
-  border-color: #eee8d5;
+  background-color: var(--code-bg, #fdf6e3);
+  color: var(--code-text, #586e75);
+  border-color: var(--code-border, #eee8d5);
 }
 [data-code-style='solarized'] .journal-code-block::before {
-  background-color: #eee8d5;
-  color: #b58900;
-  border-bottom-color: #e2dac4;
+  background-color: var(--code-header-bg, #eee8d5);
+  color: var(--code-header-text, #b58900);
+  border-bottom-color: var(--code-border, #e2dac4);
 }
 
-/* 6. Terminal Mac */
+/* 6. Terminal Mac (supports multi-color syntax tokens + custom accent) */
 [data-code-style='terminal'] .journal-code-block {
-  background-color: #09090b;
-  color: #4ade80;
-  border-color: #27272a;
+  background-color: var(--code-bg, #09090b);
+  color: var(--code-text, #e4e4e7);
+  border-color: var(--code-border, #27272a);
 }
 [data-code-style='terminal'] .journal-code-block::before {
-  background-color: #18181b;
-  color: #a1a1aa;
-  border-bottom-color: #27272a;
+  background-color: var(--code-header-bg, #18181b);
+  color: var(--code-header-text, #4ade80);
+  border-bottom-color: var(--code-border, #27272a);
+}
+
+/* Multi-color syntax highlighting tokens (Lexical CodeHighlightNode) */
+.journal-code-token-comment {
+  color: #64748b;
+  font-style: italic;
+}
+.journal-code-token-punctuation {
+  color: #94a3b8;
+}
+.journal-code-token-property,
+.journal-code-token-number,
+.journal-code-token-boolean,
+.journal-code-token-constant {
+  color: #f59e0b;
+}
+.journal-code-token-selector,
+.journal-code-token-attr,
+.journal-code-token-string,
+.journal-code-token-char {
+  color: #34d399;
+}
+.journal-code-token-operator,
+.journal-code-token-url {
+  color: #38bdf8;
+}
+.journal-code-token-keyword,
+.journal-code-token-atrule {
+  color: var(--code-accent, #c084fc);
+  font-weight: 500;
+}
+.journal-code-token-function,
+.journal-code-token-class {
+  color: #60a5fa;
+}
+.journal-code-token-variable,
+.journal-code-token-regex,
+.journal-code-token-important {
+  color: #fb7185;
+}
+
+/* Light-theme token overrides (GitHub Light & Solarized) for WCAG readability */
+[data-code-style='github-light'] .journal-code-token-comment,
+[data-code-style='solarized'] .journal-code-token-comment {
+  color: #64748b;
+}
+[data-code-style='github-light'] .journal-code-token-punctuation,
+[data-code-style='solarized'] .journal-code-token-punctuation {
+  color: #475569;
+}
+[data-code-style='github-light'] .journal-code-token-property,
+[data-code-style='github-light'] .journal-code-token-number,
+[data-code-style='github-light'] .journal-code-token-boolean,
+[data-code-style='github-light'] .journal-code-token-constant,
+[data-code-style='solarized'] .journal-code-token-property,
+[data-code-style='solarized'] .journal-code-token-number,
+[data-code-style='solarized'] .journal-code-token-boolean,
+[data-code-style='solarized'] .journal-code-token-constant {
+  color: #b45309;
+}
+[data-code-style='github-light'] .journal-code-token-selector,
+[data-code-style='github-light'] .journal-code-token-attr,
+[data-code-style='github-light'] .journal-code-token-string,
+[data-code-style='github-light'] .journal-code-token-char,
+[data-code-style='solarized'] .journal-code-token-selector,
+[data-code-style='solarized'] .journal-code-token-attr,
+[data-code-style='solarized'] .journal-code-token-string,
+[data-code-style='solarized'] .journal-code-token-char {
+  color: #047857;
+}
+[data-code-style='github-light'] .journal-code-token-operator,
+[data-code-style='github-light'] .journal-code-token-url,
+[data-code-style='solarized'] .journal-code-token-operator,
+[data-code-style='solarized'] .journal-code-token-url {
+  color: #0284c7;
+}
+[data-code-style='github-light'] .journal-code-token-keyword,
+[data-code-style='github-light'] .journal-code-token-atrule,
+[data-code-style='solarized'] .journal-code-token-keyword,
+[data-code-style='solarized'] .journal-code-token-atrule {
+  color: var(--code-accent, #7c3aed);
+}
+[data-code-style='github-light'] .journal-code-token-function,
+[data-code-style='github-light'] .journal-code-token-class,
+[data-code-style='solarized'] .journal-code-token-function,
+[data-code-style='solarized'] .journal-code-token-class {
+  color: #2563eb;
+}
+[data-code-style='github-light'] .journal-code-token-variable,
+[data-code-style='github-light'] .journal-code-token-regex,
+[data-code-style='github-light'] .journal-code-token-important,
+[data-code-style='solarized'] .journal-code-token-variable,
+[data-code-style='solarized'] .journal-code-token-regex,
+[data-code-style='solarized'] .journal-code-token-important {
+  color: #be123c;
+}
+
+/* Terminal multi-color token palette */
+[data-code-style='terminal'] .journal-code-token-comment {
+  color: #71717a;
+}
+[data-code-style='terminal'] .journal-code-token-string,
+[data-code-style='terminal'] .journal-code-token-char,
+[data-code-style='terminal'] .journal-code-token-attr {
+  color: var(--code-accent, #4ade80);
+}
+[data-code-style='terminal'] .journal-code-token-keyword,
+[data-code-style='terminal'] .journal-code-token-atrule {
+  color: #f472b6;
+}
+[data-code-style='terminal'] .journal-code-token-function,
+[data-code-style='terminal'] .journal-code-token-class {
+  color: #38bdf8;
+}
+[data-code-style='terminal'] .journal-code-token-number,
+[data-code-style='terminal'] .journal-code-token-boolean,
+[data-code-style='terminal'] .journal-code-token-property {
+  color: #fbbf24;
 }

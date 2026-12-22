@@ -53,6 +53,15 @@ export type CodeBlockStyle =
   | 'solarized'
   | 'terminal';
 
+export interface CodeBlockCustomColors {
+  bg?: string;
+  headerBg?: string;
+  text?: string;
+  headerText?: string;
+  border?: string;
+  accent?: string;
+}
+
 export interface BlogPost {
   id: string;
   author_id: string;
@@ -64,6 +73,7 @@ export interface BlogPost {
   content: string;
   editor_state?: string;
   code_block_style?: CodeBlockStyle;
+  code_block_colors?: CodeBlockCustomColors | null;
   cover_image: string;
   category: Category;
   published: boolean;

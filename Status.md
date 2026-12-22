@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Multi-Color Terminal Code Blocks, Custom Editable Colors & Editor UI Polish (`LexicalEditor.tsx`, `index.css`, `types/index.ts`, `postService.ts`, `firestore.rules`, `CreateEditPostPage.tsx`, `PostDetailPage.tsx`)**:
+  - Enabled `@lexical/code` `registerCodeHighlighting` + `codeHighlight` CSS token classes across all 6 code block styles, with a dedicated multi-color token palette for **Terminal**.
+  - Added a responsive **Colors** customizer popover (`Matrix Green`, `Amber CRT`, `Cyan Frost`, `Rose Neon`, `Lavender`, `Mono Ice` presets + custom hex color pickers for `Background`, `Header`, `Code Text`, `Header Text`, `Border`, and `Accent`, plus `Reset`).
+  - Persisted `code_block_colors` (`CodeBlockCustomColors`) in `BlogPost` (`postService.ts`), validated hex colors in `firestore.rules`, and rendered them in Live Preview (`CreateEditPostPage.tsx`) and `PostDetailPage.tsx`, with `unslop` mobile/desktop spacing & horizontal scroll polish.
 - **Pro Editable Tables & 6-Style Code Blocks with Language Input (`LexicalEditor.tsx`, `types/index.ts`, `postService.ts`, `firestore.rules`, `index.css`)**:
   - Installed `@lexical/table@^0.54.0` and added an interactive **Insert Table** popover (6×6 hover grid + custom rows/columns + header row toggle) and contextual **Table Tools** bar (`+ Row Above`, `+ Row Below`, `+ Col Left`, `+ Col Right`, `Del Row`, `Del Col`, `Delete Table`) with full cell-by-cell editing.
   - Added a contextual **Code Block Bar** with a free-form **Language** input field (`datalist` suggestions + custom language name support) and **6 UI styles** (`obsidian`, `github-light`, `monokai`, `nord`, `solarized`, `terminal`).

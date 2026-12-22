@@ -13,14 +13,13 @@ import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { HeadingNode, QuoteNode, $createHeadingNode, $createQuoteNode, $isHeadingNode } from '@lexical/rich-text';
 import { ListNode, ListItemNode, INSERT_UNORDERED_LIST_COMMAND, INSERT_ORDERED_LIST_COMMAND, REMOVE_LIST_COMMAND, $isListNode } from '@lexical/list';
-import { CodeNode, CodeHighlightNode, $createCodeNode, $isCodeNode } from '@lexical/code';
+import { CodeNode, CodeHighlightNode, $createCodeHighlightNode, $createCodeNode, $isCodeHighlightNode, $isCodeNode } from '@lexical/code';
 import {
   TableNode,
   TableRowNode,
   TableCellNode,
   INSERT_TABLE_COMMAND,
   $isTableNode,
-  $isTableCellNode,
   $insertTableRowAtSelection,
   $insertTableColumnAtSelection,
   $deleteTableRowAtSelection,
@@ -31,10 +30,12 @@ import { $convertFromMarkdownString, $convertToMarkdownString, TRANSFORMERS } fr
 import { $getSelectionStyleValueForProperty, $patchStyleText, $setBlocksType } from '@lexical/selection';
 import { $findMatchingParent, $getNearestNodeOfType, mergeRegister } from '@lexical/utils';
 import {
+  $createLineBreakNode,
   $createParagraphNode,
   $createTextNode,
   $getRoot,
   $getSelection,
+  $isLineBreakNode,
   $isRangeSelection,
   $isRootOrShadowRoot,
   $isTextNode,
@@ -74,9 +75,11 @@ import {
   List,
   ListOrdered,
   Mail,
+  Palette,
   Pilcrow,
   Quote,
   Redo2,
+  RotateCcw,
   Search,
   Strikethrough,
   Subscript,
@@ -87,7 +90,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import { CodeBlockStyle } from '../../types';
+import { CodeBlockCustomColors, CodeBlockStyle } from '../../types';
 import { ImageNode, $createImageNode, IMAGE_TRANSFORMER } from './LexicalImageNode';
 import { parseGoogleDriveImageUrl } from '../../lib/media';
 import {
@@ -135,6 +138,141 @@ export const CODE_BLOCK_STYLES: Array<{
   { id: 'terminal', label: 'Terminal', swatch: '#09090b', border: '#27272a' },
 ];
 
+export const CODE_BLOCK_STYLE_DEFAULTS: Record<CodeBlockStyle, Required<CodeBlockCustomColors>> = {
+  obsidian: {
+    bg: '#0f172a',
+    headerBg: '#1e293b',
+    text: '#e2e8f0',
+    headerText: '#94a3b8',
+    border: '#1e293b',
+    accent: '#c084fc',
+  },
+  'github-light': {
+    bg: '#f8fafc',
+    headerBg: '#f1f5f9',
+    text: '#0f172a',
+    headerText: '#475569',
+    border: '#e2e8f0',
+    accent: '#7c3aed',
+  },
+  monokai: {
+    bg: '#1e1e1e',
+    headerBg: '#2d2d2d',
+    text: '#f8f8f2',
+    headerText: '#a6e22e',
+    border: '#333333',
+    accent: '#f92672',
+  },
+  nord: {
+    bg: '#2e3440',
+    headerBg: '#3b4252',
+    text: '#eceff4',
+    headerText: '#88c0d0',
+    border: '#3b4252',
+    accent: '#81a1c1',
+  },
+  solarized: {
+    bg: '#fdf6e3',
+    headerBg: '#eee8d5',
+    text: '#586e75',
+    headerText: '#b58900',
+    border: '#e2dac4',
+    accent: '#268bd2',
+  },
+  terminal: {
+    bg: '#09090b',
+    headerBg: '#18181b',
+    text: '#e4e4e7',
+    headerText: '#4ade80',
+    border: '#27272a',
+    accent: '#4ade80',
+  },
+};
+
+const TERMINAL_COLOR_PRESETS: Array<{
+  label: string;
+  colors: Required<CodeBlockCustomColors>;
+}> = [
+  {
+    label: 'Matrix Green',
+    colors: {
+      bg: '#09090b',
+      headerBg: '#18181b',
+      text: '#e4e4e7',
+      headerText: '#4ade80',
+      border: '#27272a',
+      accent: '#4ade80',
+    },
+  },
+  {
+    label: 'Amber CRT',
+    colors: {
+      bg: '#0c0a09',
+      headerBg: '#1c1917',
+      text: '#fef3c7',
+      headerText: '#fbbf24',
+      border: '#292524',
+      accent: '#fbbf24',
+    },
+  },
+  {
+    label: 'Cyan Frost',
+    colors: {
+      bg: '#080c14',
+      headerBg: '#0f172a',
+      text: '#e0f2fe',
+      headerText: '#22d3ee',
+      border: '#1e293b',
+      accent: '#22d3ee',
+    },
+  },
+  {
+    label: 'Rose Neon',
+    colors: {
+      bg: '#0d090f',
+      headerBg: '#1b1220',
+      text: '#fce7f3',
+      headerText: '#fb7185',
+      border: '#2e1d36',
+      accent: '#fb7185',
+    },
+  },
+  {
+    label: 'Lavender',
+    colors: {
+      bg: '#0b0a14',
+      headerBg: '#161426',
+      text: '#ede9fe',
+      headerText: '#c084fc',
+      border: '#272442',
+      accent: '#c084fc',
+    },
+  },
+  {
+    label: 'Mono Ice',
+    colors: {
+      bg: '#09090b',
+      headerBg: '#18181b',
+      text: '#f4f4f5',
+      headerText: '#a1a1aa',
+      border: '#27272a',
+      accent: '#f4f4f5',
+    },
+  },
+];
+
+const getCodeStyleCssVars = (colors?: CodeBlockCustomColors | null): React.CSSProperties => {
+  if (!colors) return {};
+  const vars: Record<string, string> = {};
+  if (colors.bg) vars['--code-bg'] = colors.bg;
+  if (colors.headerBg) vars['--code-header-bg'] = colors.headerBg;
+  if (colors.text) vars['--code-text'] = colors.text;
+  if (colors.headerText) vars['--code-header-text'] = colors.headerText;
+  if (colors.border) vars['--code-border'] = colors.border;
+  if (colors.accent) vars['--code-accent'] = colors.accent;
+  return vars as React.CSSProperties;
+};
+
 const CODE_LANGUAGES = [
   'typescript',
   'javascript',
@@ -157,9 +295,11 @@ interface LexicalEditorProps {
   value: string;
   editorStateJson?: string;
   codeBlockStyle?: CodeBlockStyle;
+  codeBlockColors?: CodeBlockCustomColors | null;
   onChange: (markdown: string) => void;
   onEditorStateChange?: (json: string) => void;
   onCodeBlockStyleChange?: (style: CodeBlockStyle) => void;
+  onCodeBlockColorsChange?: (colors: CodeBlockCustomColors | null) => void;
   findReplaceContainer?: HTMLElement | null;
   placeholder?: string;
   minHeightClassName?: string;
@@ -197,6 +337,38 @@ const editorTheme = {
     listitem: 'leading-relaxed',
   },
   code: 'journal-code-block',
+  codeHighlight: {
+    atrule: 'journal-code-token-atrule',
+    attr: 'journal-code-token-attr',
+    boolean: 'journal-code-token-boolean',
+    builtin: 'journal-code-token-builtin',
+    cdata: 'journal-code-token-comment',
+    char: 'journal-code-token-char',
+    class: 'journal-code-token-class',
+    'class-name': 'journal-code-token-class',
+    comment: 'journal-code-token-comment',
+    constant: 'journal-code-token-constant',
+    deleted: 'journal-code-token-variable',
+    doctype: 'journal-code-token-comment',
+    entity: 'journal-code-token-operator',
+    function: 'journal-code-token-function',
+    important: 'journal-code-token-important',
+    inserted: 'journal-code-token-string',
+    keyword: 'journal-code-token-keyword',
+    namespace: 'journal-code-token-variable',
+    number: 'journal-code-token-number',
+    operator: 'journal-code-token-operator',
+    prolog: 'journal-code-token-comment',
+    property: 'journal-code-token-property',
+    punctuation: 'journal-code-token-punctuation',
+    regex: 'journal-code-token-regex',
+    selector: 'journal-code-token-selector',
+    string: 'journal-code-token-string',
+    symbol: 'journal-code-token-property',
+    tag: 'journal-code-token-property',
+    url: 'journal-code-token-url',
+    variable: 'journal-code-token-variable',
+  },
   table: 'journal-lexical-table',
   tableCell: 'journal-lexical-table-cell',
   tableCellHeader: 'journal-lexical-table-cell-header',
@@ -234,7 +406,9 @@ interface ToolbarPluginProps {
   findReplaceOpen: boolean;
   onToggleFindReplace: () => void;
   codeBlockStyle: CodeBlockStyle;
+  codeBlockColors?: CodeBlockCustomColors | null;
   onCodeBlockStyleChange?: (style: CodeBlockStyle) => void;
+  onCodeBlockColorsChange?: (colors: CodeBlockCustomColors | null) => void;
 }
 
 const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
@@ -243,7 +417,9 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
   findReplaceOpen,
   onToggleFindReplace,
   codeBlockStyle,
+  codeBlockColors,
   onCodeBlockStyleChange,
+  onCodeBlockColorsChange,
 }) => {
   const [editor] = useLexicalComposerContext();
   const [canUndo, setCanUndo] = useState(false);
@@ -275,6 +451,8 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
     }
   });
   const codeLangRef = useRef<HTMLDivElement | null>(null);
+  const [codeColorsOpen, setCodeColorsOpen] = useState(false);
+  const codeColorsRef = useRef<HTMLDivElement | null>(null);
   const [isInTable, setIsInTable] = useState(false);
 
   const [tablePopupOpen, setTablePopupOpen] = useState(false);
@@ -535,14 +713,20 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
   };
 
   useEffect(() => {
-    if (!codeLangMenuOpen) return;
+    if (!codeLangMenuOpen && !codeColorsOpen) return;
     const handleDown = (e: PointerEvent) => {
-      if (codeLangRef.current && !codeLangRef.current.contains(e.target as Node)) {
+      if (codeLangMenuOpen && codeLangRef.current && !codeLangRef.current.contains(e.target as Node)) {
         setCodeLangMenuOpen(false);
+      }
+      if (codeColorsOpen && codeColorsRef.current && !codeColorsRef.current.contains(e.target as Node)) {
+        setCodeColorsOpen(false);
       }
     };
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCodeLangMenuOpen(false);
+      if (e.key === 'Escape') {
+        setCodeLangMenuOpen(false);
+        setCodeColorsOpen(false);
+      }
     };
     document.addEventListener('pointerdown', handleDown);
     document.addEventListener('keydown', handleKey);
@@ -550,7 +734,22 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
       document.removeEventListener('pointerdown', handleDown);
       document.removeEventListener('keydown', handleKey);
     };
-  }, [codeLangMenuOpen]);
+  }, [codeLangMenuOpen, codeColorsOpen]);
+
+  const resolvedCodeColors: Required<CodeBlockCustomColors> = {
+    ...CODE_BLOCK_STYLE_DEFAULTS[codeBlockStyle],
+    ...(codeBlockColors || {}),
+  };
+
+  const hasCustomCodeColors = Boolean(codeBlockColors && Object.keys(codeBlockColors).length > 0);
+
+  const handleUpdateCodeColor = (field: keyof CodeBlockCustomColors, hex: string) => {
+    if (!onCodeBlockColorsChange) return;
+    onCodeBlockColorsChange({
+      ...resolvedCodeColors,
+      [field]: hex,
+    });
+  };
 
   const allCodeLanguages = Array.from(new Set([...CODE_LANGUAGES, ...customLanguages]));
   const normalizedLangSearch = codeLangSearch.trim().toLowerCase();
@@ -1623,29 +1822,159 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-medium text-slate-500 mr-0.5">Style:</span>
-            {CODE_BLOCK_STYLES.map((style) => {
-              const active = codeBlockStyle === style.id;
-              return (
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-0.5 sm:pb-0">
+              <span className="text-[11px] font-medium text-slate-500 mr-0.5 shrink-0">Style:</span>
+              {CODE_BLOCK_STYLES.map((style) => {
+                const active = codeBlockStyle === style.id;
+                return (
+                  <button
+                    key={style.id}
+                    type="button"
+                    onClick={() => onCodeBlockStyleChange?.(style.id)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[28px] rounded-full text-[11px] font-medium border transition-colors shrink-0 cursor-pointer ${
+                      active
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                    }`}
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0 border"
+                      style={{ backgroundColor: style.swatch, borderColor: style.border }}
+                    />
+                    <span>{style.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {onCodeBlockColorsChange && (
+              <div ref={codeColorsRef} className="relative shrink-0">
                 <button
-                  key={style.id}
                   type="button"
-                  onClick={() => onCodeBlockStyleChange?.(style.id)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
-                    active
+                  onClick={() => setCodeColorsOpen((prev) => !prev)}
+                  aria-expanded={codeColorsOpen}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[28px] rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                    codeColorsOpen || hasCustomCodeColors
                       ? 'bg-slate-900 text-white border-slate-900'
                       : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
                   }`}
                 >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0 border"
-                    style={{ backgroundColor: style.swatch, borderColor: style.border }}
-                  />
-                  <span>{style.label}</span>
+                  <Palette className="w-3.5 h-3.5 shrink-0" />
+                  <span>Colors</span>
+                  <span className="inline-flex items-center -space-x-1 ml-0.5">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full border border-white/80"
+                      style={{ backgroundColor: resolvedCodeColors.bg }}
+                    />
+                    <span
+                      className="w-2.5 h-2.5 rounded-full border border-white/80"
+                      style={{ backgroundColor: resolvedCodeColors.accent }}
+                    />
+                    <span
+                      className="w-2.5 h-2.5 rounded-full border border-white/80"
+                      style={{ backgroundColor: resolvedCodeColors.headerText }}
+                    />
+                  </span>
                 </button>
-              );
-            })}
+
+                {codeColorsOpen && (
+                  <div className="absolute right-0 top-full mt-1.5 w-[min(20rem,calc(100vw-2rem))] bg-white rounded-2xl border border-slate-200/90 shadow-xl p-3.5 z-50 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-900">
+                        Code Block Colors
+                      </span>
+                      {hasCustomCodeColors && (
+                        <button
+                          type="button"
+                          onClick={() => onCodeBlockColorsChange(null)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>Reset</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <span className="block text-[11px] font-medium text-slate-500">
+                        Multi-Color Presets
+                      </span>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {TERMINAL_COLOR_PRESETS.map((preset) => {
+                          const isPresetActive =
+                            resolvedCodeColors.bg.toLowerCase() === preset.colors.bg.toLowerCase() &&
+                            resolvedCodeColors.accent.toLowerCase() === preset.colors.accent.toLowerCase();
+                          return (
+                            <button
+                              key={preset.label}
+                              type="button"
+                              onClick={() => onCodeBlockColorsChange({ ...preset.colors })}
+                              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-left text-[11px] font-medium transition-colors cursor-pointer ${
+                                isPresetActive
+                                  ? 'bg-slate-900 text-white border-slate-900'
+                                  : 'bg-slate-50 text-slate-700 border-slate-200/80 hover:border-slate-300'
+                              }`}
+                            >
+                              <span className="inline-flex items-center -space-x-1 shrink-0">
+                                <span
+                                  className="w-3 h-3 rounded-full border border-white/70"
+                                  style={{ backgroundColor: preset.colors.bg }}
+                                />
+                                <span
+                                  className="w-3 h-3 rounded-full border border-white/70"
+                                  style={{ backgroundColor: preset.colors.accent }}
+                                />
+                              </span>
+                              <span className="truncate">{preset.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5 pt-1 border-t border-slate-100">
+                      <span className="block text-[11px] font-medium text-slate-500">
+                        Custom Palette
+                      </span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {(
+                          [
+                            { key: 'bg', label: 'Background' },
+                            { key: 'headerBg', label: 'Header' },
+                            { key: 'text', label: 'Code Text' },
+                            { key: 'headerText', label: 'Header Text' },
+                            { key: 'border', label: 'Border' },
+                            { key: 'accent', label: 'Accent' },
+                          ] as Array<{ key: keyof CodeBlockCustomColors; label: string }>
+                        ).map(({ key, label }) => {
+                          const currentHex = resolvedCodeColors[key];
+                          return (
+                            <label
+                              key={key}
+                              className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer"
+                            >
+                              <span className="text-[11px] font-medium text-slate-700 truncate">
+                                {label}
+                              </span>
+                              <span className="inline-flex items-center gap-1.5 shrink-0">
+                                <input
+                                  type="color"
+                                  value={currentHex}
+                                  onChange={(e) => handleUpdateCodeColor(key, e.target.value)}
+                                  aria-label={label}
+                                  className="w-5 h-5 rounded-md border border-slate-300 bg-transparent p-0 cursor-pointer"
+                                />
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -2030,13 +2359,128 @@ const EditorRefPlugin: React.FC<EditorRefPluginProps> = ({ editorRef }) => {
   return null;
 };
 
+const CODE_TOKEN_REGEX =
+  /(\/\/[^\n]*|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b(?:const|let|var|function|return|if|else|for|while|import|export|from|async|await|def|class|type|interface|try|catch|throw|new|in|of|as|true|false|null|undefined|None|True|False|npm|npx|pnpm|yarn|git|sudo|cd|ls|echo|curl|docker|kubectl)\b|\b\d+(?:\.\d+)?\b|--?[a-zA-Z0-9-]+|[a-zA-Z_]\w*(?=\()|[=<>!+\-*/|&]+)/g;
+
+const tokenizeCodeLine = (line: string): Array<{ text: string; type: string | null }> => {
+  if (!line) return [];
+  const tokens: Array<{ text: string; type: string | null }> = [];
+  let lastIndex = 0;
+  CODE_TOKEN_REGEX.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = CODE_TOKEN_REGEX.exec(line)) !== null) {
+    if (match.index > lastIndex) {
+      tokens.push({ text: line.slice(lastIndex, match.index), type: null });
+    }
+    const token = match[0];
+    let type: string | null = 'keyword';
+    if (token.startsWith('//') || token.startsWith('#')) type = 'comment';
+    else if (token.startsWith('"') || token.startsWith("'") || token.startsWith('`')) type = 'string';
+    else if (/^\d/.test(token)) type = 'number';
+    else if (token.startsWith('-')) type = 'property';
+    else if (/^[=<>!+\-*/|&]+$/.test(token)) type = 'operator';
+    else if (
+      !/^(const|let|var|function|return|if|else|for|while|import|export|from|async|await|def|class|type|interface|try|catch|throw|new|in|of|as|true|false|null|undefined|None|True|False|npm|npx|pnpm|yarn|git|sudo|cd|ls|echo|curl|docker|kubectl)$/.test(
+        token
+      )
+    ) {
+      type = 'function';
+    }
+    tokens.push({ text: token, type });
+    lastIndex = CODE_TOKEN_REGEX.lastIndex;
+  }
+  if (lastIndex < line.length) {
+    tokens.push({ text: line.slice(lastIndex), type: null });
+  }
+  return tokens;
+};
+
+const CodeHighlightPlugin: React.FC = () => {
+  const [editor] = useLexicalComposerContext();
+  useEffect(() => {
+    return editor.registerNodeTransform(CodeNode, (codeNode) => {
+      const rawText = codeNode.getTextContent();
+      const lines = rawText.split('\n');
+      const expected: Array<{ kind: 'text'; text: string; type: string | null } | { kind: 'br' }> = [];
+      lines.forEach((line, idx) => {
+        const segs = tokenizeCodeLine(line);
+        segs.forEach((seg) => expected.push({ kind: 'text', text: seg.text, type: seg.type }));
+        if (idx < lines.length - 1) expected.push({ kind: 'br' });
+      });
+
+      const currentChildren = codeNode.getChildren();
+      const matches =
+        currentChildren.length === expected.length &&
+        currentChildren.every((child, i) => {
+          const exp = expected[i];
+          if (exp.kind === 'br') return $isLineBreakNode(child);
+          return (
+            $isCodeHighlightNode(child) &&
+            child.getTextContent() === exp.text &&
+            (child.getHighlightType() || null) === exp.type
+          );
+        });
+      if (matches) return;
+
+      // Preserve cursor offset if selection is inside this CodeNode
+      const selection = $getSelection();
+      let savedOffset: number | null = null;
+      if ($isRangeSelection(selection) && selection.isCollapsed()) {
+        const anchorNode = selection.anchor.getNode();
+        if (codeNode.isParentOf(anchorNode) || anchorNode === codeNode) {
+          let offset = 0;
+          for (const child of currentChildren) {
+            if (child === anchorNode) {
+              offset += selection.anchor.offset;
+              savedOffset = offset;
+              break;
+            }
+            offset += $isLineBreakNode(child) ? 1 : child.getTextContentSize();
+          }
+        }
+      }
+
+      codeNode.clear();
+      const newNodes = expected.map((item) =>
+        item.kind === 'br' ? $createLineBreakNode() : $createCodeHighlightNode(item.text, item.type)
+      );
+      if (newNodes.length > 0) {
+        codeNode.append(...newNodes);
+      }
+
+      if (savedOffset !== null) {
+        let remaining = savedOffset;
+        for (const child of codeNode.getChildren()) {
+          if ($isLineBreakNode(child)) {
+            if (remaining === 0) {
+              child.selectPrevious();
+              break;
+            }
+            remaining -= 1;
+          } else {
+            const len = child.getTextContentSize();
+            if (remaining <= len) {
+              child.select(remaining, remaining);
+              break;
+            }
+            remaining -= len;
+          }
+        }
+      }
+    });
+  }, [editor]);
+  return null;
+};
+
 export const LexicalEditor: React.FC<LexicalEditorProps> = ({
   value,
   editorStateJson,
   codeBlockStyle = 'obsidian',
+  codeBlockColors,
   onChange,
   onEditorStateChange,
   onCodeBlockStyleChange,
+  onCodeBlockColorsChange,
   findReplaceContainer,
   placeholder = 'Write your story here... Use # for headings, > for quotes, or the toolbar above.',
   minHeightClassName = 'min-h-[340px]',
@@ -2299,9 +2743,16 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
               else setFindReplaceOpen(true);
             }}
             codeBlockStyle={codeBlockStyle}
+            codeBlockColors={codeBlockColors}
             onCodeBlockStyleChange={onCodeBlockStyleChange}
+            onCodeBlockColorsChange={onCodeBlockColorsChange}
           />
-          <div ref={richContainerRef} data-code-style={codeBlockStyle} className={`relative ${minHeightClassName}`}>
+          <div
+            ref={richContainerRef}
+            data-code-style={codeBlockStyle}
+            style={getCodeStyleCssVars(codeBlockColors)}
+            className={`relative ${minHeightClassName}`}
+          >
             <RichTextPlugin
               contentEditable={
                 <ContentEditable className={`${minHeightClassName} p-4 sm:p-5 text-sm sm:text-base text-slate-800 focus:outline-none leading-relaxed`} />
@@ -2317,6 +2768,7 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
             <ListPlugin />
             <LinkPlugin validateUrl={isSafeLinkUrl} />
             <TablePlugin hasCellMerge={false} hasCellBackgroundColor={true} hasTabHandler={true} />
+            <CodeHighlightPlugin />
             <MarkdownShortcutPlugin transformers={EDITOR_TRANSFORMERS} />
             <OnChangePlugin onChange={handleEditorChange} ignoreSelectionChange />
             <EditorRefPlugin editorRef={lexicalEditorRef} />
@@ -2583,6 +3035,7 @@ interface LexicalContentRendererProps {
   content: string;
   editorStateJson?: string;
   codeBlockStyle?: CodeBlockStyle;
+  codeBlockColors?: CodeBlockCustomColors | null;
   className?: string;
 }
 
@@ -2610,6 +3063,7 @@ export const LexicalContentRenderer: React.FC<LexicalContentRendererProps> = ({
   content,
   editorStateJson,
   codeBlockStyle = 'obsidian',
+  codeBlockColors,
   className = 'text-base sm:text-lg leading-relaxed text-slate-800',
 }) => {
   const initialConfig = {
@@ -2623,7 +3077,11 @@ export const LexicalContentRenderer: React.FC<LexicalContentRendererProps> = ({
   };
 
   return (
-    <div data-code-style={codeBlockStyle} className="overflow-x-auto">
+    <div
+      data-code-style={codeBlockStyle}
+      style={getCodeStyleCssVars(codeBlockColors)}
+      className="overflow-x-auto"
+    >
       <LexicalComposer initialConfig={initialConfig}>
         <RichTextPlugin
           contentEditable={<ContentEditable className={`focus:outline-none ${className}`} />}
@@ -2631,6 +3089,7 @@ export const LexicalContentRenderer: React.FC<LexicalContentRendererProps> = ({
           ErrorBoundary={LexicalErrorBoundary}
         />
         <LinkPlugin validateUrl={isSafeLinkUrl} />
+        <CodeHighlightPlugin />
         <ReadOnlySyncPlugin content={content} editorStateJson={editorStateJson} />
       </LexicalComposer>
     </div>

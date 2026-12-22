@@ -6,6 +6,7 @@ import {
   addDoc,
   updateDoc,
   deleteDoc,
+  deleteField,
   query,
   where,
   limit,
@@ -243,6 +244,7 @@ export const postService = {
       content: postData.content,
       ...(postData.editor_state ? { editor_state: postData.editor_state } : {}),
       ...(postData.code_block_style ? { code_block_style: postData.code_block_style } : {}),
+      ...(postData.code_block_colors ? { code_block_colors: postData.code_block_colors } : {}),
       cover_image: postData.cover_image,
       category: postData.category,
       published: postData.published,
@@ -278,6 +280,13 @@ export const postService = {
     }
     if (updates.published === true) {
       payload.ever_published = true;
+    }
+    if ('code_block_colors' in updates) {
+      if (updates.code_block_colors && Object.keys(updates.code_block_colors).length > 0) {
+        payload.code_block_colors = updates.code_block_colors;
+      } else {
+        payload.code_block_colors = deleteField();
+      }
     }
 
     await updateDoc(doc(db!, 'posts', id), payload);

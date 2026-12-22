@@ -39,6 +39,25 @@ service cloud.firestore {
         || get(/databases/$(database)/documents/settings/platform).data.get('require_post_approval', true) == true;
     }
 
+    function isValidHexColor(val) {
+      return val is string && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidCodeBlockColors(data) {
+      return !('code_block_colors' in data)
+        || data.code_block_colors == null
+        || (
+          data.code_block_colors is map
+          && data.code_block_colors.keys().hasOnly(['bg', 'headerBg', 'text', 'headerText', 'border', 'accent'])
+          && (!('bg' in data.code_block_colors) || isValidHexColor(data.code_block_colors.bg))
+          && (!('headerBg' in data.code_block_colors) || isValidHexColor(data.code_block_colors.headerBg))
+          && (!('text' in data.code_block_colors) || isValidHexColor(data.code_block_colors.text))
+          && (!('headerText' in data.code_block_colors) || isValidHexColor(data.code_block_colors.headerText))
+          && (!('border' in data.code_block_colors) || isValidHexColor(data.code_block_colors.border))
+          && (!('accent' in data.code_block_colors) || isValidHexColor(data.code_block_colors.accent))
+        );
+    }
+
     // Profiles: readable by everyone; users can create/update their own profile; admins can moderate any profile
     match /profiles/{userId} {
       allow read: if true;
@@ -83,6 +102,7 @@ service cloud.firestore {
         && request.resource.data.author_id == request.auth.uid
         && (!('code_block_style' in request.resource.data)
           || request.resource.data.code_block_style in ['obsidian', 'github-light', 'monokai', 'nord', 'solarized', 'terminal'])
+        && isValidCodeBlockColors(request.resource.data)
         && (!requirePostApproval() || (
           request.resource.data.get('published', false) == false
           && request.resource.data.get('moderation_status', 'draft') != 'approved'

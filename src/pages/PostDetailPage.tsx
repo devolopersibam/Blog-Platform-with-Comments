@@ -613,6 +613,7 @@ export const PostDetailPage: React.FC = () => {
           content={post.content}
           editorStateJson={post.editor_state}
           codeBlockStyle={post.code_block_style}
+          codeBlockColors={post.code_block_colors}
         />
       </div>
 

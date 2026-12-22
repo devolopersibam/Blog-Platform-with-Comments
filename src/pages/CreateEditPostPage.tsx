@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { OPEN_SOURCE_COVER_IMAGES, normalizeTrustedImageUrl } from '../lib/media';
 import { postService, generateSlug } from '../services/postService';
 import { adminService } from '../services/adminService';
-import { BLOG_CATEGORIES, Category, CodeBlockStyle, ModerationStatus } from '../types';
+import { BLOG_CATEGORIES, Category, CodeBlockCustomColors, CodeBlockStyle, ModerationStatus } from '../types';
 import { getReapplyCooldown } from '../lib/moderation';
 import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
@@ -28,6 +28,7 @@ export const CreateEditPostPage: React.FC = () => {
   const [content, setContent] = useState<string>('');
   const [editorStateJson, setEditorStateJson] = useState<string>('');
   const [codeBlockStyle, setCodeBlockStyle] = useState<CodeBlockStyle>('obsidian');
+  const [codeBlockColors, setCodeBlockColors] = useState<CodeBlockCustomColors | null>(null);
   const [published, setPublished] = useState<boolean>(false);
   const [moderationStatus, setModerationStatus] = useState<ModerationStatus>('draft');
   const [rejectionReason, setRejectionReason] = useState<string>('');
@@ -69,6 +70,7 @@ export const CreateEditPostPage: React.FC = () => {
             setContent(post.content);
             setEditorStateJson(post.editor_state || '');
             setCodeBlockStyle(post.code_block_style || 'obsidian');
+            setCodeBlockColors(post.code_block_colors || null);
             setPublished(post.published);
             setModerationStatus(post.moderation_status || (post.published ? 'approved' : 'draft'));
             setRejectionReason(post.rejection_reason || '');
@@ -105,6 +107,7 @@ export const CreateEditPostPage: React.FC = () => {
           if (saved.content) setContent(saved.content);
           if (saved.editorStateJson) setEditorStateJson(saved.editorStateJson);
           if (saved.codeBlockStyle) setCodeBlockStyle(saved.codeBlockStyle);
+          if (saved.codeBlockColors) setCodeBlockColors(saved.codeBlockColors);
           if (typeof saved.published === 'boolean') setPublished(saved.published);
         }
       } catch {
@@ -131,6 +134,7 @@ export const CreateEditPostPage: React.FC = () => {
       content,
       editorStateJson,
       codeBlockStyle,
+      codeBlockColors,
     });
     if (currentSnapshot === lastSyncedContentRef.current) return;
 
@@ -138,7 +142,7 @@ export const CreateEditPostPage: React.FC = () => {
     if (backupKey) {
       localStorage.setItem(
         backupKey,
-        JSON.stringify({ title, slug, category, coverImage, excerpt, excerptEditorStateJson, content, editorStateJson, codeBlockStyle, published })
+        JSON.stringify({ title, slug, category, coverImage, excerpt, excerptEditorStateJson, content, editorStateJson, codeBlockStyle, codeBlockColors, published })
       );
     }
 
@@ -170,6 +174,7 @@ export const CreateEditPostPage: React.FC = () => {
             content: content || ' ',
             editor_state: editorStateJson || '',
             code_block_style: codeBlockStyle,
+            code_block_colors: codeBlockColors,
             published: false,
             moderation_status: moderationStatus === 'rejected' ? 'rejected' : 'draft',
           });
@@ -186,6 +191,7 @@ export const CreateEditPostPage: React.FC = () => {
               content: content || ' ',
               editor_state: editorStateJson || '',
               code_block_style: codeBlockStyle,
+              code_block_colors: codeBlockColors,
               published: false,
               moderation_status: 'draft',
             },
@@ -298,6 +304,7 @@ export const CreateEditPostPage: React.FC = () => {
             content,
             editor_state: editorStateJson || '',
             code_block_style: codeBlockStyle,
+            code_block_colors: codeBlockColors,
             published: nextPublished,
             moderation_status: nextModerationStatus,
             rejection_reason: '',
@@ -329,6 +336,7 @@ export const CreateEditPostPage: React.FC = () => {
             content,
             editor_state: editorStateJson || '',
             code_block_style: codeBlockStyle,
+            code_block_colors: codeBlockColors,
             published: nextPublished,
             moderation_status: nextModerationStatus,
           },
@@ -338,7 +346,7 @@ export const CreateEditPostPage: React.FC = () => {
         setPublished(nextPublished);
         setToastMessage(
           needsApproval
-            ? 'Submitted for admin approval! It will publish once accepted.'
+            ? 'Submitted for admin approval — it will publish once accepted.'
             : 'Post published successfully'
         );
         setTimeout(() => navigate(needsApproval ? '/dashboard' : `/post/${created.slug}`), 1000);
@@ -428,8 +436,8 @@ export const CreateEditPostPage: React.FC = () => {
         )}
 
         <div
-          className={`relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-            coverImage && coverImage !== sampleCovers[0] ? 'pt-6 pb-12 sm:pt-8 sm:pb-16' : 'py-5 sm:py-7'
+          className={`relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 ${
+            coverImage && coverImage !== sampleCovers[0] ? 'pt-5 pb-10 sm:pt-7 sm:pb-14' : 'py-4 sm:py-6'
           }`}
         >
         <div className="w-full sm:w-auto flex items-center gap-3 rounded-2xl bg-white/75 backdrop-blur-md px-3.5 py-2.5 border border-white/70 shadow-2xs">
@@ -651,7 +659,7 @@ export const CreateEditPostPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCoverPickerOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200/80 rounded-xl transition shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200/80 rounded-xl transition-colors shrink-0 cursor-pointer"
               >
                 <ImageIcon className="w-4 h-4" />
                 <span>Choose Image</span>
@@ -719,9 +727,11 @@ export const CreateEditPostPage: React.FC = () => {
               value={content}
               editorStateJson={editorStateJson}
               codeBlockStyle={codeBlockStyle}
+              codeBlockColors={codeBlockColors}
               onChange={setContent}
               onEditorStateChange={setEditorStateJson}
               onCodeBlockStyleChange={setCodeBlockStyle}
+              onCodeBlockColorsChange={setCodeBlockColors}
               findReplaceContainer={desktopFindSlot}
               placeholder="Write your story here... Type # for headings, > for quotes, or use the toolbar above."
             />
@@ -900,6 +910,7 @@ export const CreateEditPostPage: React.FC = () => {
                 content={content}
                 editorStateJson={editorStateJson}
                 codeBlockStyle={codeBlockStyle}
+                codeBlockColors={codeBlockColors}
               />
             ) : (
               <p className="text-slate-400 italic">No content written yet...</p>
