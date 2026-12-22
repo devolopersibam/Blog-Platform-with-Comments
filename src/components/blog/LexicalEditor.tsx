@@ -26,7 +26,7 @@ import {
   $deleteTableColumnAtSelection,
 } from '@lexical/table';
 import { LinkNode, AutoLinkNode, TOGGLE_LINK_COMMAND, $createLinkNode, $isLinkNode } from '@lexical/link';
-import { $convertFromMarkdownString, $convertToMarkdownString, TRANSFORMERS } from '@lexical/markdown';
+import { $convertFromMarkdownString, $convertToMarkdownString, $generateNodesFromMarkdownString, TRANSFORMERS } from '@lexical/markdown';
 import { $getSelectionStyleValueForProperty, $patchStyleText, $setBlocksType } from '@lexical/selection';
 import { $findMatchingParent, $getNearestNodeOfType, mergeRegister } from '@lexical/utils';
 import {
@@ -57,6 +57,7 @@ import {
   AlignRight,
   Bold,
   ChevronDown,
+  ClipboardPaste,
   Code,
   Copy,
   Download,
@@ -461,6 +462,10 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
   const [tableIncludeHeader, setTableIncludeHeader] = useState(true);
   const [hoverGrid, setHoverGrid] = useState<{ r: number; c: number } | null>(null);
 
+  const [pasteMdOpen, setPasteMdOpen] = useState(false);
+  const [pasteMdText, setPasteMdText] = useState('');
+  const [pasteMdView, setPasteMdView] = useState<'write' | 'split' | 'preview'>('write');
+
   const [caseMenuOpen, setCaseMenuOpen] = useState(false);
   const [textColorOpen, setTextColorOpen] = useState(false);
   const [highlightOpen, setHighlightOpen] = useState(false);
@@ -807,6 +812,29 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
     });
     setTablePopupOpen(false);
     setHoverGrid(null);
+    editor.focus();
+  };
+
+  const handleInsertPastedMarkdown = (replaceAll: boolean) => {
+    const trimmed = pasteMdText.trim();
+    if (!trimmed) return;
+    editor.update(() => {
+      if (replaceAll) {
+        $convertFromMarkdownString(trimmed, EDITOR_TRANSFORMERS);
+        return;
+      }
+      const nodes = $generateNodesFromMarkdownString(trimmed, EDITOR_TRANSFORMERS);
+      if (nodes.length === 0) return;
+      const selection = $getSelection();
+      if ($isRangeSelection(selection)) {
+        selection.insertNodes(nodes);
+      } else {
+        $getRoot().append(...nodes);
+      }
+    });
+    setPasteMdOpen(false);
+    setPasteMdText('');
+    setPasteMdView('write');
     editor.focus();
   };
 
@@ -1285,6 +1313,16 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
           >
             <Search className="w-3.5 h-3.5" />
             <span>Find &amp; Replace</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPasteMdOpen(true)}
+            className={`${btnClass(pasteMdOpen)} inline-flex items-center gap-1.5 px-2.5 text-xs font-medium`}
+            data-tooltip="Paste Markdown" aria-label="Paste Markdown"
+          >
+            <ClipboardPaste className="w-3.5 h-3.5" />
+            <span>Paste MD</span>
           </button>
         </div>
 
@@ -2339,6 +2377,191 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
           </div>
         </div>
       )}
+
+      {/* Paste Markdown Popup (Bottom Sheet on Mobile, Centered Split/Toggle Dialog on Desktop) */}
+      {pasteMdOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-6 journal-backdrop-enter"
+            onClick={() => setPasteMdOpen(false)}
+          >
+            <div
+              className="w-full sm:max-w-3xl bg-white rounded-t-2xl sm:rounded-2xl border-t sm:border border-slate-200/90 shadow-2xl max-h-[90dvh] sm:max-h-[85vh] flex flex-col overflow-hidden journal-modal-enter"
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setPasteMdOpen(false);
+                }
+              }}
+            >
+              {/* Header */}
+              <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <ClipboardPaste className="w-4 h-4 text-slate-700 shrink-0" />
+                    <h3 className="text-sm sm:text-base font-semibold text-slate-900">
+                      Paste Markdown
+                    </h3>
+                  </div>
+                  <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
+                    Paste Markdown code, preview the rendered result, and insert into Rich Text
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="inline-flex items-center bg-slate-100 p-1 rounded-full text-xs font-medium">
+                    <button
+                      type="button"
+                      onClick={() => setPasteMdView('write')}
+                      className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                        pasteMdView === 'write'
+                          ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Markdown
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPasteMdView('split')}
+                      className={`hidden md:inline-flex px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                        pasteMdView === 'split'
+                          ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Split
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPasteMdView('preview')}
+                      className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                        pasteMdView === 'preview'
+                          ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Preview
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setPasteMdOpen(false)}
+                    className="p-1.5 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
+                    aria-label="Close"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Body */}
+              <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0">
+                {pasteMdView === 'split' ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-full">
+                    <div className="flex flex-col space-y-1.5">
+                      <span className="text-[11px] font-medium text-slate-500">
+                        Markdown Input
+                      </span>
+                      <textarea
+                        value={pasteMdText}
+                        onChange={(e) => setPasteMdText(e.target.value)}
+                        placeholder="# Heading&#10;&#10;Paste **Markdown**, `code`, > quotes, or lists here..."
+                        autoFocus
+                        className="w-full min-h-[280px] flex-1 p-3.5 text-xs font-mono text-slate-800 bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 resize-none leading-relaxed"
+                      />
+                    </div>
+                    <div className="flex flex-col space-y-1.5 min-w-0">
+                      <span className="text-[11px] font-medium text-slate-500">
+                        Rendered Preview
+                      </span>
+                      <div className="min-h-[280px] flex-1 p-4 rounded-xl border border-slate-200/80 bg-white overflow-y-auto">
+                        {pasteMdText.trim() ? (
+                          <LexicalContentRenderer
+                            content={pasteMdText}
+                            codeBlockStyle={codeBlockStyle}
+                            codeBlockColors={codeBlockColors}
+                            className="text-sm leading-relaxed text-slate-800"
+                          />
+                        ) : (
+                          <p className="text-xs text-slate-400">
+                            Paste Markdown on the left to preview rendered formatting
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ) : pasteMdView === 'preview' ? (
+                  <div className="min-h-[240px] sm:min-h-[300px] p-4 rounded-xl border border-slate-200/80 bg-white">
+                    {pasteMdText.trim() ? (
+                      <LexicalContentRenderer
+                        content={pasteMdText}
+                        codeBlockStyle={codeBlockStyle}
+                        codeBlockColors={codeBlockColors}
+                        className="text-sm sm:text-base leading-relaxed text-slate-800"
+                      />
+                    ) : (
+                      <p className="text-xs sm:text-sm text-slate-400">
+                        Nothing to preview yet — switch to Markdown to paste your content
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <textarea
+                    value={pasteMdText}
+                    onChange={(e) => setPasteMdText(e.target.value)}
+                    placeholder="# Heading&#10;&#10;Paste **Markdown**, `code`, > quotes, or lists here..."
+                    autoFocus
+                    className="w-full min-h-[240px] sm:min-h-[300px] p-3.5 text-sm sm:text-xs font-mono text-slate-800 bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 resize-y leading-relaxed"
+                  />
+                )}
+              </div>
+
+              {/* Footer (Stacked full-width on Mobile, Inline Split on Desktop) */}
+              <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 bg-slate-50/60 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={!pasteMdText.trim()}
+                    onClick={() => handleInsertPastedMarkdown(true)}
+                    className="flex-1 sm:flex-none px-3.5 py-2.5 sm:py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-full transition-colors disabled:opacity-40 cursor-pointer"
+                  >
+                    Replace All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPasteMdOpen(false)}
+                    className="flex-1 sm:hidden px-3.5 py-2.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-full transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPasteMdOpen(false)}
+                    className="hidden sm:inline-flex px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200/60 rounded-full transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!pasteMdText.trim()}
+                    onClick={() => handleInsertPastedMarkdown(false)}
+                    className="w-full sm:w-auto px-5 py-3 sm:py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-colors disabled:opacity-40 cursor-pointer"
+                  >
+                    Insert at Cursor
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

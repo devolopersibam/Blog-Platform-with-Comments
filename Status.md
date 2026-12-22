@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Paste Markdown Tool with Preview Toggle (`LexicalEditor.tsx`)**:
+  - Added **Paste MD** button in the Rich Text toolbar opening a portaled modal (`Write | Preview` on mobile bottom-sheet; `Write | Split | Preview` on desktop dialog).
+  - Live-renders pasted Markdown inside the popup using `LexicalContentRenderer` (preserving headings, formatting, lists, quotes, tables, and code block themes) and inserts parsed nodes at the cursor via `$generateNodesFromMarkdownString` (or replaces all via `$convertFromMarkdownString`).
 - **Admin Article List View & Offline Top Banner (`AdminPanelPage.tsx`, `OfflineBanner.tsx`, `App.tsx`)**:
   - Updated **All Platform Articles** in `AdminPanelPage.tsx` to match the user `DashboardPage.tsx` list layout (cover thumbnail, status pill, category, date, author name, clickable title, and `Publish` + View/Edit/Delete icon actions).
   - Added `src/components/common/OfflineBanner.tsx` listening to `online`/`offline` events and mounted it above `AnnouncementBanner` in `src/App.tsx`.
