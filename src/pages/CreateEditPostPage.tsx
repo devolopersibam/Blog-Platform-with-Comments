@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { OPEN_SOURCE_COVER_IMAGES, normalizeTrustedImageUrl } from '../lib/media';
 import { postService, generateSlug } from '../services/postService';
 import { adminService } from '../services/adminService';
-import { BLOG_CATEGORIES, Category, ModerationStatus } from '../types';
+import { BLOG_CATEGORIES, Category, CodeBlockStyle, ModerationStatus } from '../types';
 import { getReapplyCooldown } from '../lib/moderation';
 import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
@@ -27,6 +27,7 @@ export const CreateEditPostPage: React.FC = () => {
   const [excerptEditorStateJson, setExcerptEditorStateJson] = useState<string>('');
   const [content, setContent] = useState<string>('');
   const [editorStateJson, setEditorStateJson] = useState<string>('');
+  const [codeBlockStyle, setCodeBlockStyle] = useState<CodeBlockStyle>('obsidian');
   const [published, setPublished] = useState<boolean>(false);
   const [moderationStatus, setModerationStatus] = useState<ModerationStatus>('draft');
   const [rejectionReason, setRejectionReason] = useState<string>('');
@@ -67,6 +68,7 @@ export const CreateEditPostPage: React.FC = () => {
             setExcerptEditorStateJson(post.excerpt_editor_state || '');
             setContent(post.content);
             setEditorStateJson(post.editor_state || '');
+            setCodeBlockStyle(post.code_block_style || 'obsidian');
             setPublished(post.published);
             setModerationStatus(post.moderation_status || (post.published ? 'approved' : 'draft'));
             setRejectionReason(post.rejection_reason || '');
@@ -102,6 +104,7 @@ export const CreateEditPostPage: React.FC = () => {
           if (saved.excerptEditorStateJson) setExcerptEditorStateJson(saved.excerptEditorStateJson);
           if (saved.content) setContent(saved.content);
           if (saved.editorStateJson) setEditorStateJson(saved.editorStateJson);
+          if (saved.codeBlockStyle) setCodeBlockStyle(saved.codeBlockStyle);
           if (typeof saved.published === 'boolean') setPublished(saved.published);
         }
       } catch {
@@ -127,6 +130,7 @@ export const CreateEditPostPage: React.FC = () => {
       excerptEditorStateJson,
       content,
       editorStateJson,
+      codeBlockStyle,
     });
     if (currentSnapshot === lastSyncedContentRef.current) return;
 
@@ -134,7 +138,7 @@ export const CreateEditPostPage: React.FC = () => {
     if (backupKey) {
       localStorage.setItem(
         backupKey,
-        JSON.stringify({ title, slug, category, coverImage, excerpt, excerptEditorStateJson, content, editorStateJson, published })
+        JSON.stringify({ title, slug, category, coverImage, excerpt, excerptEditorStateJson, content, editorStateJson, codeBlockStyle, published })
       );
     }
 
@@ -165,6 +169,7 @@ export const CreateEditPostPage: React.FC = () => {
             excerpt_editor_state: excerptEditorStateJson || '',
             content: content || ' ',
             editor_state: editorStateJson || '',
+            code_block_style: codeBlockStyle,
             published: false,
             moderation_status: moderationStatus === 'rejected' ? 'rejected' : 'draft',
           });
@@ -180,6 +185,7 @@ export const CreateEditPostPage: React.FC = () => {
               excerpt_editor_state: excerptEditorStateJson || '',
               content: content || ' ',
               editor_state: editorStateJson || '',
+              code_block_style: codeBlockStyle,
               published: false,
               moderation_status: 'draft',
             },
@@ -291,6 +297,7 @@ export const CreateEditPostPage: React.FC = () => {
             excerpt_editor_state: excerptEditorStateJson || '',
             content,
             editor_state: editorStateJson || '',
+            code_block_style: codeBlockStyle,
             published: nextPublished,
             moderation_status: nextModerationStatus,
             rejection_reason: '',
@@ -321,6 +328,7 @@ export const CreateEditPostPage: React.FC = () => {
             excerpt_editor_state: excerptEditorStateJson || '',
             content,
             editor_state: editorStateJson || '',
+            code_block_style: codeBlockStyle,
             published: nextPublished,
             moderation_status: nextModerationStatus,
           },
@@ -707,8 +715,10 @@ export const CreateEditPostPage: React.FC = () => {
             <LexicalEditor
               value={content}
               editorStateJson={editorStateJson}
+              codeBlockStyle={codeBlockStyle}
               onChange={setContent}
               onEditorStateChange={setEditorStateJson}
+              onCodeBlockStyleChange={setCodeBlockStyle}
               findReplaceContainer={desktopFindSlot}
               placeholder="Write your story here... Type # for headings, > for quotes, or use the toolbar above."
             />
@@ -883,7 +893,11 @@ export const CreateEditPostPage: React.FC = () => {
 
           <div className="prose text-slate-800 space-y-4">
             {content ? (
-              <LexicalContentRenderer content={content} editorStateJson={editorStateJson} />
+              <LexicalContentRenderer
+                content={content}
+                editorStateJson={editorStateJson}
+                codeBlockStyle={codeBlockStyle}
+              />
             ) : (
               <p className="text-slate-400 italic">No content written yet...</p>
             )}

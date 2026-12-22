@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Pro Editable Tables & 6-Style Code Blocks with Language Input (`LexicalEditor.tsx`, `types/index.ts`, `postService.ts`, `firestore.rules`, `index.css`)**:
+  - Installed `@lexical/table@^0.54.0` and added an interactive **Insert Table** popover (6×6 hover grid + custom rows/columns + header row toggle) and contextual **Table Tools** bar (`+ Row Above`, `+ Row Below`, `+ Col Left`, `+ Col Right`, `Del Row`, `Del Col`, `Delete Table`) with full cell-by-cell editing.
+  - Added a contextual **Code Block Bar** with a free-form **Language** input field (`datalist` suggestions + custom language name support) and **6 UI styles** (`obsidian`, `github-light`, `monokai`, `nord`, `solarized`, `terminal`).
+  - Added `code_block_style` (`CodeBlockStyle`) to `BlogPost`, persisted it in `postService.ts` + `CreateEditPostPage.tsx`, validated it in `firestore.rules`, and rendered it in `PostDetailPage.tsx` and Live Preview.
 - **Environment Variable Audit (`vibe-security-audit`) (`recaptcha.ts`, `vite.config.ts`, `vite-env.d.ts`, `.env.example`, `AdminPanelPage.tsx`)**:
   - Moved hardcoded `RECAPTCHA_SITE_KEY` out of `src/lib/recaptcha.ts` into `import.meta.env.RECAPTCHA_SITE_KEY` (added `RECAPTCHA_` to `envPrefix` in `vite.config.ts`, typed in `src/vite-env.d.ts`, and documented in `.env.example`).
   - Updated `AdminPanelPage.tsx` Firebase Rules console link to read `import.meta.env.FIREBASE_PROJECT_ID`.

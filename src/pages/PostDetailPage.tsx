@@ -609,7 +609,11 @@ export const PostDetailPage: React.FC = () => {
 
       {/* Article Content */}
       <div className="prose prose-slate max-w-none text-slate-800 leading-relaxed font-normal space-y-6 text-base sm:text-lg">
-        <LexicalContentRenderer content={post.content} editorStateJson={post.editor_state} />
+        <LexicalContentRenderer
+          content={post.content}
+          editorStateJson={post.editor_state}
+          codeBlockStyle={post.code_block_style}
+        />
       </div>
 
       {/* Interactive Comment Section */}

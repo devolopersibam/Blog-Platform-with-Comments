@@ -296,3 +296,139 @@
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+/* Lexical Pro Editable Tables */
+.journal-lexical-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-size: 0.875rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  display: table;
+}
+
+.journal-lexical-table-cell,
+.journal-lexical-table-cell-header {
+  border: 1px solid #cbd5e1;
+  padding: 0.55rem 0.75rem;
+  min-width: 72px;
+  vertical-align: top;
+  text-align: left;
+  position: relative;
+}
+
+.journal-lexical-table-cell-header {
+  background-color: #f1f5f9;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.journal-lexical-table-cell-selected {
+  background-color: rgba(15, 23, 42, 0.06);
+  outline: 2px solid #0f172a;
+  outline-offset: -2px;
+}
+
+/* 6 Code Block UI Themes (applied via data-code-style on editor/reader wrapper) */
+.journal-code-surface pre,
+.journal-code-surface code.journal-code-block,
+.journal-code-block {
+  position: relative;
+  display: block;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  padding: 2.25rem 1rem 1rem;
+  border-radius: 0.85rem;
+  margin: 1rem 0;
+  overflow-x: auto;
+  border: 1px solid transparent;
+}
+
+.journal-code-block::before {
+  content: attr(data-language);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1.75rem;
+  padding: 0 0.85rem;
+  display: flex;
+  align-items: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+/* 1. Obsidian Dark (Default) */
+[data-code-style='obsidian'] .journal-code-block {
+  background-color: #0f172a;
+  color: #e2e8f0;
+  border-color: #1e293b;
+}
+[data-code-style='obsidian'] .journal-code-block::before {
+  background-color: #1e293b;
+  color: #94a3b8;
+}
+
+/* 2. GitHub Light */
+[data-code-style='github-light'] .journal-code-block {
+  background-color: #f8fafc;
+  color: #0f172a;
+  border-color: #e2e8f0;
+}
+[data-code-style='github-light'] .journal-code-block::before {
+  background-color: #f1f5f9;
+  color: #475569;
+  border-bottom-color: #e2e8f0;
+}
+
+/* 3. Monokai Pro */
+[data-code-style='monokai'] .journal-code-block {
+  background-color: #1e1e1e;
+  color: #f8f8f2;
+  border-color: #333333;
+}
+[data-code-style='monokai'] .journal-code-block::before {
+  background-color: #2d2d2d;
+  color: #a6e22e;
+}
+
+/* 4. Nord Frost */
+[data-code-style='nord'] .journal-code-block {
+  background-color: #2e3440;
+  color: #eceff4;
+  border-color: #3b4252;
+}
+[data-code-style='nord'] .journal-code-block::before {
+  background-color: #3b4252;
+  color: #88c0d0;
+}
+
+/* 5. Solarized Warm */
+[data-code-style='solarized'] .journal-code-block {
+  background-color: #fdf6e3;
+  color: #586e75;
+  border-color: #eee8d5;
+}
+[data-code-style='solarized'] .journal-code-block::before {
+  background-color: #eee8d5;
+  color: #b58900;
+  border-bottom-color: #e2dac4;
+}
+
+/* 6. Terminal Mac */
+[data-code-style='terminal'] .journal-code-block {
+  background-color: #09090b;
+  color: #4ade80;
+  border-color: #27272a;
+}
+[data-code-style='terminal'] .journal-code-block::before {
+  background-color: #18181b;
+  color: #a1a1aa;
+  border-bottom-color: #27272a;
+}

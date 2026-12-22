@@ -242,6 +242,7 @@ export const postService = {
       ...(postData.excerpt_editor_state ? { excerpt_editor_state: postData.excerpt_editor_state } : {}),
       content: postData.content,
       ...(postData.editor_state ? { editor_state: postData.editor_state } : {}),
+      ...(postData.code_block_style ? { code_block_style: postData.code_block_style } : {}),
       cover_image: postData.cover_image,
       category: postData.category,
       published: postData.published,

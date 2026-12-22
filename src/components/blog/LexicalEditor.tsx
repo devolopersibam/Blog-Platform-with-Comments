@@ -7,12 +7,25 @@ import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { LinkPlugin } from '@lexical/react/LexicalLinkPlugin';
+import { TablePlugin } from '@lexical/react/LexicalTablePlugin';
 import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPlugin';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { HeadingNode, QuoteNode, $createHeadingNode, $createQuoteNode, $isHeadingNode } from '@lexical/rich-text';
 import { ListNode, ListItemNode, INSERT_UNORDERED_LIST_COMMAND, INSERT_ORDERED_LIST_COMMAND, REMOVE_LIST_COMMAND, $isListNode } from '@lexical/list';
-import { CodeNode, CodeHighlightNode, $createCodeNode } from '@lexical/code';
+import { CodeNode, CodeHighlightNode, $createCodeNode, $isCodeNode } from '@lexical/code';
+import {
+  TableNode,
+  TableRowNode,
+  TableCellNode,
+  INSERT_TABLE_COMMAND,
+  $isTableNode,
+  $isTableCellNode,
+  $insertTableRowAtSelection,
+  $insertTableColumnAtSelection,
+  $deleteTableRowAtSelection,
+  $deleteTableColumnAtSelection,
+} from '@lexical/table';
 import { LinkNode, AutoLinkNode, TOGGLE_LINK_COMMAND, $createLinkNode, $isLinkNode } from '@lexical/link';
 import { $convertFromMarkdownString, $convertToMarkdownString, TRANSFORMERS } from '@lexical/markdown';
 import { $getSelectionStyleValueForProperty, $patchStyleText, $setBlocksType } from '@lexical/selection';
@@ -68,11 +81,13 @@ import {
   Strikethrough,
   Subscript,
   Superscript,
+  Table as TableIcon,
   Trash2,
   Underline,
   Undo2,
   X,
 } from 'lucide-react';
+import { CodeBlockStyle } from '../../types';
 import { ImageNode, $createImageNode, IMAGE_TRANSFORMER } from './LexicalImageNode';
 import { parseGoogleDriveImageUrl } from '../../lib/media';
 import {
@@ -106,11 +121,45 @@ const HIGHLIGHT_COLORS = [
   { label: 'Orange', value: '#fed7aa' },
 ];
 
+export const CODE_BLOCK_STYLES: Array<{
+  id: CodeBlockStyle;
+  label: string;
+  swatch: string;
+  border: string;
+}> = [
+  { id: 'obsidian', label: 'Obsidian', swatch: '#0f172a', border: '#1e293b' },
+  { id: 'github-light', label: 'GitHub Light', swatch: '#f8fafc', border: '#cbd5e1' },
+  { id: 'monokai', label: 'Monokai', swatch: '#1e1e1e', border: '#333333' },
+  { id: 'nord', label: 'Nord', swatch: '#2e3440', border: '#3b4252' },
+  { id: 'solarized', label: 'Solarized', swatch: '#fdf6e3', border: '#e2dac4' },
+  { id: 'terminal', label: 'Terminal', swatch: '#09090b', border: '#27272a' },
+];
+
+const CODE_LANGUAGES = [
+  'typescript',
+  'javascript',
+  'tsx',
+  'jsx',
+  'python',
+  'bash',
+  'json',
+  'html',
+  'css',
+  'sql',
+  'rust',
+  'go',
+  'java',
+  'yaml',
+  'markdown',
+];
+
 interface LexicalEditorProps {
   value: string;
   editorStateJson?: string;
+  codeBlockStyle?: CodeBlockStyle;
   onChange: (markdown: string) => void;
   onEditorStateChange?: (json: string) => void;
+  onCodeBlockStyleChange?: (style: CodeBlockStyle) => void;
   findReplaceContainer?: HTMLElement | null;
   placeholder?: string;
   minHeightClassName?: string;
@@ -147,7 +196,11 @@ const editorTheme = {
     ol: 'list-decimal pl-6 mb-3 space-y-1 text-slate-800',
     listitem: 'leading-relaxed',
   },
-  code: 'block bg-slate-900 text-slate-100 font-mono text-xs sm:text-sm p-4 rounded-xl my-4 overflow-x-auto',
+  code: 'journal-code-block',
+  table: 'journal-lexical-table',
+  tableCell: 'journal-lexical-table-cell',
+  tableCellHeader: 'journal-lexical-table-cell-header',
+  tableCellSelected: 'journal-lexical-table-cell-selected',
   link: 'text-blue-600 underline hover:text-blue-700',
   text: {
     bold: 'font-semibold text-slate-900',
@@ -167,6 +220,9 @@ const LEXICAL_NODES = [
   ListItemNode,
   CodeNode,
   CodeHighlightNode,
+  TableNode,
+  TableRowNode,
+  TableCellNode,
   LinkNode,
   AutoLinkNode,
   ImageNode,
@@ -177,6 +233,8 @@ interface ToolbarPluginProps {
   onRequestModeSwitch: (target: 'rich' | 'markdown') => void;
   findReplaceOpen: boolean;
   onToggleFindReplace: () => void;
+  codeBlockStyle: CodeBlockStyle;
+  onCodeBlockStyleChange?: (style: CodeBlockStyle) => void;
 }
 
 const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
@@ -184,6 +242,8 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
   onRequestModeSwitch,
   findReplaceOpen,
   onToggleFindReplace,
+  codeBlockStyle,
+  onCodeBlockStyleChange,
 }) => {
   const [editor] = useLexicalComposerContext();
   const [canUndo, setCanUndo] = useState(false);
@@ -201,6 +261,14 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
   const [isSuperscript, setIsSuperscript] = useState(false);
   const [isCode, setIsCode] = useState(false);
   const [isLink, setIsLink] = useState(false);
+  const [codeLanguage, setCodeLanguage] = useState('');
+  const [isInTable, setIsInTable] = useState(false);
+
+  const [tablePopupOpen, setTablePopupOpen] = useState(false);
+  const [tableRows, setTableRows] = useState(3);
+  const [tableCols, setTableCols] = useState(3);
+  const [tableIncludeHeader, setTableIncludeHeader] = useState(true);
+  const [hoverGrid, setHoverGrid] = useState<{ r: number; c: number } | null>(null);
 
   const [caseMenuOpen, setCaseMenuOpen] = useState(false);
   const [textColorOpen, setTextColorOpen] = useState(false);
@@ -292,13 +360,22 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
     const parent = anchorNode.getParent();
     setIsLink($isLinkNode(parent) || $isLinkNode(anchorNode));
 
+    const tableCell = $getNearestNodeOfType(anchorNode, TableCellNode);
+    setIsInTable(Boolean(tableCell));
+
     if ($isListNode(element)) {
       const parentList = $getNearestNodeOfType<ListNode>(anchorNode, ListNode);
       const type = parentList ? parentList.getListType() : element.getListType();
       setBlockType(type);
+      setCodeLanguage('');
     } else {
       const type = $isHeadingNode(element) ? element.getTag() : element.getType();
       setBlockType(type);
+      if ($isCodeNode(element)) {
+        setCodeLanguage(element.getLanguage() || '');
+      } else {
+        setCodeLanguage('');
+      }
     }
   }, []);
 
@@ -439,7 +516,56 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
     editor.update(() => {
       const selection = $getSelection();
       if ($isRangeSelection(selection)) {
-        $setBlocksType(selection, () => $createCodeNode());
+        $setBlocksType(selection, () => $createCodeNode(codeLanguage.trim() || undefined));
+      }
+    });
+  };
+
+  const handleCodeLanguageChange = (nextLang: string) => {
+    setCodeLanguage(nextLang);
+    editor.update(() => {
+      const selection = $getSelection();
+      if (!$isRangeSelection(selection)) return;
+      const anchorNode = selection.anchor.getNode();
+      const codeNode = $isCodeNode(anchorNode)
+        ? anchorNode
+        : $getNearestNodeOfType(anchorNode, CodeNode);
+      if (codeNode && $isCodeNode(codeNode)) {
+        codeNode.setLanguage(nextLang.trim() || undefined);
+      }
+    });
+  };
+
+  const handleInsertTable = (rows: number, cols: number, includeHeader: boolean) => {
+    const safeRows = Math.max(1, Math.min(20, rows));
+    const safeCols = Math.max(1, Math.min(12, cols));
+    editor.dispatchCommand(INSERT_TABLE_COMMAND, {
+      rows: String(safeRows),
+      columns: String(safeCols),
+      includeHeaders: includeHeader ? { rows: true, columns: false } : false,
+    });
+    setTablePopupOpen(false);
+    setHoverGrid(null);
+  };
+
+  const handleTableAction = (
+    action: 'row-above' | 'row-below' | 'col-left' | 'col-right' | 'del-row' | 'del-col' | 'del-table'
+  ) => {
+    editor.update(() => {
+      if (action === 'row-above') $insertTableRowAtSelection(false);
+      else if (action === 'row-below') $insertTableRowAtSelection(true);
+      else if (action === 'col-left') $insertTableColumnAtSelection(false);
+      else if (action === 'col-right') $insertTableColumnAtSelection(true);
+      else if (action === 'del-row') $deleteTableRowAtSelection();
+      else if (action === 'del-col') $deleteTableColumnAtSelection();
+      else if (action === 'del-table') {
+        const selection = $getSelection();
+        if ($isRangeSelection(selection)) {
+          const tableNode = $getNearestNodeOfType(selection.anchor.getNode(), TableNode);
+          if (tableNode && $isTableNode(tableNode)) {
+            tableNode.remove();
+          }
+        }
       }
     });
   };
@@ -1249,8 +1375,223 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
           >
             <ImageIcon className="w-4 h-4" />
           </button>
+
+          {/* Insert Table Button + Grid Popover */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setTablePopupOpen((prev) => !prev)}
+              className={btnClass(tablePopupOpen || isInTable)}
+              data-tooltip="Insert Table"
+              aria-label="Insert Table"
+            >
+              <TableIcon className="w-4 h-4" />
+            </button>
+
+            {tablePopupOpen && (
+              <div className="absolute right-0 mt-1.5 w-64 bg-white rounded-2xl border border-slate-200 shadow-xl p-3.5 z-40 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-900">
+                    {hoverGrid ? `${hoverGrid.r} × ${hoverGrid.c} Table` : 'Insert Table'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTablePopupOpen(false)}
+                    className="p-1 text-slate-400 hover:text-slate-700 rounded-md cursor-pointer"
+                    aria-label="Close table menu"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* 6x6 Interactive Grid */}
+                <div
+                  className="grid grid-cols-6 gap-1 p-1.5 rounded-xl bg-slate-50 border border-slate-200/70"
+                  onMouseLeave={() => setHoverGrid(null)}
+                >
+                  {Array.from({ length: 36 }).map((_, idx) => {
+                    const r = Math.floor(idx / 6) + 1;
+                    const c = (idx % 6) + 1;
+                    const active = hoverGrid ? r <= hoverGrid.r && c <= hoverGrid.c : false;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onMouseEnter={() => setHoverGrid({ r, c })}
+                        onClick={() => handleInsertTable(r, c, tableIncludeHeader)}
+                        aria-label={`Insert ${r} by ${c} table`}
+                        className={`h-5 rounded border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-slate-900 border-slate-900'
+                            : 'bg-white border-slate-200 hover:border-slate-400'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+
+                {/* Custom Dimensions + Header Toggle */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-500 mb-0.5">
+                      Rows
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={tableRows}
+                      onChange={(e) => setTableRows(Number(e.target.value) || 1)}
+                      className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-500 mb-0.5">
+                      Columns
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={12}
+                      value={tableCols}
+                      onChange={(e) => setTableCols(Number(e.target.value) || 1)}
+                      className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                    />
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={tableIncludeHeader}
+                    onChange={(e) => setTableIncludeHeader(e.target.checked)}
+                    className="w-3.5 h-3.5 accent-slate-900"
+                  />
+                  <span>Include header row</span>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => handleInsertTable(tableRows, tableCols, tableIncludeHeader)}
+                  className="w-full py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-xl transition-colors cursor-pointer"
+                >
+                  Insert {tableRows} × {tableCols} Table
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
+
+      {/* Contextual Code Block Bar (Language Name Input + 6 UI Styles) */}
+      {blockType === 'code' && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 px-3 py-2 border-b border-slate-200/80 bg-slate-50 text-xs">
+          <div className="flex items-center gap-2">
+            <FileCode className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+            <label htmlFor="journal-code-lang" className="font-medium text-slate-700 shrink-0">
+              Language:
+            </label>
+            <input
+              id="journal-code-lang"
+              type="text"
+              list="journal-code-languages"
+              value={codeLanguage}
+              onChange={(e) => handleCodeLanguageChange(e.target.value)}
+              placeholder="e.g. typescript, python"
+              className="w-40 sm:w-44 px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 font-mono"
+            />
+            <datalist id="journal-code-languages">
+              {CODE_LANGUAGES.map((lang) => (
+                <option key={lang} value={lang} />
+              ))}
+            </datalist>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-medium text-slate-500 mr-0.5">Style:</span>
+            {CODE_BLOCK_STYLES.map((style) => {
+              const active = codeBlockStyle === style.id;
+              return (
+                <button
+                  key={style.id}
+                  type="button"
+                  onClick={() => onCodeBlockStyleChange?.(style.id)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                  }`}
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0 border"
+                    style={{ backgroundColor: style.swatch, borderColor: style.border }}
+                  />
+                  <span>{style.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Contextual Table Editing Bar (Row / Column / Delete Controls) */}
+      {isInTable && (
+        <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 border-b border-slate-200/80 bg-slate-50 text-xs">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 mr-1">
+            <TableIcon className="w-3.5 h-3.5" />
+            <span>Table Tools:</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => handleTableAction('row-above')}
+            className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium transition-colors cursor-pointer"
+          >
+            + Row Above
+          </button>
+          <button
+            type="button"
+            onClick={() => handleTableAction('row-below')}
+            className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium transition-colors cursor-pointer"
+          >
+            + Row Below
+          </button>
+          <button
+            type="button"
+            onClick={() => handleTableAction('col-left')}
+            className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium transition-colors cursor-pointer"
+          >
+            + Col Left
+          </button>
+          <button
+            type="button"
+            onClick={() => handleTableAction('col-right')}
+            className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium transition-colors cursor-pointer"
+          >
+            + Col Right
+          </button>
+          <button
+            type="button"
+            onClick={() => handleTableAction('del-row')}
+            className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-700 text-slate-700 font-medium transition-colors cursor-pointer"
+          >
+            Del Row
+          </button>
+          <button
+            type="button"
+            onClick={() => handleTableAction('del-col')}
+            className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-700 text-slate-700 font-medium transition-colors cursor-pointer"
+          >
+            Del Col
+          </button>
+          <button
+            type="button"
+            onClick={() => handleTableAction('del-table')}
+            className="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 font-medium transition-colors cursor-pointer ml-auto"
+          >
+            Delete Table
+          </button>
+        </div>
+      )}
 
       {/* Insert / Edit Link UI Popup */}
       {linkPopupOpen && (
@@ -1576,8 +1917,10 @@ const EditorRefPlugin: React.FC<EditorRefPluginProps> = ({ editorRef }) => {
 export const LexicalEditor: React.FC<LexicalEditorProps> = ({
   value,
   editorStateJson,
+  codeBlockStyle = 'obsidian',
   onChange,
   onEditorStateChange,
+  onCodeBlockStyleChange,
   findReplaceContainer,
   placeholder = 'Write your story here... Use # for headings, > for quotes, or the toolbar above.',
   minHeightClassName = 'min-h-[340px]',
@@ -1839,8 +2182,10 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
               if (findReplaceOpen) closeFindReplace();
               else setFindReplaceOpen(true);
             }}
+            codeBlockStyle={codeBlockStyle}
+            onCodeBlockStyleChange={onCodeBlockStyleChange}
           />
-          <div ref={richContainerRef} className={`relative ${minHeightClassName}`}>
+          <div ref={richContainerRef} data-code-style={codeBlockStyle} className={`relative ${minHeightClassName}`}>
             <RichTextPlugin
               contentEditable={
                 <ContentEditable className={`${minHeightClassName} p-4 sm:p-5 text-sm sm:text-base text-slate-800 focus:outline-none leading-relaxed`} />
@@ -1855,6 +2200,7 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
             <HistoryPlugin />
             <ListPlugin />
             <LinkPlugin validateUrl={isSafeLinkUrl} />
+            <TablePlugin hasCellMerge={false} hasCellBackgroundColor={true} hasTabHandler={true} />
             <MarkdownShortcutPlugin transformers={EDITOR_TRANSFORMERS} />
             <OnChangePlugin onChange={handleEditorChange} ignoreSelectionChange />
             <EditorRefPlugin editorRef={lexicalEditorRef} />
@@ -2120,6 +2466,7 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({
 interface LexicalContentRendererProps {
   content: string;
   editorStateJson?: string;
+  codeBlockStyle?: CodeBlockStyle;
   className?: string;
 }
 
@@ -2146,6 +2493,7 @@ const ReadOnlySyncPlugin: React.FC<LexicalContentRendererProps> = ({ content, ed
 export const LexicalContentRenderer: React.FC<LexicalContentRendererProps> = ({
   content,
   editorStateJson,
+  codeBlockStyle = 'obsidian',
   className = 'text-base sm:text-lg leading-relaxed text-slate-800',
 }) => {
   const initialConfig = {
@@ -2159,14 +2507,16 @@ export const LexicalContentRenderer: React.FC<LexicalContentRendererProps> = ({
   };
 
   return (
-    <LexicalComposer initialConfig={initialConfig}>
-      <RichTextPlugin
-        contentEditable={<ContentEditable className={`focus:outline-none ${className}`} />}
-        placeholder={null}
-        ErrorBoundary={LexicalErrorBoundary}
-      />
-      <LinkPlugin validateUrl={isSafeLinkUrl} />
-      <ReadOnlySyncPlugin content={content} editorStateJson={editorStateJson} />
-    </LexicalComposer>
+    <div data-code-style={codeBlockStyle} className="overflow-x-auto">
+      <LexicalComposer initialConfig={initialConfig}>
+        <RichTextPlugin
+          contentEditable={<ContentEditable className={`focus:outline-none ${className}`} />}
+          placeholder={null}
+          ErrorBoundary={LexicalErrorBoundary}
+        />
+        <LinkPlugin validateUrl={isSafeLinkUrl} />
+        <ReadOnlySyncPlugin content={content} editorStateJson={editorStateJson} />
+      </LexicalComposer>
+    </div>
   );
 };

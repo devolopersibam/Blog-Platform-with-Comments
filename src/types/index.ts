@@ -45,6 +45,14 @@ export type Category = (typeof BLOG_CATEGORIES)[number];
 
 export type ModerationStatus = 'draft' | 'pending' | 'approved' | 'rejected';
 
+export type CodeBlockStyle =
+  | 'obsidian'
+  | 'github-light'
+  | 'monokai'
+  | 'nord'
+  | 'solarized'
+  | 'terminal';
+
 export interface BlogPost {
   id: string;
   author_id: string;
@@ -55,6 +63,7 @@ export interface BlogPost {
   excerpt_editor_state?: string;
   content: string;
   editor_state?: string;
+  code_block_style?: CodeBlockStyle;
   cover_image: string;
   category: Category;
   published: boolean;
