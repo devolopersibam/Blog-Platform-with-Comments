@@ -226,6 +226,10 @@ export const isSafeImageUrl = (url: string): boolean => {
   if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
     return true;
   }
+  // Allow safe same-origin relative paths (e.g. /pwa-192x192.png), blocking protocol-relative //
+  if (/^\/(?!\/)[^\s"'<>]+$/.test(trimmed)) {
+    return true;
+  }
   try {
     const parsed = new URL(trimmed);
     return parsed.protocol === 'https:' || parsed.protocol === 'http:';
