@@ -13,7 +13,7 @@
 
 ---
 
-![Journal Editorial Homepage Preview](docs/preview.png)
+![Journal Editorial Homepage Preview](docs/preview.jpg)
 
 ---
 
@@ -102,7 +102,7 @@ Blog-Platform-with-Comments/
 │   ├── sitemap.ts                 # Dynamic XML sitemap (/sitemap.xml)
 │   └── verify-recaptcha.ts        # Google reCAPTCHA v3 verification
 ├── docs/
-│   └── preview.png                # Application preview screenshot
+│   └── preview.jpg                # Application preview screenshot
 ├── public/
 │   ├── .well-known/ard.json       # Agentic Resource Discovery manifest
 │   ├── llms.txt                   # LLM-friendly site summary
