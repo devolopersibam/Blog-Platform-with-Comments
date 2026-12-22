@@ -35,6 +35,7 @@ const ImageComponent: React.FC<{
   nodeKey: NodeKey;
 }> = ({ src, altText, nodeKey }) => {
   const [editor] = useLexicalComposerContext();
+  const isEditable = editor.isEditable();
 
   const handleRemove = () => {
     editor.update(() => {
@@ -46,24 +47,29 @@ const ImageComponent: React.FC<{
   };
 
   return (
-    <figure className="my-4 relative group rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-50">
-      <img
-        src={src}
-        alt={altText || 'Article image'}
-        className="w-full max-h-[480px] object-contain mx-auto bg-slate-50"
-        loading="lazy"
-      />
-      <button
-        type="button"
-        onClick={handleRemove}
-        className="absolute top-2.5 right-2.5 p-1.5 rounded-full bg-white/90 text-rose-600 border border-slate-200 shadow-xs opacity-0 group-hover:opacity-100 transition-opacity hover:bg-rose-50"
-        data-tooltip="Remove image"
-        aria-label="Remove image"
-      >
-        <Trash2 className="w-3.5 h-3.5" />
-      </button>
+    <figure className="my-4 relative group rounded-2xl border border-slate-200/80 bg-slate-50">
+      <div className={`overflow-hidden ${altText ? 'rounded-t-2xl' : 'rounded-2xl'}`}>
+        <img
+          src={src}
+          alt={altText || 'Article image'}
+          className="w-full max-h-[480px] object-contain mx-auto bg-slate-50"
+          loading="lazy"
+        />
+      </div>
+      {isEditable && (
+        <button
+          type="button"
+          onClick={handleRemove}
+          className="absolute top-3 right-3 z-10 p-2 rounded-full bg-white/95 text-rose-600 border border-slate-200/90 shadow-sm opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity hover:bg-rose-50 cursor-pointer"
+          data-tooltip="Remove image"
+          data-tooltip-pos="bottom"
+          aria-label="Remove image"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+      )}
       {altText && (
-        <figcaption className="px-4 py-2 text-xs text-slate-500 border-t border-slate-200/60 bg-white">
+        <figcaption className="px-4 py-2 text-xs text-slate-600 border-t border-slate-200/60 bg-white rounded-b-2xl">
           {altText}
         </figcaption>
       )}
