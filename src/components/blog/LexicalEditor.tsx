@@ -1407,16 +1407,6 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             <Search className="w-3.5 h-3.5" />
             <span>Find &amp; Replace</span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => setPasteMdOpen(true)}
-            className={`${btnClass(pasteMdOpen)} inline-flex items-center gap-1.5 px-2.5 text-xs font-medium`}
-            data-tooltip="Paste Markdown" aria-label="Paste Markdown"
-          >
-            <ClipboardPaste className="w-3.5 h-3.5" />
-            <span>Paste MD</span>
-          </button>
         </div>
 
         {/* Rich Text / Markdown Mode Toggle */}
@@ -1901,6 +1891,16 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
               </div>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setPasteMdOpen(true)}
+            className={`${btnClass(pasteMdOpen)} inline-flex items-center gap-1.5 px-2.5 text-xs font-medium`}
+            data-tooltip="Paste Markdown" aria-label="Paste Markdown"
+          >
+            <ClipboardPaste className="w-3.5 h-3.5" />
+            <span>Paste MD</span>
+          </button>
         </div>
       </div>
 
