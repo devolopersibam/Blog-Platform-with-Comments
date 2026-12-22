@@ -223,9 +223,13 @@ export const PostDetailPage: React.FC = () => {
   }
 
   const isAuthor = user?.id === post.author_id;
-  const canManage = isAuthor || isAdmin;
+  const isRestrictedVisibility = post.visibility === 'private' || post.visibility === 'unlisted';
+  const canManage = isAuthor || (isAdmin && !isRestrictedVisibility);
 
-  if (post.visibility === 'private' && !canManage) {
+  if (
+    (post.visibility === 'private' && !isAuthor) ||
+    (post.visibility === 'unlisted' && !post.published && !isAuthor)
+  ) {
     return (
       <div className="max-w-md mx-auto px-4 py-16 sm:py-20 text-center">
         <h2 className="text-xl font-semibold text-slate-900 mb-2">Article Not Found</h2>

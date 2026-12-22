@@ -76,7 +76,7 @@ service cloud.firestore {
           || request.auth.token.email == 'sibambijali@gmail.com'
         );
       allow update: if isSignedIn() && (
-        isAdmin()
+        (isAdmin() && resource.data.get('visibility', 'public') == 'public')
         || (
           request.auth.uid == userId
           && (!('role' in request.resource.data) || request.resource.data.role == resource.data.get('role', 'author') || request.auth.token.email == 'sibambijali@gmail.com')
@@ -92,14 +92,15 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Posts: public/unlisted published posts readable by everyone; private/drafts/pending/rejected readable by author or admin
+    // Posts: public/unlisted published posts readable by everyone; private/unlisted drafts readable by author only; admins can read public posts only
     // Non-admins cannot publish directly when submitting; admin approval sets published = true
     match /posts/{postId} {
       allow read: if (
           resource.data.get('published', false) == true
           && resource.data.get('visibility', 'public') != 'private'
         )
-        || (isSignedIn() && (request.auth.uid == resource.data.author_id || isAdmin()));
+        || (isSignedIn() && request.auth.uid == resource.data.author_id)
+        || (isAdmin() && resource.data.get('visibility', 'public') == 'public');
       allow create: if isSignedIn()
         && !isUserBlocked()
         && request.resource.data.author_id == request.auth.uid
@@ -117,7 +118,7 @@ service cloud.firestore {
           && request.resource.data.get('moderation_status', 'draft') != 'approved'
         ));
       allow update: if isSignedIn() && (
-        isAdmin()
+        (isAdmin() && resource.data.get('visibility', 'public') == 'public')
         || (
           !isUserBlocked()
           && resource.data.author_id == request.auth.uid
@@ -142,7 +143,10 @@ service cloud.firestore {
         )
       );
       allow delete: if isSignedIn()
-        && (resource.data.author_id == request.auth.uid || isAdmin());
+        && (
+          resource.data.author_id == request.auth.uid
+          || (isAdmin() && resource.data.get('visibility', 'public') == 'public')
+        );
     }
 
     // Comments: readable by everyone; non-blocked users can create; owners or admins can delete; admins can block/unblock

@@ -821,8 +821,8 @@ export const CreateEditPostPage: React.FC = () => {
               {visibility === 'public'
                 ? 'Public: Visible on Home, Explore, search results, your author page, and sitemap.'
                 : visibility === 'unlisted'
-                  ? 'Unlisted: Hidden from Home, Explore, search, author page, and sitemap — anyone with the direct link can read it.'
-                  : 'Private: Hidden from everyone except you and admins, even with the direct link.'}
+                  ? 'Unlisted: Hidden from Home, Explore, search, author page, sitemap, and Admin Panel — anyone with the direct link can read it.'
+                  : 'Private: Only you can view this article — hidden from everyone else, including admins.'}
             </p>
             {visibility === 'unlisted' && (() => {
               const targetSegment = slug || draftId;

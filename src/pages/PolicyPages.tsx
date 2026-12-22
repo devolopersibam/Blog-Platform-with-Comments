@@ -61,7 +61,21 @@ export const PrivacyPolicyPage: React.FC = () => (
 
     <section className="space-y-2">
       <h2 className="text-base font-semibold text-slate-900">
-        5. Rights Under India&apos;s DPDP Act, 2023 &amp; Contact
+        5. Private &amp; Unlisted Article Privacy
+      </h2>
+      <p>
+        Authors control article visibility using <strong>Public</strong>, <strong>Unlisted</strong>,
+        and <strong>Private</strong> settings. <strong>Private</strong> articles are strictly
+        accessible only to the author and cannot be viewed or read by anyone else, including
+        platform administrators. <strong>Unlisted</strong> articles are excluded from public feeds,
+        search, author profiles, sitemaps, and the Admin Panel — administrators cannot browse or
+        read other users&apos; Private or Unlisted articles or drafts.
+      </p>
+    </section>
+
+    <section className="space-y-2">
+      <h2 className="text-base font-semibold text-slate-900">
+        6. Rights Under India&apos;s DPDP Act, 2023 &amp; Contact
       </h2>
       <p>
         In accordance with India&apos;s Digital Personal Data Protection (DPDP) Act, 2023, consent
@@ -232,9 +246,11 @@ export const ModerationPolicyPage: React.FC = () => (
     <section className="space-y-2">
       <h2 className="text-base font-semibold text-slate-900">1. Pre-Publication Article Review</h2>
       <p>
-        To maintain editorial quality and safety, newly submitted articles by authors enter a{' '}
-        <strong>Pending Approval</strong> state until reviewed and accepted by an administrator.
-        Rejected articles include a reason visible in the author&apos;s Dashboard.
+        To maintain editorial quality and safety, newly submitted <strong>Public</strong> articles
+        by authors enter a <strong>Pending Approval</strong> state until reviewed and accepted by
+        an administrator. Rejected articles include a reason visible in the author&apos;s Dashboard.
+        Authors&apos; <strong>Private</strong> and <strong>Unlisted</strong> articles are excluded
+        from the Admin Panel and cannot be read or accessed by administrators.
       </p>
     </section>
 

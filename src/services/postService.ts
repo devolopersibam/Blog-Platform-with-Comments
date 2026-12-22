@@ -166,12 +166,19 @@ export const postService = {
     }
   },
 
-  // Get all posts across all authors (Admin only)
+  // Get all public posts across all authors (Admin only — excludes other users' private/unlisted posts)
   async getAllPostsForAdmin(): Promise<BlogPost[]> {
     if (!db || !isFirebaseConfigured()) return [];
+    const currentUid = auth?.currentUser?.uid;
+    const isVisibleToAdmin = (p: BlogPost) =>
+      p.author_id === currentUid || (p.visibility !== 'private' && p.visibility !== 'unlisted');
+
     try {
-      const snapshot = await getDocs(collection(db, 'posts'));
-      const rawPosts = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as BlogPost);
+      const q = query(collection(db, 'posts'), where('visibility', '==', 'public'));
+      const snapshot = await getDocs(q);
+      const rawPosts = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() }) as BlogPost)
+        .filter(isVisibleToAdmin);
       const profilesMap = await fetchProfilesMap(rawPosts.map((p) => p.author_id));
       const enriched = rawPosts.map((p) => ({
         ...p,
@@ -179,15 +186,15 @@ export const postService = {
       }));
       return applyPostFilters(enriched, { status: 'all', sortBy: 'latest' });
     } catch {
-      // Fallback when updated firestore.rules are not yet published:
-      // combine published posts + current admin's own posts/drafts
+      // Fallback for legacy posts without a `visibility` field:
+      // combine published public posts + current admin's own posts/drafts
       const publishedPosts = await this.getPosts({ status: 'published' });
-      const ownPosts = auth?.currentUser?.uid
-        ? await this.getPosts({ authorId: auth.currentUser.uid, status: 'all' })
+      const ownPosts = currentUid
+        ? await this.getPosts({ authorId: currentUid, status: 'all' })
         : [];
       const mergedMap = new Map<string, BlogPost>();
       for (const p of [...publishedPosts, ...ownPosts]) {
-        mergedMap.set(p.id, p);
+        if (isVisibleToAdmin(p)) mergedMap.set(p.id, p);
       }
       return applyPostFilters(Array.from(mergedMap.values()), { status: 'all', sortBy: 'latest' });
     }

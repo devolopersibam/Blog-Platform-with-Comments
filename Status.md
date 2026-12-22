@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Author-Only Privacy for Private & Unlisted Articles + Policy Update (`firestore.rules`, `postService.ts`, `PostDetailPage.tsx`, `CreateEditPostPage.tsx`, `PolicyPages.tsx`)**:
+  - Updated `firestore.rules` and `postService.getAllPostsForAdmin()` so administrators cannot read, moderate, or browse other users' `private` or `unlisted` articles/drafts.
+  - Updated `PostDetailPage.tsx` (`!isAuthor` guard on `private` and unpublished `unlisted` posts) and `CreateEditPostPage.tsx` helper copy.
+  - Updated `PrivacyPolicyPage` and `ModerationPolicyPage` in `PolicyPages.tsx` to explicitly document that Private and Unlisted articles cannot be viewed by administrators.
 - **Encrypted Offline Draft Auto-Save, Reconnect Popup & Cloud Sync (`offlineDraftCrypto.ts`, `CreateEditPostPage.tsx`, `DashboardPage.tsx`)**:
   - Added `src/lib/offlineDraftCrypto.ts` (`PBKDF2` + `AES-GCM-256` Web Crypto encryption with per-device salt and fresh 12-byte IVs) for encrypting local drafts in `localStorage`.
   - Updated `CreateEditPostPage.tsx` to encrypt offline edits locally, restore newer encrypted local drafts on `/edit-post/:id` or `/create-post`, show a portaled **Connect to the internet to sync** popup when offline, and automatically sync to Cloud Firestore once reconnected.
