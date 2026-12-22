@@ -1644,7 +1644,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
             </button>
 
             {tablePopupOpen && (
-              <div className="absolute right-0 mt-1.5 w-64 bg-white rounded-2xl border border-slate-200 shadow-xl p-3.5 z-40 space-y-3">
+              <div className="fixed inset-x-4 bottom-4 sm:inset-auto sm:bottom-auto sm:absolute sm:right-0 sm:top-full sm:mt-1.5 sm:w-64 bg-white rounded-2xl border border-slate-200/90 shadow-xl p-4 sm:p-3.5 z-50 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-900">
                     {hoverGrid ? `${hoverGrid.r} × ${hoverGrid.c} Table` : 'Insert Table'}
@@ -1823,7 +1823,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-0.5 sm:pb-0">
+            <div className="flex items-center gap-1.5 overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <span className="text-[11px] font-medium text-slate-500 mr-0.5 shrink-0">Style:</span>
               {CODE_BLOCK_STYLES.map((style) => {
                 const active = codeBlockStyle === style.id;
@@ -1879,21 +1879,31 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                 </button>
 
                 {codeColorsOpen && (
-                  <div className="absolute right-0 top-full mt-1.5 w-[min(20rem,calc(100vw-2rem))] bg-white rounded-2xl border border-slate-200/90 shadow-xl p-3.5 z-50 space-y-3">
+                  <div className="fixed inset-x-4 bottom-4 sm:inset-auto sm:bottom-auto sm:absolute sm:right-0 sm:top-full sm:mt-1.5 sm:w-80 max-h-[75vh] overflow-y-auto bg-white rounded-2xl border border-slate-200/90 shadow-xl p-4 sm:p-3.5 z-50 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-slate-900">
                         Code Block Colors
                       </span>
-                      {hasCustomCodeColors && (
+                      <div className="flex items-center gap-1">
+                        {hasCustomCodeColors && (
+                          <button
+                            type="button"
+                            onClick={() => onCodeBlockColorsChange(null)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Reset</span>
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => onCodeBlockColorsChange(null)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                          onClick={() => setCodeColorsOpen(false)}
+                          className="p-1 text-slate-400 hover:text-slate-700 rounded-md cursor-pointer sm:hidden"
+                          aria-label="Close colors menu"
                         >
-                          <RotateCcw className="w-3 h-3" />
-                          <span>Reset</span>
+                          <X className="w-4 h-4" />
                         </button>
-                      )}
+                      </div>
                     </div>
 
                     <div className="space-y-1.5">

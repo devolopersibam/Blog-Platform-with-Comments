@@ -282,7 +282,8 @@ export const NotificationBell: React.FC = () => {
         onClick={() => setOpen((prev) => !prev)}
         aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
         aria-expanded={open}
-        data-tooltip="Notifications"
+        data-tooltip={open ? undefined : 'Notifications'}
+        data-tooltip-pos="bottom"
         className={`relative inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors cursor-pointer ${
           open
             ? 'bg-slate-900 text-white'
