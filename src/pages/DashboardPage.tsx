@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { postService } from '../services/postService';
+import { loadEncryptedLocalDraft } from '../lib/offlineDraftCrypto';
 import { BlogPost, DashboardStats, PostVisibility } from '../types';
 import { getReapplyCooldown } from '../lib/moderation';
 import { Toast } from '../components/common/Toast';
@@ -33,19 +34,29 @@ export const DashboardPage: React.FC = () => {
 
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [localDraft, setLocalDraft] = useState<{ title?: string; content?: string; excerpt?: string } | null>(null);
 
-  const localDraft = (() => {
-    if (!user) return null;
-    try {
-      const raw = localStorage.getItem(`journal_local_draft_${user.id}`);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw) as { title?: string; content?: string; excerpt?: string };
-      if (!parsed.title?.trim() && !parsed.content?.trim() && !parsed.excerpt?.trim()) return null;
-      return parsed;
-    } catch {
-      return null;
+  useEffect(() => {
+    let active = true;
+    if (!user) {
+      setLocalDraft(null);
+      return;
     }
-  })();
+    void loadEncryptedLocalDraft<{ title?: string; content?: string; excerpt?: string }>(
+      `journal_local_draft_${user.id}`,
+      user.id
+    ).then((parsed) => {
+      if (!active) return;
+      if (!parsed || (!parsed.title?.trim() && !parsed.content?.trim() && !parsed.excerpt?.trim())) {
+        setLocalDraft(null);
+      } else {
+        setLocalDraft(parsed);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const fetchDashboardData = useCallback(async () => {
     if (!user) return;

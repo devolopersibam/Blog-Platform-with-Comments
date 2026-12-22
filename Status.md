@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Encrypted Offline Draft Auto-Save, Reconnect Popup & Cloud Sync (`offlineDraftCrypto.ts`, `CreateEditPostPage.tsx`, `DashboardPage.tsx`)**:
+  - Added `src/lib/offlineDraftCrypto.ts` (`PBKDF2` + `AES-GCM-256` Web Crypto encryption with per-device salt and fresh 12-byte IVs) for encrypting local drafts in `localStorage`.
+  - Updated `CreateEditPostPage.tsx` to encrypt offline edits locally, restore newer encrypted local drafts on `/edit-post/:id` or `/create-post`, show a portaled **Connect to the internet to sync** popup when offline, and automatically sync to Cloud Firestore once reconnected.
+  - Updated `DashboardPage.tsx` to decrypt local drafts via `loadEncryptedLocalDraft`.
 - **Article Visibility: Public, Unlisted & Private (`types/index.ts`, `firestore.rules`, `postService.ts`, `CreateEditPostPage.tsx`, `DashboardPage.tsx`, `PostDetailPage.tsx`, `api/sitemap.ts`, `api/post-preview.ts`)**:
   - Added `PostVisibility` (`'public' | 'unlisted' | 'private'`) to `BlogPost` and validated it in `firestore.rules` (blocking non-author/non-admin reads on `private` posts even if `published: true`).
   - Filtered `unlisted` and `private` posts out of public feeds, search, other users' author pages, and `/sitemap.xml`, while allowing anyone with the direct link to view `unlisted` published articles and restricting `private` articles to the author and admins.

@@ -1,7 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { OPEN_SOURCE_COVER_IMAGES, normalizeTrustedImageUrl } from '../lib/media';
+import {
+  loadEncryptedLocalDraft,
+  removeEncryptedLocalDraft,
+  saveEncryptedLocalDraft,
+} from '../lib/offlineDraftCrypto';
 import { postService, generateSlug } from '../services/postService';
 import { adminService } from '../services/adminService';
 import { BLOG_CATEGORIES, Category, CodeBlockCustomColors, CodeBlockStyle, ModerationStatus, PostVisibility } from '../types';
@@ -10,7 +16,7 @@ import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
 import { MediaPickerModal } from '../components/common/MediaPickerModal';
 import { LexicalEditor, LexicalContentRenderer, stripMarkdownToPlainText } from '../components/blog/LexicalEditor';
-import { ArrowLeft, Save, Eye, EyeOff, PenSquare, Image as ImageIcon, Trash2, AlertTriangle, Clock, LayoutTemplate, BookOpen, ChevronDown, LifeBuoy, Globe, Link2, Lock } from 'lucide-react';
+import { ArrowLeft, Save, Eye, EyeOff, PenSquare, Image as ImageIcon, Trash2, AlertTriangle, Clock, LayoutTemplate, BookOpen, ChevronDown, LifeBuoy, Globe, Link2, Lock, WifiOff, ShieldCheck } from 'lucide-react';
 
 export const CreateEditPostPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -47,6 +53,12 @@ export const CreateEditPostPage: React.FC = () => {
   const [autoSaveError, setAutoSaveError] = useState<string | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isOffline, setIsOffline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+  const [offlineModalOpen, setOfflineModalOpen] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
   const hasLoadedRef = useRef<boolean>(!isEditMode);
   const lastSyncedContentRef = useRef<string>('');
 
@@ -55,70 +67,144 @@ export const CreateEditPostPage: React.FC = () => {
   const localDraftKey = user ? `journal_local_draft_${user.id}` : null;
 
   useEffect(() => {
+    const handleOfflineEvent = () => {
+      setIsOffline(true);
+      setAutoSaveStatus('offline');
+      setOfflineModalOpen(true);
+    };
+    const handleOnlineEvent = () => {
+      setIsOffline(false);
+      setOfflineModalOpen(false);
+    };
+    window.addEventListener('offline', handleOfflineEvent);
+    window.addEventListener('online', handleOnlineEvent);
+    return () => {
+      window.removeEventListener('offline', handleOfflineEvent);
+      window.removeEventListener('online', handleOnlineEvent);
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     if (isEditMode && id) {
       const loadPost = async () => {
         setFetching(true);
         try {
-          const post = await postService.getPostById(id);
+          const backupKey = localDraftKey ? `${localDraftKey}_edit_${id}` : null;
+          const [post, localBackup] = await Promise.all([
+            postService.getPostById(id),
+            backupKey && user
+              ? loadEncryptedLocalDraft<Record<string, any>>(backupKey, user.id)
+              : Promise.resolve(null),
+          ]);
+          if (!active) return;
+
           if (post) {
+            const postUpdatedMs = new Date(post.updated_at).getTime() || 0;
+            const localUpdatedMs = Number(localBackup?.updatedAt || 0);
+            const useLocalBackup = Boolean(localBackup && localUpdatedMs > postUpdatedMs);
+
             setDraftId(post.id);
-            setTitle(post.title);
+            setTitle(useLocalBackup ? String(localBackup?.title || post.title) : post.title);
             setSlug(post.slug);
-            setCategory(post.category);
-            setCoverImage(post.cover_image);
-            setExcerpt(post.excerpt);
-            setExcerptEditorStateJson(post.excerpt_editor_state || '');
-            setContent(post.content);
-            setEditorStateJson(post.editor_state || '');
-            setCodeBlockStyle(post.code_block_style || 'obsidian');
-            setCodeBlockColors(post.code_block_colors || null);
+            setCategory((useLocalBackup && localBackup?.category ? localBackup.category : post.category) as Category);
+            setCoverImage(useLocalBackup && localBackup?.coverImage ? String(localBackup.coverImage) : post.cover_image);
+            setExcerpt(useLocalBackup && localBackup?.excerpt !== undefined ? String(localBackup.excerpt) : post.excerpt);
+            setExcerptEditorStateJson(
+              useLocalBackup && localBackup?.excerptEditorStateJson !== undefined
+                ? String(localBackup.excerptEditorStateJson)
+                : post.excerpt_editor_state || ''
+            );
+            setContent(useLocalBackup && localBackup?.content !== undefined ? String(localBackup.content) : post.content);
+            setEditorStateJson(
+              useLocalBackup && localBackup?.editorStateJson !== undefined
+                ? String(localBackup.editorStateJson)
+                : post.editor_state || ''
+            );
+            setCodeBlockStyle(
+              (useLocalBackup && localBackup?.codeBlockStyle ? localBackup.codeBlockStyle : post.code_block_style) ||
+                'obsidian'
+            );
+            setCodeBlockColors(
+              useLocalBackup && localBackup?.codeBlockColors !== undefined
+                ? localBackup.codeBlockColors
+                : post.code_block_colors || null
+            );
             setPublished(post.published);
-            setVisibility(post.visibility || 'public');
+            setVisibility(
+              (useLocalBackup && localBackup?.visibility ? localBackup.visibility : post.visibility) || 'public'
+            );
             setModerationStatus(post.moderation_status || (post.published ? 'approved' : 'draft'));
             setRejectionReason(post.rejection_reason || '');
             setRejectedAt(post.rejected_at || '');
-            lastSyncedContentRef.current = JSON.stringify({
-              title: post.title,
-              category: post.category,
-              coverImage: post.cover_image,
-              excerpt: post.excerpt,
-              content: post.content,
-            });
+            if (useLocalBackup) {
+              setToastMessage('Restored encrypted offline draft from this device');
+            } else {
+              lastSyncedContentRef.current = JSON.stringify({
+                title: post.title,
+                category: post.category,
+                coverImage: post.cover_image,
+                excerpt: post.excerpt,
+                excerptEditorStateJson: post.excerpt_editor_state || '',
+                content: post.content,
+                editorStateJson: post.editor_state || '',
+                codeBlockStyle: post.code_block_style || 'obsidian',
+                codeBlockColors: post.code_block_colors || null,
+                visibility: post.visibility || 'public',
+              });
+            }
+          } else if (localBackup) {
+            setDraftId(id);
+            if (localBackup.title) setTitle(String(localBackup.title));
+            if (localBackup.slug) setSlug(String(localBackup.slug));
+            if (localBackup.category) setCategory(localBackup.category as Category);
+            if (localBackup.coverImage) setCoverImage(String(localBackup.coverImage));
+            if (localBackup.excerpt) setExcerpt(String(localBackup.excerpt));
+            if (localBackup.excerptEditorStateJson) setExcerptEditorStateJson(String(localBackup.excerptEditorStateJson));
+            if (localBackup.content) setContent(String(localBackup.content));
+            if (localBackup.editorStateJson) setEditorStateJson(String(localBackup.editorStateJson));
+            if (localBackup.codeBlockStyle) setCodeBlockStyle(localBackup.codeBlockStyle as CodeBlockStyle);
+            if (localBackup.codeBlockColors) setCodeBlockColors(localBackup.codeBlockColors);
+            if (localBackup.visibility) setVisibility(localBackup.visibility as PostVisibility);
+            setToastMessage('Loaded encrypted offline draft');
           } else {
             setToastMessage('Post not found');
           }
         } catch (err: any) {
-          setToastMessage(err.message || 'Error loading post');
+          if (active) setToastMessage(err.message || 'Error loading post');
         } finally {
-          hasLoadedRef.current = true;
-          setFetching(false);
+          if (active) {
+            hasLoadedRef.current = true;
+            setFetching(false);
+          }
         }
       };
-      loadPost();
-    } else if (localDraftKey) {
-      try {
-        const raw = localStorage.getItem(localDraftKey);
-        if (raw) {
-          const saved = JSON.parse(raw);
-          if (saved.title) setTitle(saved.title);
-          if (saved.slug) setSlug(saved.slug);
-          if (saved.category) setCategory(saved.category);
-          if (saved.coverImage) setCoverImage(saved.coverImage);
-          if (saved.excerpt) setExcerpt(saved.excerpt);
-          if (saved.excerptEditorStateJson) setExcerptEditorStateJson(saved.excerptEditorStateJson);
-          if (saved.content) setContent(saved.content);
-          if (saved.editorStateJson) setEditorStateJson(saved.editorStateJson);
-          if (saved.codeBlockStyle) setCodeBlockStyle(saved.codeBlockStyle);
+      void loadPost();
+    } else if (localDraftKey && user) {
+      void (async () => {
+        const saved = await loadEncryptedLocalDraft<Record<string, any>>(localDraftKey, user.id);
+        if (!active) return;
+        if (saved) {
+          if (saved.title) setTitle(String(saved.title));
+          if (saved.slug) setSlug(String(saved.slug));
+          if (saved.category) setCategory(saved.category as Category);
+          if (saved.coverImage) setCoverImage(String(saved.coverImage));
+          if (saved.excerpt) setExcerpt(String(saved.excerpt));
+          if (saved.excerptEditorStateJson) setExcerptEditorStateJson(String(saved.excerptEditorStateJson));
+          if (saved.content) setContent(String(saved.content));
+          if (saved.editorStateJson) setEditorStateJson(String(saved.editorStateJson));
+          if (saved.codeBlockStyle) setCodeBlockStyle(saved.codeBlockStyle as CodeBlockStyle);
           if (saved.codeBlockColors) setCodeBlockColors(saved.codeBlockColors);
           if (typeof saved.published === 'boolean') setPublished(saved.published);
-          if (saved.visibility) setVisibility(saved.visibility);
+          if (saved.visibility) setVisibility(saved.visibility as PostVisibility);
         }
-      } catch {
-        // Ignore invalid local draft
-      }
-      hasLoadedRef.current = true;
+        hasLoadedRef.current = true;
+      })();
     }
-  }, [id, isEditMode, localDraftKey]);
+    return () => {
+      active = false;
+    };
+  }, [id, isEditMode, localDraftKey, user]);
 
   // Auto-save drafts:
   // 1) Immediately back up to localStorage so no keystrokes are lost.
@@ -143,14 +229,25 @@ export const CreateEditPostPage: React.FC = () => {
     if (currentSnapshot === lastSyncedContentRef.current) return;
 
     const backupKey = isEditMode && id ? `${localDraftKey}_edit_${id}` : localDraftKey;
-    if (backupKey) {
-      localStorage.setItem(
-        backupKey,
-        JSON.stringify({ title, slug, category, coverImage, excerpt, excerptEditorStateJson, content, editorStateJson, codeBlockStyle, codeBlockColors, visibility, published })
-      );
+    if (backupKey && user) {
+      void saveEncryptedLocalDraft(backupKey, user.id, {
+        title,
+        slug,
+        category,
+        coverImage,
+        excerpt,
+        excerptEditorStateJson,
+        content,
+        editorStateJson,
+        codeBlockStyle,
+        codeBlockColors,
+        visibility,
+        published,
+        updatedAt: Date.now(),
+      });
     }
 
-    const syncDraft = async () => {
+    const syncDraft = async (fromReconnect = false) => {
       // For already-published posts, keep edits local until Update Article is clicked.
       if (isEditMode && published) {
         lastSyncedContentRef.current = currentSnapshot;
@@ -184,6 +281,7 @@ export const CreateEditPostPage: React.FC = () => {
             moderation_status: moderationStatus === 'rejected' ? 'rejected' : 'draft',
           });
           setSlug(updated.slug);
+          if (backupKey) removeEncryptedLocalDraft(backupKey);
         } else {
           const created = await postService.createPost(
             {
@@ -206,11 +304,14 @@ export const CreateEditPostPage: React.FC = () => {
           setDraftId(created.id);
           setSlug(created.slug);
           window.history.replaceState(null, '', `/edit-post/${created.id}`);
-          if (localDraftKey) localStorage.removeItem(localDraftKey);
+          if (localDraftKey) removeEncryptedLocalDraft(localDraftKey);
         }
         lastSyncedContentRef.current = currentSnapshot;
         setAutoSaveStatus('saved');
         setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        if (fromReconnect) {
+          setToastMessage('Connected to internet — draft synced to cloud database');
+        }
       } catch (err) {
         console.error('Auto-draft sync error:', err);
         setAutoSaveError(err instanceof Error ? err.message : 'Cloud sync failed');
@@ -219,11 +320,11 @@ export const CreateEditPostPage: React.FC = () => {
     };
 
     const timer = window.setTimeout(() => {
-      void syncDraft();
+      void syncDraft(false);
     }, 1500);
 
     const handleOnline = () => {
-      void syncDraft();
+      void syncDraft(true);
     };
     window.addEventListener('online', handleOnline);
 
@@ -266,6 +367,12 @@ export const CreateEditPostPage: React.FC = () => {
 
     if (profile.blocked) {
       setToastMessage(`Your account is blocked: ${profile.blocked_reason || 'Policy violation'}`);
+      return;
+    }
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setOfflineModalOpen(true);
+      setToastMessage('You are offline — draft encrypted locally and will sync once connected');
       return;
     }
 
@@ -415,6 +522,51 @@ export const CreateEditPostPage: React.FC = () => {
         onConfirm={() => void handleDeleteDraft()}
         onClose={() => setDeleteModalOpen(false)}
       />
+
+      {offlineModalOpen &&
+        isOffline &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 journal-backdrop-enter"
+            onClick={() => setOfflineModalOpen(false)}
+          >
+            <div
+              className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl border-t sm:border border-slate-200/90 shadow-xl p-5 sm:p-6 space-y-4 journal-modal-enter"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-700 shrink-0">
+                  <WifiOff className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base font-semibold text-slate-900">
+                    Connect to the internet to sync
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                    Your device is offline. Article edits are encrypted locally on this device and will automatically save as a cloud draft as soon as you reconnect.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>AES-GCM encrypted local backup active</span>
+              </div>
+
+              <div className="flex items-center justify-end pt-1">
+                <button
+                  type="button"
+                  onClick={() => setOfflineModalOpen(false)}
+                  className="w-full sm:w-auto px-5 py-2.5 sm:py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-full transition-colors cursor-pointer"
+                >
+                  Continue Editing Offline
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* Full-Width Top Header Band with Visible Cover Image & Bottom Blur Blend */}
       <div
