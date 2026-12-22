@@ -24,8 +24,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const token = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
   const expectedAction = typeof req.body?.action === 'string' ? req.body.action.trim() : '';
 
-  if (!token) {
-    return res.status(400).json({ verified: false, error: 'Missing reCAPTCHA token' });
+  if (!token || token.length > 4096) {
+    return res.status(400).json({ verified: false, error: 'Invalid reCAPTCHA token' });
+  }
+  if (expectedAction && (expectedAction.length > 64 || !/^[a-zA-Z0-9_/-]+$/.test(expectedAction))) {
+    return res.status(400).json({ verified: false, error: 'Invalid reCAPTCHA action' });
   }
 
   try {

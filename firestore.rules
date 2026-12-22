@@ -100,6 +100,10 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && !isUserBlocked()
         && request.resource.data.author_id == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 300
+        && (!('cover_image' in request.resource.data)
+          || (request.resource.data.cover_image is string && request.resource.data.cover_image.size() <= 2048))
         && (!('code_block_style' in request.resource.data)
           || request.resource.data.code_block_style in ['obsidian', 'github-light', 'monokai', 'nord', 'solarized', 'terminal'])
         && isValidCodeBlockColors(request.resource.data)
@@ -113,6 +117,10 @@ service cloud.firestore {
           !isUserBlocked()
           && resource.data.author_id == request.auth.uid
           && request.resource.data.author_id == resource.data.author_id
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 300
+          && (!('cover_image' in request.resource.data)
+            || (request.resource.data.cover_image is string && request.resource.data.cover_image.size() <= 2048))
           && (!('code_block_style' in request.resource.data)
             || request.resource.data.code_block_style in ['obsidian', 'github-light', 'monokai', 'nord', 'solarized', 'terminal'])
           && (
@@ -136,7 +144,10 @@ service cloud.firestore {
         && !isUserBlocked()
         && !isCommentBlocked()
         && request.resource.data.user_id == request.auth.uid
-        && request.resource.data.get('blocked', false) == false;
+        && request.resource.data.get('blocked', false) == false
+        && request.resource.data.content is string
+        && request.resource.data.content.size() > 0
+        && request.resource.data.content.size() <= 2000;
       allow update: if isAdmin()
         || (
           isSignedIn()

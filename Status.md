@@ -9,6 +9,11 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Security Hardening (`vibe-security-audit` & `pentagi-security-audit`) (`vite.config.ts`, `vercel.json`, `api/verify-recaptcha.ts`, `firestore.rules`)**:
+  - Disabled production source maps (`sourcemap: false` in `vite.config.ts`) so unminified source is not exposed in `dist/`.
+  - Added `Strict-Transport-Security: max-age=31536000; includeSubDomains` in `vercel.json`.
+  - Bounded `token` (`<= 4096`) and `expectedAction` (`<= 64`, `[a-zA-Z0-9_/-]+`) in `api/verify-recaptcha.ts`.
+  - Added `title` (`<= 300`), `cover_image` (`<= 2048`), and `comments.content` (`1..2000`) type/length constraints in `firestore.rules`.
 - **Multi-Color Terminal Code Blocks, Custom Editable Colors & Editor UI Polish (`LexicalEditor.tsx`, `index.css`, `types/index.ts`, `postService.ts`, `firestore.rules`, `CreateEditPostPage.tsx`, `PostDetailPage.tsx`)**:
   - Enabled `@lexical/code` `registerCodeHighlighting` + `codeHighlight` CSS token classes across all 6 code block styles, with a dedicated multi-color token palette for **Terminal**.
   - Added a responsive **Colors** customizer popover (`Matrix Green`, `Amber CRT`, `Cyan Frost`, `Rose Neon`, `Lavender`, `Mono Ice` presets + custom hex color pickers for `Background`, `Header`, `Code Text`, `Header Text`, `Border`, and `Accent`, plus `Reset`).
