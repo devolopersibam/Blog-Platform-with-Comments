@@ -10,15 +10,26 @@ import {
   where,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../lib/firebase';
+import { memoryCache } from '../lib/memoryCache';
 import { Comment, Profile } from '../types';
+
+const PROFILE_CACHE_TTL_MS = 5 * 60_000;
+const COMMENTS_CACHE_TTL_MS = 45_000;
 
 const fetchCommentProfiles = async (userIds: string[]): Promise<Record<string, Profile>> => {
   if (!db || userIds.length === 0) return {};
   const uniqueIds = Array.from(new Set(userIds));
   const entries = await Promise.all(
     uniqueIds.map(async (uid) => {
-      const snap = await getDoc(doc(db!, 'profiles', uid));
-      return snap.exists() ? ([uid, { id: snap.id, ...snap.data() } as Profile] as const) : null;
+      const profile = await memoryCache.getOrFetch<Profile | null>(
+        `profile:${uid}`,
+        async () => {
+          const snap = await getDoc(doc(db!, 'profiles', uid));
+          return snap.exists() ? ({ id: snap.id, ...snap.data() } as Profile) : null;
+        },
+        { ttlMs: PROFILE_CACHE_TTL_MS, swr: true }
+      );
+      return profile ? ([uid, profile] as const) : null;
     })
   );
   const map: Record<string, Profile> = {};
@@ -35,26 +46,32 @@ const ensureDbReady = () => {
 };
 
 export const commentService = {
-  // Get comments for a post
+  // Get comments for a post (cached in temp memory with SWR)
   async getCommentsByPostId(postId: string): Promise<Comment[]> {
     if (!db || !isFirebaseConfigured()) return [];
 
     try {
-      const q = query(collection(db, 'comments'), where('post_id', '==', postId));
-      const snapshot = await getDocs(q);
-      const comments = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as Comment);
-      comments.sort((a, b) => {
-        if (Boolean(a.pinned) !== Boolean(b.pinned)) {
-          return a.pinned ? -1 : 1;
-        }
-        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
-      });
+      return await memoryCache.getOrFetch<Comment[]>(
+        `comments:post:${postId}`,
+        async () => {
+          const q = query(collection(db!, 'comments'), where('post_id', '==', postId));
+          const snapshot = await getDocs(q);
+          const comments = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as Comment);
+          comments.sort((a, b) => {
+            if (Boolean(a.pinned) !== Boolean(b.pinned)) {
+              return a.pinned ? -1 : 1;
+            }
+            return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+          });
 
-      const profilesMap = await fetchCommentProfiles(comments.map((c) => c.user_id));
-      return comments.map((c) => ({
-        ...c,
-        user: c.user || profilesMap[c.user_id],
-      }));
+          const profilesMap = await fetchCommentProfiles(comments.map((c) => c.user_id));
+          return comments.map((c) => ({
+            ...c,
+            user: c.user || profilesMap[c.user_id],
+          }));
+        },
+        { ttlMs: COMMENTS_CACHE_TTL_MS, swr: true }
+      );
     } catch (error) {
       console.error('Firestore getComments error:', error);
       return [];
@@ -75,6 +92,9 @@ export const commentService = {
       created_at: now,
     };
     const docRef = await addDoc(collection(db!, 'comments'), payload);
+    memoryCache.invalidate(`comments:post:${postId}`);
+    memoryCache.invalidate('comments:counts');
+    memoryCache.invalidate('posts:');
     return {
       ...payload,
       id: docRef.id,
@@ -107,11 +127,14 @@ export const commentService = {
       pinned_at: pinned ? now : '',
       updated_at: now,
     });
+    memoryCache.invalidate(`comments:post:${postId}`);
   },
 
   // Delete a comment
   async deleteComment(commentId: string): Promise<void> {
     ensureDbReady();
     await deleteDoc(doc(db!, 'comments', commentId));
+    memoryCache.invalidate('comments:');
+    memoryCache.invalidate('posts:');
   },
 };

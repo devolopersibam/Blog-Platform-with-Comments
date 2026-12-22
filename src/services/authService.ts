@@ -23,6 +23,7 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
+import { memoryCache } from '../lib/memoryCache';
 import { adminService } from './adminService';
 import { Profile, User, UserRole } from '../types';
 import { getAvatarUrl } from '../lib/media';
@@ -430,6 +431,7 @@ export const authService = {
 
   // Logout
   async logout(): Promise<void> {
+    memoryCache.clear();
     if (auth && isFirebaseConfigured()) {
       await signOut(auth);
     }

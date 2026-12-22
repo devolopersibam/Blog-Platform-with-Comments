@@ -12,6 +12,7 @@ import {
   limit,
 } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
+import { memoryCache } from '../lib/memoryCache';
 import { BlogPost, FilterOptions, DashboardStats, Profile } from '../types';
 
 export const calculateReadTime = (content: string): number => {
@@ -29,13 +30,25 @@ export const generateSlug = (title: string): string => {
     .replace(/^-+|-+$/g, '');
 };
 
+const PROFILE_CACHE_TTL_MS = 5 * 60_000;
+const POSTS_CACHE_TTL_MS = 60_000;
+const POST_DETAIL_CACHE_TTL_MS = 2 * 60_000;
+const COMMENT_COUNTS_TTL_MS = 60_000;
+
 const fetchProfilesMap = async (authorIds: string[]): Promise<Record<string, Profile>> => {
   if (!db || authorIds.length === 0) return {};
   const uniqueIds = Array.from(new Set(authorIds));
   const entries = await Promise.all(
     uniqueIds.map(async (uid) => {
-      const snap = await getDoc(doc(db!, 'profiles', uid));
-      return snap.exists() ? ([uid, { id: snap.id, ...snap.data() } as Profile] as const) : null;
+      const profile = await memoryCache.getOrFetch<Profile | null>(
+        `profile:${uid}`,
+        async () => {
+          const snap = await getDoc(doc(db!, 'profiles', uid));
+          return snap.exists() ? ({ id: snap.id, ...snap.data() } as Profile) : null;
+        },
+        { ttlMs: PROFILE_CACHE_TTL_MS, swr: true }
+      );
+      return profile ? ([uid, profile] as const) : null;
     })
   );
   const map: Record<string, Profile> = {};
@@ -48,13 +61,19 @@ const fetchProfilesMap = async (authorIds: string[]): Promise<Record<string, Pro
 const fetchCommentCountsMap = async (): Promise<Record<string, number>> => {
   if (!db) return {};
   try {
-    const snap = await getDocs(collection(db, 'comments'));
-    const counts: Record<string, number> = {};
-    for (const d of snap.docs) {
-      const postId = (d.data() as { post_id?: string }).post_id;
-      if (postId) counts[postId] = (counts[postId] || 0) + 1;
-    }
-    return counts;
+    return await memoryCache.getOrFetch<Record<string, number>>(
+      'comments:counts',
+      async () => {
+        const snap = await getDocs(collection(db!, 'comments'));
+        const counts: Record<string, number> = {};
+        for (const d of snap.docs) {
+          const postId = (d.data() as { post_id?: string }).post_id;
+          if (postId) counts[postId] = (counts[postId] || 0) + 1;
+        }
+        return counts;
+      },
+      { ttlMs: COMMENT_COUNTS_TTL_MS, swr: true }
+    );
   } catch {
     return {};
   }
@@ -99,29 +118,37 @@ const ensureDbReady = () => {
 };
 
 export const postService = {
-  // Get all posts with optional filtering
+  // Get all posts with optional filtering (cached in temp memory by scope)
   async getPosts(options?: Partial<FilterOptions>): Promise<BlogPost[]> {
     if (!db || !isFirebaseConfigured()) return [];
 
-    try {
-      const postsRef = collection(db, 'posts');
-      const q = options?.authorId
-        ? query(postsRef, where('author_id', '==', options.authorId))
-        : query(postsRef, where('published', '==', true));
+    const cacheKey = options?.authorId ? `posts:author:${options.authorId}` : 'posts:published';
 
-      const snapshot = await getDocs(q);
-      const rawPosts = snapshot.docs
-        .map((d) => ({ id: d.id, ...d.data() }) as BlogPost)
-        .filter((p) => !p.deleted_by_author);
-      const [profilesMap, commentCountsMap] = await Promise.all([
-        fetchProfilesMap(rawPosts.map((p) => p.author_id)),
-        fetchCommentCountsMap(),
-      ]);
-      const enriched = rawPosts.map((p) => ({
-        ...p,
-        author: p.author || profilesMap[p.author_id],
-        comments_count: commentCountsMap[p.id] ?? p.comments_count ?? 0,
-      }));
+    try {
+      const enriched = await memoryCache.getOrFetch<BlogPost[]>(
+        cacheKey,
+        async () => {
+          const postsRef = collection(db!, 'posts');
+          const q = options?.authorId
+            ? query(postsRef, where('author_id', '==', options.authorId))
+            : query(postsRef, where('published', '==', true));
+
+          const snapshot = await getDocs(q);
+          const rawPosts = snapshot.docs
+            .map((d) => ({ id: d.id, ...d.data() }) as BlogPost)
+            .filter((p) => !p.deleted_by_author);
+          const [profilesMap, commentCountsMap] = await Promise.all([
+            fetchProfilesMap(rawPosts.map((p) => p.author_id)),
+            fetchCommentCountsMap(),
+          ]);
+          return rawPosts.map((p) => ({
+            ...p,
+            author: p.author || profilesMap[p.author_id],
+            comments_count: commentCountsMap[p.id] ?? p.comments_count ?? 0,
+          }));
+        },
+        { ttlMs: POSTS_CACHE_TTL_MS, swr: true }
+      );
 
       return applyPostFilters(enriched, options);
     } catch (error) {
@@ -161,67 +188,83 @@ export const postService = {
   async getPostBySlug(slug: string): Promise<BlogPost | null> {
     if (!db || !isFirebaseConfigured()) return null;
 
-    try {
-      const q = query(
-        collection(db, 'posts'),
-        where('slug', '==', slug),
-        where('published', '==', true),
-        limit(1)
-      );
-      const snapshot = await getDocs(q);
-      if (!snapshot.empty) {
-        const docSnap = snapshot.docs[0];
-        const post = { id: docSnap.id, ...docSnap.data() } as BlogPost;
-        const profiles = await fetchProfilesMap([post.author_id]);
-        return { ...post, author: post.author || profiles[post.author_id] };
-      }
-    } catch {
-      // Fallback to published posts list if composite index is not yet created
-      const publishedPosts = await this.getPosts({ status: 'published' });
-      const match = publishedPosts.find((p) => p.slug === slug || p.id === slug);
-      if (match) return match;
+    // Fast path: check cached published posts list before hitting Firestore
+    const cachedPublished = memoryCache.get<BlogPost[]>('posts:published');
+    if (cachedPublished && !cachedPublished.isStale) {
+      const hit = cachedPublished.data.find((p) => p.slug === slug || p.id === slug);
+      if (hit) return hit;
     }
 
-    const byId = await this.getPostById(slug);
-    if (byId) return byId;
-
-    // Allow signed-in authors to view their own drafts by slug
-    if (auth?.currentUser?.uid) {
-      const authorPosts = await this.getPosts({ authorId: auth.currentUser.uid, status: 'all' });
-      const authorMatch = authorPosts.find((p) => p.slug === slug || p.id === slug);
-      if (authorMatch) return authorMatch;
-
-      // Allow admins to preview any pending/draft/rejected post by slug
-      try {
-        const q = query(collection(db, 'posts'), where('slug', '==', slug), limit(1));
-        const snapshot = await getDocs(q);
-        if (!snapshot.empty) {
-          const docSnap = snapshot.docs[0];
-          const post = { id: docSnap.id, ...docSnap.data() } as BlogPost;
-          const profiles = await fetchProfilesMap([post.author_id]);
-          return { ...post, author: post.author || profiles[post.author_id] };
+    return memoryCache.getOrFetch<BlogPost | null>(
+      `post:slug:${slug}`,
+      async () => {
+        try {
+          const q = query(
+            collection(db!, 'posts'),
+            where('slug', '==', slug),
+            where('published', '==', true),
+            limit(1)
+          );
+          const snapshot = await getDocs(q);
+          if (!snapshot.empty) {
+            const docSnap = snapshot.docs[0];
+            const post = { id: docSnap.id, ...docSnap.data() } as BlogPost;
+            const profiles = await fetchProfilesMap([post.author_id]);
+            return { ...post, author: post.author || profiles[post.author_id] };
+          }
+        } catch {
+          const publishedPosts = await this.getPosts({ status: 'published' });
+          const match = publishedPosts.find((p) => p.slug === slug || p.id === slug);
+          if (match) return match;
         }
-      } catch {
-        // Non-admins will receive permission-denied on unfiltered slug query; ignore
-      }
-    }
 
-    return null;
+        const byId = await this.getPostById(slug);
+        if (byId) return byId;
+
+        if (auth?.currentUser?.uid) {
+          const authorPosts = await this.getPosts({ authorId: auth.currentUser.uid, status: 'all' });
+          const authorMatch = authorPosts.find((p) => p.slug === slug || p.id === slug);
+          if (authorMatch) return authorMatch;
+
+          try {
+            const q = query(collection(db!, 'posts'), where('slug', '==', slug), limit(1));
+            const snapshot = await getDocs(q);
+            if (!snapshot.empty) {
+              const docSnap = snapshot.docs[0];
+              const post = { id: docSnap.id, ...docSnap.data() } as BlogPost;
+              const profiles = await fetchProfilesMap([post.author_id]);
+              return { ...post, author: post.author || profiles[post.author_id] };
+            }
+          } catch {
+            // Non-admins will receive permission-denied on unfiltered slug query; ignore
+          }
+        }
+
+        return null;
+      },
+      { ttlMs: POST_DETAIL_CACHE_TTL_MS, swr: true }
+    );
   },
 
   // Get post by ID
   async getPostById(id: string): Promise<BlogPost | null> {
     if (!db || !isFirebaseConfigured()) return null;
 
-    try {
-      const docSnap = await getDoc(doc(db, 'posts', id));
-      if (!docSnap.exists()) return null;
-      const post = { id: docSnap.id, ...docSnap.data() } as BlogPost;
-      const profiles = await fetchProfilesMap([post.author_id]);
-      return { ...post, author: post.author || profiles[post.author_id] };
-    } catch {
-      return null;
-    }
+    return memoryCache.getOrFetch<BlogPost | null>(
+      `post:id:${id}`,
+      async () => {
+        try {
+          const docSnap = await getDoc(doc(db!, 'posts', id));
+          if (!docSnap.exists()) return null;
+          const post = { id: docSnap.id, ...docSnap.data() } as BlogPost;
+          const profiles = await fetchProfilesMap([post.author_id]);
+          return { ...post, author: post.author || profiles[post.author_id] };
+        } catch {
+          return null;
+        }
+      },
+      { ttlMs: POST_DETAIL_CACHE_TTL_MS, swr: true }
+    );
   },
 
   // Create post
@@ -256,6 +299,8 @@ export const postService = {
       updated_at: now,
     };
     const docRef = await addDoc(collection(db!, 'posts'), payload);
+    memoryCache.invalidate('posts:');
+    memoryCache.invalidate('post:');
     return {
       ...payload,
       id: docRef.id,
@@ -290,6 +335,8 @@ export const postService = {
     }
 
     await updateDoc(doc(db!, 'posts', id), payload);
+    memoryCache.invalidate('posts:');
+    memoryCache.invalidate('post:');
     const updated = await this.getPostById(id);
     if (updated) return updated;
     return {
@@ -327,9 +374,13 @@ export const postService = {
         purge_after: purgeAfter,
         updated_at: now.toISOString(),
       });
+      memoryCache.invalidate('posts:');
+      memoryCache.invalidate('post:');
       return;
     }
     await deleteDoc(doc(db!, 'posts', id));
+    memoryCache.invalidate('posts:');
+    memoryCache.invalidate('post:');
   },
 
   // Permanently delete a post and all of its stored comments (Admin / 30-day purge)
@@ -340,6 +391,9 @@ export const postService = {
     );
     await Promise.all(commentsSnap.docs.map((d) => deleteDoc(doc(db!, 'comments', d.id))));
     await deleteDoc(doc(db!, 'posts', id));
+    memoryCache.invalidate('posts:');
+    memoryCache.invalidate('post:');
+    memoryCache.invalidate('comments:');
   },
 
   // Dashboard Stats

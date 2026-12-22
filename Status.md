@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Temp-Cache Memory System (`src/lib/memoryCache.ts`, `postService.ts`, `commentService.ts`, `authService.ts`)**:
+  - Added `TempMemoryCache` (`memoryCache` singleton) with per-key TTL, in-flight request deduplication, stale-while-revalidate (SWR) background refresh, and bounded LRU eviction (`250` entries).
+  - Cached profiles (`5m`), post lists (`60s`), post details (`2m`), comment counts (`60s`), and post comments (`45s`), with automatic prefix invalidation on post/comment writes and full `memoryCache.clear()` on `logout()`.
 - **Security Hardening (`vibe-security-audit` & `pentagi-security-audit`) (`vite.config.ts`, `vercel.json`, `api/verify-recaptcha.ts`, `firestore.rules`)**:
   - Disabled production source maps (`sourcemap: false` in `vite.config.ts`) so unminified source is not exposed in `dist/`.
   - Added `Strict-Transport-Security: max-age=31536000; includeSubDomains` in `vercel.json`.
