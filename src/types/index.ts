@@ -45,6 +45,8 @@ export type Category = (typeof BLOG_CATEGORIES)[number];
 
 export type ModerationStatus = 'draft' | 'pending' | 'approved' | 'rejected';
 
+export type PostVisibility = 'public' | 'unlisted' | 'private';
+
 export type CodeBlockStyle =
   | 'obsidian'
   | 'github-light'
@@ -77,6 +79,7 @@ export interface BlogPost {
   cover_image: string;
   category: Category;
   published: boolean;
+  visibility?: PostVisibility;
   ever_published?: boolean;
   deleted_by_author?: boolean;
   deleted_at?: string;

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { postService } from '../services/postService';
-import { BlogPost, DashboardStats } from '../types';
+import { BlogPost, DashboardStats, PostVisibility } from '../types';
 import { getReapplyCooldown } from '../lib/moderation';
 import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
@@ -17,7 +17,10 @@ import {
   Edit,
   Trash2,
   ExternalLink,
-  LifeBuoy
+  LifeBuoy,
+  Globe,
+  Link2,
+  Lock
 } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
@@ -93,6 +96,24 @@ export const DashboardPage: React.FC = () => {
     if (filter === 'draft') return !p.published;
     return true;
   });
+
+  const handleVisibilityChange = async (postId: string, nextVisibility: PostVisibility) => {
+    try {
+      await postService.updatePostVisibility(postId, nextVisibility);
+      setPosts((prev) =>
+        prev.map((p) => (p.id === postId ? { ...p, visibility: nextVisibility } : p))
+      );
+      setToastMessage(
+        nextVisibility === 'public'
+          ? 'Article set to Public'
+          : nextVisibility === 'unlisted'
+            ? 'Article set to Unlisted (link only)'
+            : 'Article set to Private'
+      );
+    } catch (err: any) {
+      setToastMessage(err?.message || 'Could not update visibility');
+    }
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-8">
@@ -324,7 +345,25 @@ export const DashboardPage: React.FC = () => {
                 year: 'numeric',
               });
 
-              return (
+              const handleVisibilityChange = async (postId: string, nextVisibility: PostVisibility) => {
+    try {
+      await postService.updatePostVisibility(postId, nextVisibility);
+      setPosts((prev) =>
+        prev.map((p) => (p.id === postId ? { ...p, visibility: nextVisibility } : p))
+      );
+      setToastMessage(
+        nextVisibility === 'public'
+          ? 'Article set to Public'
+          : nextVisibility === 'unlisted'
+            ? 'Article set to Unlisted (link only)'
+            : 'Article set to Private'
+      );
+    } catch (err: any) {
+      setToastMessage(err?.message || 'Could not update visibility');
+    }
+  };
+
+  return (
                 <div
                   key={post.id}
                   className="py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 group"
@@ -357,6 +396,16 @@ export const DashboardPage: React.FC = () => {
                         <span className="text-[11px] text-slate-400">{post.category}</span>
                         <span className="text-[11px] text-slate-400">•</span>
                         <span className="text-[11px] text-slate-400">{formattedDate}</span>
+                        {(post.visibility === 'unlisted' || post.visibility === 'private') && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200/80">
+                            {post.visibility === 'unlisted' ? (
+                              <Link2 className="w-3 h-3 text-slate-500" />
+                            ) : (
+                              <Lock className="w-3 h-3 text-slate-500" />
+                            )}
+                            <span>{post.visibility === 'unlisted' ? 'Unlisted' : 'Private'}</span>
+                          </span>
+                        )}
                       </div>
 
                       <Link
@@ -373,7 +422,25 @@ export const DashboardPage: React.FC = () => {
                           </p>
                           {(() => {
                             const cooldown = getReapplyCooldown(post.rejected_at);
-                            return (
+                            const handleVisibilityChange = async (postId: string, nextVisibility: PostVisibility) => {
+    try {
+      await postService.updatePostVisibility(postId, nextVisibility);
+      setPosts((prev) =>
+        prev.map((p) => (p.id === postId ? { ...p, visibility: nextVisibility } : p))
+      );
+      setToastMessage(
+        nextVisibility === 'public'
+          ? 'Article set to Public'
+          : nextVisibility === 'unlisted'
+            ? 'Article set to Unlisted (link only)'
+            : 'Article set to Private'
+      );
+    } catch (err: any) {
+      setToastMessage(err?.message || 'Could not update visibility');
+    }
+  };
+
+  return (
                               <p className="text-[11px] text-rose-600">
                                 {cooldown.isLocked
                                   ? `Reapply available in ${cooldown.remainingLabel}`
@@ -388,6 +455,25 @@ export const DashboardPage: React.FC = () => {
 
                   {/* Quick Action Controls */}
                   <div className="flex items-center gap-2 self-end sm:self-center">
+                    <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-50 border border-slate-200/80 text-[11px] text-slate-700">
+                      {(post.visibility || 'public') === 'public' ? (
+                        <Globe className="w-3 h-3 text-slate-500 shrink-0" />
+                      ) : post.visibility === 'unlisted' ? (
+                        <Link2 className="w-3 h-3 text-slate-500 shrink-0" />
+                      ) : (
+                        <Lock className="w-3 h-3 text-slate-500 shrink-0" />
+                      )}
+                      <select
+                        value={post.visibility || 'public'}
+                        onChange={(e) => void handleVisibilityChange(post.id, e.target.value as PostVisibility)}
+                        aria-label="Article visibility"
+                        className="bg-transparent text-[11px] font-medium text-slate-700 focus:outline-none cursor-pointer"
+                      >
+                        <option value="public">Public</option>
+                        <option value="unlisted">Unlisted</option>
+                        <option value="private">Private</option>
+                      </select>
+                    </div>
                     <Link
                       to={`/post/${post.published ? post.slug : post.id}`}
                       className="p-2 text-slate-400 hover:text-slate-900 rounded-full hover:bg-slate-100 transition"

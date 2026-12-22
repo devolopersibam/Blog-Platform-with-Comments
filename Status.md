@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Article Visibility: Public, Unlisted & Private (`types/index.ts`, `firestore.rules`, `postService.ts`, `CreateEditPostPage.tsx`, `DashboardPage.tsx`, `PostDetailPage.tsx`, `api/sitemap.ts`, `api/post-preview.ts`)**:
+  - Added `PostVisibility` (`'public' | 'unlisted' | 'private'`) to `BlogPost` and validated it in `firestore.rules` (blocking non-author/non-admin reads on `private` posts even if `published: true`).
+  - Filtered `unlisted` and `private` posts out of public feeds, search, other users' author pages, and `/sitemap.xml`, while allowing anyone with the direct link to view `unlisted` published articles and restricting `private` articles to the author and admins.
+  - Added a 3-way **Visibility** selector in `CreateEditPostPage.tsx`, a quick visibility switcher + badges in `DashboardPage.tsx`, and visibility badges in `PostDetailPage.tsx`.
 - **Paste Markdown Tool with Preview Toggle (`LexicalEditor.tsx`)**:
   - Added **Paste MD** button in the Rich Text toolbar opening a portaled modal (`Write | Preview` on mobile bottom-sheet; `Write | Split | Preview` on desktop dialog).
   - Live-renders pasted Markdown inside the popup using `LexicalContentRenderer` (preserving headings, formatting, lists, quotes, tables, and code block themes) and inserts parsed nodes at the cursor via `$generateNodesFromMarkdownString` (or replaces all via `$convertFromMarkdownString`).

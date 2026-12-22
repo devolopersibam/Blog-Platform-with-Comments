@@ -92,10 +92,13 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Posts: published posts readable by everyone; drafts/pending/rejected readable by author or admin
+    // Posts: public/unlisted published posts readable by everyone; private/drafts/pending/rejected readable by author or admin
     // Non-admins cannot publish directly when submitting; admin approval sets published = true
     match /posts/{postId} {
-      allow read: if resource.data.get('published', false) == true
+      allow read: if (
+          resource.data.get('published', false) == true
+          && resource.data.get('visibility', 'public') != 'private'
+        )
         || (isSignedIn() && (request.auth.uid == resource.data.author_id || isAdmin()));
       allow create: if isSignedIn()
         && !isUserBlocked()
@@ -106,6 +109,8 @@ service cloud.firestore {
           || (request.resource.data.cover_image is string && request.resource.data.cover_image.size() <= 2048))
         && (!('code_block_style' in request.resource.data)
           || request.resource.data.code_block_style in ['obsidian', 'github-light', 'monokai', 'nord', 'solarized', 'terminal'])
+        && (!('visibility' in request.resource.data)
+          || request.resource.data.visibility in ['public', 'unlisted', 'private'])
         && isValidCodeBlockColors(request.resource.data)
         && (!requirePostApproval() || (
           request.resource.data.get('published', false) == false
@@ -123,6 +128,9 @@ service cloud.firestore {
             || (request.resource.data.cover_image is string && request.resource.data.cover_image.size() <= 2048))
           && (!('code_block_style' in request.resource.data)
             || request.resource.data.code_block_style in ['obsidian', 'github-light', 'monokai', 'nord', 'solarized', 'terminal'])
+          && (!('visibility' in request.resource.data)
+            || request.resource.data.visibility in ['public', 'unlisted', 'private'])
+          && isValidCodeBlockColors(request.resource.data)
           && (
             (request.resource.data.get('deleted_by_author', false) == true && request.resource.data.get('published', false) == false)
             || !requirePostApproval()

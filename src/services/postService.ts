@@ -13,7 +13,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 import { memoryCache } from '../lib/memoryCache';
-import { BlogPost, FilterOptions, DashboardStats, Profile } from '../types';
+import { BlogPost, FilterOptions, DashboardStats, PostVisibility, Profile } from '../types';
 
 export const calculateReadTime = (content: string): number => {
   const wordsPerMinute = 200;
@@ -150,7 +150,16 @@ export const postService = {
         { ttlMs: POSTS_CACHE_TTL_MS, swr: true }
       );
 
-      return applyPostFilters(enriched, options);
+      // Hide unlisted & private posts from public feeds, search, and other users' author pages
+      const isOwnAuthorFeed = Boolean(options?.authorId && auth?.currentUser?.uid === options.authorId);
+      const visibilityFiltered = isOwnAuthorFeed
+        ? enriched
+        : enriched.filter((p) => {
+            const vis = p.visibility || 'public';
+            return vis === 'public';
+          });
+
+      return applyPostFilters(visibilityFiltered, options);
     } catch (error) {
       console.error('Firestore getPosts error:', error);
       return [];
@@ -291,6 +300,7 @@ export const postService = {
       cover_image: postData.cover_image,
       category: postData.category,
       published: postData.published,
+      visibility: postData.visibility || 'public',
       ever_published: Boolean(postData.published),
       moderation_status: postData.moderation_status || (postData.published ? 'approved' : 'draft'),
       rejection_reason: postData.rejection_reason || '',
@@ -355,6 +365,17 @@ export const postService = {
       created_at: now,
       updated_at: now,
     };
+  },
+
+  // Quick-update post visibility (public | unlisted | private)
+  async updatePostVisibility(id: string, visibility: PostVisibility): Promise<void> {
+    ensureDbReady();
+    await updateDoc(doc(db!, 'posts', id), {
+      visibility,
+      updated_at: new Date().toISOString(),
+    });
+    memoryCache.invalidate('posts:');
+    memoryCache.invalidate('post:');
   },
 
   // Delete post:

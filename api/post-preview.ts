@@ -33,6 +33,7 @@ interface FirestorePostFields {
   cover_image?: FirestoreStringField;
   slug?: FirestoreStringField;
   published?: FirestoreBoolField;
+  visibility?: FirestoreStringField;
 }
 
 async function fetchPublishedPost(slugOrId: string): Promise<{
@@ -82,7 +83,7 @@ async function fetchPublishedPost(slugOrId: string): Promise<{
     if (queryRes.ok) {
       const rows = (await queryRes.json()) as Array<{ document?: { fields?: FirestorePostFields } }>;
       const fields = rows.find((r) => r.document?.fields)?.document?.fields;
-      if (fields && fields.published?.booleanValue === true) {
+      if (fields && fields.published?.booleanValue === true && fields.visibility?.stringValue !== 'private') {
         return {
           title: fields.title?.stringValue || 'Journal Article',
           excerpt:
@@ -103,7 +104,7 @@ async function fetchPublishedPost(slugOrId: string): Promise<{
     if (docRes.ok) {
       const docJson = (await docRes.json()) as { fields?: FirestorePostFields };
       const fields = docJson.fields;
-      if (fields && fields.published?.booleanValue === true) {
+      if (fields && fields.published?.booleanValue === true && fields.visibility?.stringValue !== 'private') {
         return {
           title: fields.title?.stringValue || 'Journal Article',
           excerpt:

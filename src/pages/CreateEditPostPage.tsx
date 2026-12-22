@@ -4,13 +4,13 @@ import { useAuth } from '../context/AuthContext';
 import { OPEN_SOURCE_COVER_IMAGES, normalizeTrustedImageUrl } from '../lib/media';
 import { postService, generateSlug } from '../services/postService';
 import { adminService } from '../services/adminService';
-import { BLOG_CATEGORIES, Category, CodeBlockCustomColors, CodeBlockStyle, ModerationStatus } from '../types';
+import { BLOG_CATEGORIES, Category, CodeBlockCustomColors, CodeBlockStyle, ModerationStatus, PostVisibility } from '../types';
 import { getReapplyCooldown } from '../lib/moderation';
 import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
 import { MediaPickerModal } from '../components/common/MediaPickerModal';
 import { LexicalEditor, LexicalContentRenderer, stripMarkdownToPlainText } from '../components/blog/LexicalEditor';
-import { ArrowLeft, Save, Eye, EyeOff, PenSquare, Image as ImageIcon, Trash2, AlertTriangle, Clock, LayoutTemplate, BookOpen, ChevronDown, LifeBuoy } from 'lucide-react';
+import { ArrowLeft, Save, Eye, EyeOff, PenSquare, Image as ImageIcon, Trash2, AlertTriangle, Clock, LayoutTemplate, BookOpen, ChevronDown, LifeBuoy, Globe, Link2, Lock } from 'lucide-react';
 
 export const CreateEditPostPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -30,6 +30,7 @@ export const CreateEditPostPage: React.FC = () => {
   const [codeBlockStyle, setCodeBlockStyle] = useState<CodeBlockStyle>('obsidian');
   const [codeBlockColors, setCodeBlockColors] = useState<CodeBlockCustomColors | null>(null);
   const [published, setPublished] = useState<boolean>(false);
+  const [visibility, setVisibility] = useState<PostVisibility>('public');
   const [moderationStatus, setModerationStatus] = useState<ModerationStatus>('draft');
   const [rejectionReason, setRejectionReason] = useState<string>('');
   const [rejectedAt, setRejectedAt] = useState<string>('');
@@ -72,6 +73,7 @@ export const CreateEditPostPage: React.FC = () => {
             setCodeBlockStyle(post.code_block_style || 'obsidian');
             setCodeBlockColors(post.code_block_colors || null);
             setPublished(post.published);
+            setVisibility(post.visibility || 'public');
             setModerationStatus(post.moderation_status || (post.published ? 'approved' : 'draft'));
             setRejectionReason(post.rejection_reason || '');
             setRejectedAt(post.rejected_at || '');
@@ -109,6 +111,7 @@ export const CreateEditPostPage: React.FC = () => {
           if (saved.codeBlockStyle) setCodeBlockStyle(saved.codeBlockStyle);
           if (saved.codeBlockColors) setCodeBlockColors(saved.codeBlockColors);
           if (typeof saved.published === 'boolean') setPublished(saved.published);
+          if (saved.visibility) setVisibility(saved.visibility);
         }
       } catch {
         // Ignore invalid local draft
@@ -135,6 +138,7 @@ export const CreateEditPostPage: React.FC = () => {
       editorStateJson,
       codeBlockStyle,
       codeBlockColors,
+      visibility,
     });
     if (currentSnapshot === lastSyncedContentRef.current) return;
 
@@ -142,7 +146,7 @@ export const CreateEditPostPage: React.FC = () => {
     if (backupKey) {
       localStorage.setItem(
         backupKey,
-        JSON.stringify({ title, slug, category, coverImage, excerpt, excerptEditorStateJson, content, editorStateJson, codeBlockStyle, codeBlockColors, published })
+        JSON.stringify({ title, slug, category, coverImage, excerpt, excerptEditorStateJson, content, editorStateJson, codeBlockStyle, codeBlockColors, visibility, published })
       );
     }
 
@@ -175,6 +179,7 @@ export const CreateEditPostPage: React.FC = () => {
             editor_state: editorStateJson || '',
             code_block_style: codeBlockStyle,
             code_block_colors: codeBlockColors,
+            visibility,
             published: false,
             moderation_status: moderationStatus === 'rejected' ? 'rejected' : 'draft',
           });
@@ -192,6 +197,7 @@ export const CreateEditPostPage: React.FC = () => {
               editor_state: editorStateJson || '',
               code_block_style: codeBlockStyle,
               code_block_colors: codeBlockColors,
+              visibility,
               published: false,
               moderation_status: 'draft',
             },
@@ -305,6 +311,7 @@ export const CreateEditPostPage: React.FC = () => {
             editor_state: editorStateJson || '',
             code_block_style: codeBlockStyle,
             code_block_colors: codeBlockColors,
+            visibility,
             published: nextPublished,
             moderation_status: nextModerationStatus,
             rejection_reason: '',
@@ -337,6 +344,7 @@ export const CreateEditPostPage: React.FC = () => {
             editor_state: editorStateJson || '',
             code_block_style: codeBlockStyle,
             code_block_colors: codeBlockColors,
+            visibility,
             published: nextPublished,
             moderation_status: nextModerationStatus,
           },
@@ -623,6 +631,46 @@ export const CreateEditPostPage: React.FC = () => {
                 </span>
               </div>
             </div>
+          </div>
+
+          {/* Article Visibility (Public / Unlisted / Private) */}
+          <div className="space-y-2">
+            <label className="block text-xs font-medium text-slate-600">
+              Visibility
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: 'public', label: 'Public', icon: Globe },
+                  { id: 'unlisted', label: 'Unlisted', icon: Link2 },
+                  { id: 'private', label: 'Private', icon: Lock },
+                ] as Array<{ id: PostVisibility; label: string; icon: typeof Globe }>
+              ).map(({ id: visId, label, icon: Icon }) => {
+                const active = visibility === visId;
+                return (
+                  <button
+                    key={visId}
+                    type="button"
+                    onClick={() => setVisibility(visId)}
+                    className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-700 border-slate-200/80 hover:border-slate-300'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[11px] text-slate-500">
+              {visibility === 'public'
+                ? 'Public: Visible on Home, Explore, search results, your author page, and sitemap.'
+                : visibility === 'unlisted'
+                  ? 'Unlisted: Hidden from Home, Explore, search, author page, and sitemap — anyone with the direct link can read it.'
+                  : 'Private: Hidden from everyone except you and admins, even with the direct link.'}
+            </p>
           </div>
 
           {/* Cover Image Input + Popup Picker */}

@@ -19,6 +19,7 @@ interface FirestorePostFields {
   slug?: FirestoreStringField;
   author_id?: FirestoreStringField;
   published?: FirestoreBoolField;
+  visibility?: FirestoreStringField;
   updated_at?: FirestoreStringField;
   created_at?: FirestoreStringField;
 }
@@ -106,6 +107,8 @@ async function fetchPublishedPosts(): Promise<
     for (const row of rows) {
       const fields = row.document?.fields;
       if (!fields || fields.published?.booleanValue !== true) continue;
+      const visibility = fields.visibility?.stringValue || 'public';
+      if (visibility === 'unlisted' || visibility === 'private') continue;
 
       const docId = row.document?.name?.split('/').pop();
       const slug = fields.slug?.stringValue || docId;
