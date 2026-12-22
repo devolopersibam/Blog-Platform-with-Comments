@@ -15,6 +15,7 @@
   - `src/components/common/` for shared UI (`Navbar`, `Footer`, `Modal`, `Toast`, `ProtectedRoute`).
   - `src/components/blog/` and `src/components/comments/` for domain components.
   - `src/pages/` for route-level views wired in `src/App.tsx`.
+- **UI & Design Craft (`unslop`)**: Every time you create or update any UI (both mobile and desktop views), you **MUST** read and follow the `.agents/skills/unslop/SKILL.md` skill (4px spacing grid, quiet neutral chrome, `>= 11px` readable mobile labels, sentence-case labels, no `animate-pulse` / `transition-all` / `font-bold` headings / emoji labels).
 - **Linting**: Respect `.oxlintrc.json` (`react/rules-of-hooks: error`, `react/only-export-components: warn`).
 
 ## 4. Media, Icons & SVG Libraries
