@@ -794,6 +794,12 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
   const handleInsertTable = (rows: number, cols: number, includeHeader: boolean) => {
     const safeRows = Math.max(1, Math.min(20, rows));
     const safeCols = Math.max(1, Math.min(12, cols));
+    editor.update(() => {
+      const selection = $getSelection();
+      if (!$isRangeSelection(selection)) {
+        $getRoot().selectEnd();
+      }
+    });
     editor.dispatchCommand(INSERT_TABLE_COMMAND, {
       rows: String(safeRows),
       columns: String(safeCols),
@@ -801,6 +807,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
     });
     setTablePopupOpen(false);
     setHoverGrid(null);
+    editor.focus();
   };
 
   const handleTableAction = (
@@ -1659,10 +1666,36 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                   </button>
                 </div>
 
-                {/* 6x6 Interactive Grid */}
+                {/* 6x6 Interactive Grid (supports mouse hover & mobile touch drag) */}
                 <div
-                  className="grid grid-cols-6 gap-1 p-1.5 rounded-xl bg-slate-50 border border-slate-200/70"
+                  className="grid grid-cols-6 gap-1.5 sm:gap-1 p-2 sm:p-1.5 rounded-xl bg-slate-50 border border-slate-200/70 touch-none select-none"
                   onMouseLeave={() => setHoverGrid(null)}
+                  onTouchStart={(e) => {
+                    const touch = e.touches[0];
+                    if (!touch) return;
+                    const el = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('[data-grid-r]') as HTMLElement | null;
+                    if (el) {
+                      const r = Number(el.dataset.gridR);
+                      const c = Number(el.dataset.gridC);
+                      if (r && c) setHoverGrid({ r, c });
+                    }
+                  }}
+                  onTouchMove={(e) => {
+                    const touch = e.touches[0];
+                    if (!touch) return;
+                    const el = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('[data-grid-r]') as HTMLElement | null;
+                    if (el) {
+                      const r = Number(el.dataset.gridR);
+                      const c = Number(el.dataset.gridC);
+                      if (r && c) setHoverGrid({ r, c });
+                    }
+                  }}
+                  onTouchEnd={(e) => {
+                    if (hoverGrid) {
+                      e.preventDefault();
+                      handleInsertTable(hoverGrid.r, hoverGrid.c, tableIncludeHeader);
+                    }
+                  }}
                 >
                   {Array.from({ length: 36 }).map((_, idx) => {
                     const r = Math.floor(idx / 6) + 1;
@@ -1672,10 +1705,12 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                       <button
                         key={idx}
                         type="button"
+                        data-grid-r={r}
+                        data-grid-c={c}
                         onMouseEnter={() => setHoverGrid({ r, c })}
                         onClick={() => handleInsertTable(r, c, tableIncludeHeader)}
                         aria-label={`Insert ${r} by ${c} table`}
-                        className={`h-5 rounded border transition-colors cursor-pointer ${
+                        className={`h-7 sm:h-5 rounded-md sm:rounded border transition-colors cursor-pointer touch-manipulation ${
                           active
                             ? 'bg-slate-900 border-slate-900'
                             : 'bg-white border-slate-200 hover:border-slate-400'
@@ -1697,7 +1732,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                       max={20}
                       value={tableRows}
                       onChange={(e) => setTableRows(Number(e.target.value) || 1)}
-                      className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                      className="w-full px-2.5 py-2 sm:py-1.5 text-sm sm:text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                     />
                   </div>
                   <div>
@@ -1710,17 +1745,17 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                       max={12}
                       value={tableCols}
                       onChange={(e) => setTableCols(Number(e.target.value) || 1)}
-                      className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                      className="w-full px-2.5 py-2 sm:py-1.5 text-sm sm:text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                     />
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer py-1">
                   <input
                     type="checkbox"
                     checked={tableIncludeHeader}
                     onChange={(e) => setTableIncludeHeader(e.target.checked)}
-                    className="w-3.5 h-3.5 accent-slate-900"
+                    className="w-4 h-4 sm:w-3.5 sm:h-3.5 accent-slate-900"
                   />
                   <span>Include header row</span>
                 </label>
@@ -1728,7 +1763,7 @@ const ToolbarPlugin: React.FC<ToolbarPluginProps> = ({
                 <button
                   type="button"
                   onClick={() => handleInsertTable(tableRows, tableCols, tableIncludeHeader)}
-                  className="w-full py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-xl transition-colors cursor-pointer"
+                  className="w-full py-2.5 sm:py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-black rounded-xl transition-colors cursor-pointer touch-manipulation"
                 >
                   Insert {tableRows} × {tableCols} Table
                 </button>
