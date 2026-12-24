@@ -129,7 +129,8 @@ service cloud.firestore {
         ));
       allow update: if isSignedIn() && (
         (isAdmin() && (
-          resource.data.get('visibility', 'public') == 'public'
+          resource.data.author_id == request.auth.uid
+          || resource.data.get('visibility', 'public') == 'public'
           || resource.data.get('moderation_status', 'draft') == 'pending'
         ))
         || (
@@ -151,6 +152,11 @@ service cloud.firestore {
             || (
               request.resource.data.get('published', false) == false
               && request.resource.data.get('moderation_status', 'draft') != 'approved'
+            )
+            || (
+              resource.data.get('published', false) == true
+              && request.resource.data.get('published', false) == true
+              && request.resource.data.get('moderation_status', 'draft') == resource.data.get('moderation_status', 'draft')
             )
           )
         )

@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Firestore Rules Fix for Published Article Visibility Updates (`firestore.rules`)**:
+  - Updated `match /posts/{postId}` `allow update` so authors can update `visibility` (`public` / `unlisted` / `private`) on already-published posts without triggering `PERMISSION_DENIED` when `requirePostApproval()` is enabled, and allowed admins to update their own `private`/`unlisted` posts while keeping other users' non-pending private/unlisted posts restricted.
 - **Mobile YouTube App Redirect & Site-Matched Card UI (`LexicalYouTubeNode.tsx`)**:
   - Updated `YouTubeComponent` so clicking the video card on mobile viewports (`< 640px`) opens `https://www.youtube.com/watch?v=...` directly (triggering the YouTube app on iOS/Android), while desktop (`>= 640px`) continues playing inline in the embedded player.
   - Matched card chrome to the Journal editorial palette (`bg-white`, `border-slate-200/80`, `rounded-xl`, `shadow-2xs`, crisp white `<figcaption>` footer with `px-4 py-3` and `16px` `1.5`-stroke icons).
