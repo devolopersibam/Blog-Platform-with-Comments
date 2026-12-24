@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Custom Visibility Dropdown UI (`VisibilityDropdown.tsx`, `DashboardPage.tsx`)**:
+  - Replaced the native `<select>` visibility control on Dashboard article cards with a custom `unslop` `VisibilityDropdown` (`h-8`, `rounded-lg` trigger, `rounded-xl` popover with `Public`, `Unlisted`, `Private` options, descriptions, active check indicator, `Escape`/outside-click dismissal, and `16px` `1.5`-stroke icons).
 - **Firestore Rules Fix for Published Article Visibility Updates (`firestore.rules`)**:
   - Updated `match /posts/{postId}` `allow update` so authors can update `visibility` (`public` / `unlisted` / `private`) on already-published posts without triggering `PERMISSION_DENIED` when `requirePostApproval()` is enabled, and allowed admins to update their own `private`/`unlisted` posts while keeping other users' non-pending private/unlisted posts restricted.
 - **Mobile YouTube App Redirect & Site-Matched Card UI (`LexicalYouTubeNode.tsx`)**:

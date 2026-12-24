@@ -9,6 +9,7 @@ import { Toast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
 import { AvatarImg } from '../components/common/AvatarImg';
 import { PwaInstallCard } from '../components/common/PwaInstallCard';
+import { VisibilityDropdown } from '../components/blog/VisibilityDropdown';
 import {
   FileText,
   CheckCircle,
@@ -467,25 +468,10 @@ export const DashboardPage: React.FC = () => {
 
                   {/* Quick Action Controls */}
                   <div className="flex items-center gap-2 self-end sm:self-center">
-                    <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-50 border border-slate-200/80 text-[11px] text-slate-700">
-                      {(post.visibility || 'public') === 'public' ? (
-                        <Globe className="w-3 h-3 text-slate-500 shrink-0" />
-                      ) : post.visibility === 'unlisted' ? (
-                        <Link2 className="w-3 h-3 text-slate-500 shrink-0" />
-                      ) : (
-                        <Lock className="w-3 h-3 text-slate-500 shrink-0" />
-                      )}
-                      <select
-                        value={post.visibility || 'public'}
-                        onChange={(e) => void handleVisibilityChange(post.id, e.target.value as PostVisibility)}
-                        aria-label="Article visibility"
-                        className="bg-transparent text-[11px] font-medium text-slate-700 focus:outline-none cursor-pointer"
-                      >
-                        <option value="public">Public</option>
-                        <option value="unlisted">Unlisted</option>
-                        <option value="private">Private</option>
-                      </select>
-                    </div>
+                    <VisibilityDropdown
+                      value={post.visibility || 'public'}
+                      onChange={(next) => void handleVisibilityChange(post.id, next)}
+                    />
                     {post.visibility === 'unlisted' && (
                       <button
                         type="button"
