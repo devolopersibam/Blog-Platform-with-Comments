@@ -172,45 +172,46 @@ export const NotificationBell: React.FC = () => {
     return () => window.removeEventListener('journal:phone-notif-changed', syncPhoneState);
   }, []);
 
+  const userId = user?.id;
+  const profileCreatedAt = profile?.created_at;
+  const profileDisplayName = profile?.display_name;
+
   // Schedule 5-minute post-signup welcome notification trigger while user is active
   useEffect(() => {
-    if (!user?.id || !profile?.created_at) return;
-    const signupMs = new Date(profile.created_at).getTime();
+    if (!userId || !profileCreatedAt) return;
+    const signupMs = new Date(profileCreatedAt).getTime();
     if (Number.isNaN(signupMs)) return;
 
     const welcomeStartMs = signupMs + WELCOME_DELAY_MS;
-    const currentMs = Date.now();
-    setNowMs(currentMs);
+    const remainingMs = welcomeStartMs - Date.now();
+    if (remainingMs <= 0) return;
 
-    if (currentMs >= welcomeStartMs) return;
-
-    const remainingMs = welcomeStartMs - currentMs;
     const timerId = window.setTimeout(() => {
       setNowMs(Date.now());
     }, remainingMs);
 
     return () => window.clearTimeout(timerId);
-  }, [user?.id, profile?.created_at]);
+  }, [userId, profileCreatedAt]);
 
   const welcomeNotification = useMemo<SiteNotification | null>(() => {
-    if (!user?.id || !profile?.created_at) return null;
-    const signupMs = new Date(profile.created_at).getTime();
+    if (!userId || !profileCreatedAt) return null;
+    const signupMs = new Date(profileCreatedAt).getTime();
     if (Number.isNaN(signupMs)) return null;
 
     const welcomeStartMs = signupMs + WELCOME_DELAY_MS;
     const welcomeEndMs = welcomeStartMs + WELCOME_DURATION_MS;
     if (nowMs < welcomeStartMs || nowMs >= welcomeEndMs) return null;
 
-    const displayName = (profile.display_name || user.displayName || 'Writer').trim();
+    const displayName = (profileDisplayName || 'Writer').trim();
     return {
-      id: `welcome_${user.id}`,
+      id: `welcome_${userId}`,
       title: `Welcome to Journal, ${displayName}`,
       message: `Hi ${displayName}, your profile is ready. Explore articles or publish your first post.`,
       link: '/create-post',
       created_at: new Date(welcomeStartMs).toISOString(),
       created_by: 'welcome',
     };
-  }, [user?.id, user?.displayName, profile?.created_at, profile?.display_name, nowMs]);
+  }, [userId, profileCreatedAt, profileDisplayName, nowMs]);
 
   const notifications = useMemo(() => {
     const activeUserNotifs = user?.id ? userNotifs : [];
