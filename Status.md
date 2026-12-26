@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **New-User Notification Prompt & 30-Day Welcome Notification (`NewUserNotificationModal.tsx`, `NotificationBell.tsx`, `pwaNotifications.ts`, `App.tsx`)**:
+  - Added `src/components/common/NewUserNotificationModal.tsx` (mounted in `App.tsx`) showing a one-time On/Off device-notification pop-up with a Close (`X`) button for newly signed-up users (within 24 hours of `profile.created_at`), persisted per user in `localStorage`.
+  - Updated `NotificationBell.tsx` to deliver a personalized **Welcome to Journal, `<display_name>`** notification 5 minutes after `profile.created_at` and keep it active for 30 days (including live timer trigger and device alert dispatch when enabled), synced via `journal:phone-notif-changed` in `pwaNotifications.ts`.
 - **Profile Help Button & Admin Reply Mail Menu (`ProfilePage.tsx`, `ReplyMailButton.tsx`, `AdminPanelPage.tsx`)**:
   - Added a **Help** link button (`/help`) at the top of `ProfilePage.tsx` beside the role badge.
   - Created `src/components/common/ReplyMailButton.tsx` and replaced the raw `mailto:` `Reply Mail` links on Help & Support Tickets and Contact Us Messages in `AdminPanelPage.tsx` with a reliable popover menu offering **Open in Gmail**, **Open Mail App** (without encoding `@` in the `mailto:` address), and **Copy Email & Reply**.

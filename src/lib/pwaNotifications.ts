@@ -33,6 +33,7 @@ export async function togglePhoneNotifications(enable: boolean): Promise<{
     } catch {
       // Ignore storage errors
     }
+    window.dispatchEvent(new CustomEvent('journal:phone-notif-changed'));
     return { enabled: false, permission: Notification.permission };
   }
 
@@ -47,6 +48,7 @@ export async function togglePhoneNotifications(enable: boolean): Promise<{
   } catch {
     // Ignore storage errors
   }
+  window.dispatchEvent(new CustomEvent('journal:phone-notif-changed'));
 
   return { enabled: granted, permission };
 }

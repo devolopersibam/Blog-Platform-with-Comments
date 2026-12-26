@@ -16,6 +16,8 @@ import {
 import { SiteNotification } from '../../types';
 
 const READ_STORAGE_KEY = 'journal_read_notification_ids';
+const WELCOME_DELAY_MS = 5 * 60 * 1000; // 5 minutes after signup
+const WELCOME_DURATION_MS = 30 * 24 * 60 * 60 * 1000; // visible for 30 days
 
 function loadReadIds(): string[] {
   try {
@@ -69,7 +71,7 @@ function formatRelativeTime(iso: string): string {
 
 export const NotificationBell: React.FC = () => {
   const navigate = useNavigate();
-  const { user, isAdmin } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
   const [open, setOpen] = useState(false);
   const [broadcasts, setBroadcasts] = useState<SiteNotification[]>([]);
   const [userNotifs, setUserNotifs] = useState<SiteNotification[]>([]);
@@ -77,6 +79,7 @@ export const NotificationBell: React.FC = () => {
   const [readIds, setReadIds] = useState<string[]>(loadReadIds);
   const [phoneEnabled, setPhoneEnabled] = useState<boolean>(getPhoneNotificationsEnabled);
   const [phoneNotice, setPhoneNotice] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const containerRef = useRef<HTMLDivElement | null>(null);
   const hasSeededNotifiedRef = useRef<boolean>(false);
 
@@ -162,13 +165,66 @@ export const NotificationBell: React.FC = () => {
     return () => unsubscribe();
   }, [isAdmin]);
 
+  // Keep phoneEnabled synced with one-time signup prompt
+  useEffect(() => {
+    const syncPhoneState = () => setPhoneEnabled(getPhoneNotificationsEnabled());
+    window.addEventListener('journal:phone-notif-changed', syncPhoneState);
+    return () => window.removeEventListener('journal:phone-notif-changed', syncPhoneState);
+  }, []);
+
+  // Schedule 5-minute post-signup welcome notification trigger while user is active
+  useEffect(() => {
+    if (!user?.id || !profile?.created_at) return;
+    const signupMs = new Date(profile.created_at).getTime();
+    if (Number.isNaN(signupMs)) return;
+
+    const welcomeStartMs = signupMs + WELCOME_DELAY_MS;
+    const currentMs = Date.now();
+    setNowMs(currentMs);
+
+    if (currentMs >= welcomeStartMs) return;
+
+    const remainingMs = welcomeStartMs - currentMs;
+    const timerId = window.setTimeout(() => {
+      setNowMs(Date.now());
+    }, remainingMs);
+
+    return () => window.clearTimeout(timerId);
+  }, [user?.id, profile?.created_at]);
+
+  const welcomeNotification = useMemo<SiteNotification | null>(() => {
+    if (!user?.id || !profile?.created_at) return null;
+    const signupMs = new Date(profile.created_at).getTime();
+    if (Number.isNaN(signupMs)) return null;
+
+    const welcomeStartMs = signupMs + WELCOME_DELAY_MS;
+    const welcomeEndMs = welcomeStartMs + WELCOME_DURATION_MS;
+    if (nowMs < welcomeStartMs || nowMs >= welcomeEndMs) return null;
+
+    const displayName = (profile.display_name || user.displayName || 'Writer').trim();
+    return {
+      id: `welcome_${user.id}`,
+      title: `Welcome to Journal, ${displayName}`,
+      message: `Hi ${displayName}, your profile is ready. Explore articles or publish your first post.`,
+      link: '/create-post',
+      created_at: new Date(welcomeStartMs).toISOString(),
+      created_by: 'welcome',
+    };
+  }, [user?.id, user?.displayName, profile?.created_at, profile?.display_name, nowMs]);
+
   const notifications = useMemo(() => {
     const activeUserNotifs = user?.id ? userNotifs : [];
     const activeAdminNotifs = isAdmin ? adminNotifs : [];
-    return [...activeAdminNotifs, ...activeUserNotifs, ...broadcasts].sort(
+    const combined = [
+      ...(welcomeNotification ? [welcomeNotification] : []),
+      ...activeAdminNotifs,
+      ...activeUserNotifs,
+      ...broadcasts,
+    ];
+    return combined.sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
-  }, [user?.id, isAdmin, adminNotifs, userNotifs, broadcasts]);
+  }, [user?.id, isAdmin, welcomeNotification, adminNotifs, userNotifs, broadcasts]);
 
   // Send native phone/PWA notifications for newly arrived items when enabled
   useEffect(() => {
