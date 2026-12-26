@@ -9,6 +9,10 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **PWA Glassmorphic Bottom Navigation & Header Adaptation (`PwaBottomNav.tsx`, `Navbar.tsx`, `Footer.tsx`, `App.tsx`, `index.css`)**:
+  - Created `src/components/common/PwaBottomNav.tsx` with a translucent glassmorphic floating pill bar (`glass-bottom-nav`) and a GPU-composited sliding active indicator (`Home`, `Dashboard`, `Write Post`, `Explore`, `Profile`), rendered only when running in installed PWA mode (`isStandalone || isInstalled`) and visible only on `/`, `/dashboard`, `/blog`, and `/profile` (automatically hiding on all other routes).
+  - Updated `Navbar.tsx` to hide the desktop navigation links, mobile hamburger menu button, and mobile drawer in installed PWA mode, and to display an `Admin Panel` icon (`ShieldCheck` linking to `/editorial-console`) in the header menu position when an admin is signed in.
+  - Updated `Footer.tsx` to add bottom clearance (`pb-28`) on routes where the PWA bottom nav is visible, and mounted `PwaBottomNav` in `App.tsx`.
 - **Custom Visibility Dropdown UI (`VisibilityDropdown.tsx`, `DashboardPage.tsx`)**:
   - Replaced the native `<select>` visibility control on Dashboard article cards with a custom `unslop` `VisibilityDropdown` (`h-8`, `rounded-lg` trigger, `rounded-xl` popover with `Public`, `Unlisted`, `Private` options, descriptions, active check indicator, `Escape`/outside-click dismissal, and `16px` `1.5`-stroke icons).
 - **Firestore Rules Fix for Published Article Visibility Updates (`firestore.rules`)**:

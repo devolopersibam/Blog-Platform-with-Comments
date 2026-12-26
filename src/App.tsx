@@ -6,6 +6,7 @@ import { Navbar } from './components/common/Navbar';
 import { OfflineBanner } from './components/common/OfflineBanner';
 import { AnnouncementBanner } from './components/common/AnnouncementBanner';
 import { Footer } from './components/common/Footer';
+import { PwaBottomNav } from './components/common/PwaBottomNav';
 import { ProtectedRoute, AdminRoute } from './components/common/ProtectedRoute';
 import { PageTransition } from './components/common/MotionPrimitives';
 import { HomePage } from './pages/HomePage';
@@ -114,6 +115,7 @@ export function App() {
             </PageTransition>
           </main>
           <Footer />
+          <PwaBottomNav />
           </div>
         </PwaInstallProvider>
       </AuthProvider>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { usePwaInstall } from '../../context/PwaInstallContext';
 import { AvatarImg } from './AvatarImg';
 import { NotificationBell } from './NotificationBell';
 import {
@@ -18,6 +19,8 @@ import {
 
 export const Navbar: React.FC = () => {
   const { user, profile, isAdmin, logout } = useAuth();
+  const { isStandalone, isInstalled } = usePwaInstall();
+  const isPwaMode = isStandalone || isInstalled;
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -78,54 +81,56 @@ export const Navbar: React.FC = () => {
               </span>
             </Link>
 
-            {/* Desktop Navigation Links */}
-            <nav className="hidden md:flex items-center gap-1">
-              <Link
-                to="/"
-                className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${
-                  isActive('/')
-                    ? 'text-slate-900 bg-slate-100/80 font-semibold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                }`}
-              >
-                Home
-              </Link>
-              <Link
-                to="/blog"
-                className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${
-                  isActive('/blog')
-                    ? 'text-slate-900 bg-slate-100/80 font-semibold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                }`}
-              >
-                Explore
-              </Link>
-              {user && (
+            {/* Desktop Navigation Links (hidden in installed PWA mode) */}
+            {!isPwaMode && (
+              <nav className="hidden md:flex items-center gap-1">
                 <Link
-                  to="/dashboard"
+                  to="/"
                   className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${
-                    isActive('/dashboard')
+                    isActive('/')
                       ? 'text-slate-900 bg-slate-100/80 font-semibold'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                   }`}
                 >
-                  Dashboard
+                  Home
                 </Link>
-              )}
-              {isAdmin && (
                 <Link
-                  to="/editorial-console"
-                  className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition flex items-center gap-1.5 ${
-                    isActive('/editorial-console')
-                      ? 'text-indigo-900 bg-indigo-50 font-semibold'
-                      : 'text-indigo-700 hover:text-indigo-900 hover:bg-indigo-50/70'
+                  to="/blog"
+                  className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${
+                    isActive('/blog')
+                      ? 'text-slate-900 bg-slate-100/80 font-semibold'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                   }`}
                 >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>Admin Panel</span>
+                  Explore
                 </Link>
-              )}
-            </nav>
+                {user && (
+                  <Link
+                    to="/dashboard"
+                    className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${
+                      isActive('/dashboard')
+                        ? 'text-slate-900 bg-slate-100/80 font-semibold'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                    }`}
+                  >
+                    Dashboard
+                  </Link>
+                )}
+                {isAdmin && (
+                  <Link
+                    to="/editorial-console"
+                    className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition flex items-center gap-1.5 ${
+                      isActive('/editorial-console')
+                        ? 'text-indigo-900 bg-indigo-50 font-semibold'
+                        : 'text-indigo-700 hover:text-indigo-900 hover:bg-indigo-50/70'
+                    }`}
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>Admin Panel</span>
+                  </Link>
+                )}
+              </nav>
+            )}
           </div>
 
           {/* Right Action Bar */}
@@ -144,14 +149,31 @@ export const Navbar: React.FC = () => {
               <span>Help</span>
             </Link>
 
-            {/* Create Post Link */}
-            {user && (
+            {/* Create Post Link (browser mode) */}
+            {!isPwaMode && user && (
               <Link
                 to="/create-post"
                 className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-medium text-white bg-slate-900 hover:bg-black transition shadow-sm"
               >
                 <PenSquare className="w-3.5 h-3.5" />
                 <span>Write</span>
+              </Link>
+            )}
+
+            {/* Admin Panel Icon in PWA Header */}
+            {isPwaMode && isAdmin && (
+              <Link
+                to="/editorial-console"
+                aria-label="Admin Panel"
+                data-tooltip="Admin Panel"
+                data-tooltip-pos="bottom"
+                className={`p-2 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.95] ${
+                  isActive('/editorial-console')
+                    ? 'bg-indigo-50 text-indigo-700'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
               </Link>
             )}
 
@@ -228,24 +250,42 @@ export const Navbar: React.FC = () => {
             )}
           </div>
 
-          {/* Mobile Menu Toggle Button */}
+          {/* Mobile Menu Toggle Button (or Admin Panel Icon in PWA mode) */}
           <div className="flex md:hidden items-center gap-2">
             <NotificationBell />
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              aria-expanded={mobileMenuOpen}
-              className="p-2.5 rounded-full text-slate-700 hover:bg-slate-100 active:scale-[0.96] transition-[background-color,transform] duration-150"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
+            {isPwaMode ? (
+              isAdmin && (
+                <Link
+                  to="/editorial-console"
+                  aria-label="Admin Panel"
+                  data-tooltip="Admin Panel"
+                  data-tooltip-pos="bottom"
+                  className={`p-2.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.95] ${
+                    isActive('/editorial-console')
+                      ? 'bg-indigo-50 text-indigo-700'
+                      : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
+                </Link>
+              )
+            ) : (
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                aria-expanded={mobileMenuOpen}
+                className="p-2.5 rounded-full text-slate-700 hover:bg-slate-100 active:scale-[0.96] transition-[background-color,transform] duration-150"
+              >
+                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Mobile Drawer Navigation */}
-      {mobileMenuOpen && (
+      {/* Mobile Drawer Navigation (hidden in installed PWA mode) */}
+      {!isPwaMode && mobileMenuOpen && (
         <div className="md:hidden bg-white/95 backdrop-blur-2xl border-b border-slate-200/80 px-4 pt-2 pb-6 space-y-1.5 journal-reveal-immediate">
           <Link
             to="/"

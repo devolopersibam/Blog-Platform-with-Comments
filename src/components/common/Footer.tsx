@@ -1,14 +1,22 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { usePwaInstall } from '../../context/PwaInstallContext';
+import { PWA_BOTTOM_NAV_ROUTES } from './PwaBottomNav';
 
 export const Footer: React.FC = () => {
   const { isStandalone, isInstalled } = usePwaInstall();
+  const location = useLocation();
   const isPwaMode = isStandalone || isInstalled;
+  const hasBottomNav =
+    isPwaMode && (PWA_BOTTOM_NAV_ROUTES as readonly string[]).includes(location.pathname);
 
   return (
     <footer className="w-full border-t border-slate-200/60 bg-white/50 backdrop-blur-md mt-20">
-      <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${isPwaMode ? 'py-6' : 'py-12'}`}>
+      <div
+        className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${
+          isPwaMode ? (hasBottomNav ? 'pt-6 pb-28' : 'py-6') : 'py-12'
+        }`}
+      >
         {!isPwaMode && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
           {/* Brand Col */}
