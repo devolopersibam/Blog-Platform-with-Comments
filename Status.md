@@ -9,6 +9,8 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Monochrome Phone Notification Badge Icon (`public/notification-badge-96x96.png`, `pwaNotifications.ts`, `sw.js`)**:
+  - Created a `96x96` monochrome white-on-transparent PNG badge (`public/notification-badge-96x96.png`) following Android Chrome Web Push badge specifications, wired it as `badge` in `showPwaPhoneNotification()`, and precached it in `public/sw.js` (`journal-pwa-v3`).
 - **New-User Notification Prompt & 30-Day Welcome Notification (`NewUserNotificationModal.tsx`, `NotificationBell.tsx`, `pwaNotifications.ts`, `App.tsx`)**:
   - Added `src/components/common/NewUserNotificationModal.tsx` (mounted in `App.tsx`) showing a one-time On/Off device-notification pop-up with a Close (`X`) button for newly signed-up users (within 24 hours of `profile.created_at`), persisted per user in `localStorage`.
   - Updated `NotificationBell.tsx` to deliver a personalized **Welcome to Journal, `<display_name>`** notification 5 minutes after `profile.created_at` and keep it active for 30 days (including live timer trigger and device alert dispatch when enabled), synced via `journal:phone-notif-changed` in `pwaNotifications.ts`.

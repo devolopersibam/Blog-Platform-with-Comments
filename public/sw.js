@@ -1,4 +1,4 @@
-const CACHE_NAME = 'journal-pwa-v2';
+const CACHE_NAME = 'journal-pwa-v3';
 
 const PRECACHE_URLS = [
   '/',
@@ -7,6 +7,7 @@ const PRECACHE_URLS = [
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/apple-touch-icon.png',
+  '/notification-badge-96x96.png',
   '/favicon.svg',
 ];
 

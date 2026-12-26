@@ -85,7 +85,7 @@ export async function showPwaPhoneNotification(params: {
   const options: NotificationOptions & { vibrate?: number[] } = {
     body: params.body,
     icon: '/pwa-192x192.png',
-    badge: '/pwa-192x192.png',
+    badge: '/notification-badge-96x96.png',
     tag: params.tag || `journal-${Date.now()}`,
     vibrate: [120, 60, 120],
     data: { url: targetUrl },
