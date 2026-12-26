@@ -36,6 +36,7 @@ import { BlogPost, Comment, ContactMessage, PlatformSettings, Profile, Report, S
 import { Toast } from '../components/common/Toast';
 import { Reveal } from '../components/common/MotionPrimitives';
 import { AvatarImg } from '../components/common/AvatarImg';
+import { ReplyMailButton } from '../components/common/ReplyMailButton';
 import { NotFoundPage } from './NotFoundPage';
 
 type AdminTab = 'approvals' | 'deleted' | 'users' | 'comments' | 'reports' | 'tickets' | 'contacts' | 'notifications' | 'unsubscribes' | 'settings';
@@ -1304,15 +1305,12 @@ export const AdminPanelPage: React.FC = () => {
                                 <span>Mark Solved</span>
                               </button>
                             )}
-                            <a
-                              href={`mailto:${encodeURIComponent(ticket.email)}?subject=${encodeURIComponent(
-                                `Re: [${ticket.ticket_number}] ${ticket.subject}`
-                              )}&body=${encodeURIComponent(replyValue || '')}`}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full transition"
-                            >
-                              <Mail className="w-3.5 h-3.5" />
-                              <span>Reply Mail</span>
-                            </a>
+                            <ReplyMailButton
+                              email={ticket.email}
+                              subject={`Re: [${ticket.ticket_number}] ${ticket.subject}`}
+                              body={replyValue || ''}
+                              onCopied={(message) => setToastMessage(message)}
+                            />
                             <button
                               type="button"
                               onClick={async () => {
@@ -1430,15 +1428,12 @@ export const AdminPanelPage: React.FC = () => {
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Save Reply</span>
                             </button>
-                            <a
-                              href={`mailto:${encodeURIComponent(msg.email)}?subject=${encodeURIComponent(
-                                `Re: ${msg.subject}`
-                              )}&body=${encodeURIComponent(replyValue || '')}`}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full transition"
-                            >
-                              <Mail className="w-3.5 h-3.5" />
-                              <span>Reply Mail</span>
-                            </a>
+                            <ReplyMailButton
+                              email={msg.email}
+                              subject={`Re: ${msg.subject}`}
+                              body={replyValue || ''}
+                              onCopied={(message) => setToastMessage(message)}
+                            />
                             <button
                               type="button"
                               onClick={async () => {

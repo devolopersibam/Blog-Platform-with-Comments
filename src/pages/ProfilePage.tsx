@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
 import { Toast } from '../components/common/Toast';
@@ -7,7 +8,7 @@ import { ForgotPasswordModal } from '../components/common/ForgotPasswordModal';
 import { PwaInstallCard } from '../components/common/PwaInstallCard';
 import { getAvatarUrl } from '../lib/media';
 import { normalizeLinkedInUrl } from '../lib/moderation';
-import { Save, User, Camera, Mail, Image as ImageIcon, KeyRound, Lock, Briefcase } from 'lucide-react';
+import { Save, User, Camera, Mail, Image as ImageIcon, KeyRound, Lock, Briefcase, LifeBuoy } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {
   const { user, profile, updateProfile } = useAuth();
@@ -114,15 +115,24 @@ export const ProfilePage: React.FC = () => {
               Manage your author identity and public details
             </p>
           </div>
-          <span
-            className={`px-3 py-1 text-xs font-medium rounded-full border shrink-0 ${
-              profile?.role === 'admin'
-                ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80'
-                : 'bg-slate-100 text-slate-700 border-slate-200/80'
-            }`}
-          >
-            {profile?.role === 'admin' ? 'Admin' : 'Author'}
-          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              to="/help"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200/80 hover:bg-slate-50 rounded-full transition-[background-color,transform] duration-150 active:scale-[0.98]"
+            >
+              <LifeBuoy className="w-3.5 h-3.5 text-slate-600" />
+              <span>Help</span>
+            </Link>
+            <span
+              className={`px-3 py-1 text-xs font-medium rounded-full border ${
+                profile?.role === 'admin'
+                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80'
+                  : 'bg-slate-100 text-slate-700 border-slate-200/80'
+              }`}
+            >
+              {profile?.role === 'admin' ? 'Admin' : 'Author'}
+            </span>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">

@@ -9,6 +9,9 @@
 - **Backend** (`src/lib/firebase.ts`): Production-only Firebase Authentication + Cloud Firestore (`isFirebaseConfigured()`, `app`, `auth`, `db`).
 
 ## Last Changes
+- **Profile Help Button & Admin Reply Mail Menu (`ProfilePage.tsx`, `ReplyMailButton.tsx`, `AdminPanelPage.tsx`)**:
+  - Added a **Help** link button (`/help`) at the top of `ProfilePage.tsx` beside the role badge.
+  - Created `src/components/common/ReplyMailButton.tsx` and replaced the raw `mailto:` `Reply Mail` links on Help & Support Tickets and Contact Us Messages in `AdminPanelPage.tsx` with a reliable popover menu offering **Open in Gmail**, **Open Mail App** (without encoding `@` in the `mailto:` address), and **Copy Email & Reply**.
 - **PWA Glassmorphic Bottom Navigation & Header Adaptation (`PwaBottomNav.tsx`, `Navbar.tsx`, `Footer.tsx`, `App.tsx`, `index.css`)**:
   - Created `src/components/common/PwaBottomNav.tsx` with a translucent glassmorphic floating pill bar (`glass-bottom-nav`) and a GPU-composited sliding active indicator (`Home`, `Dashboard`, `Write Post`, `Explore`, `Profile`), rendered only when running in installed PWA mode (`isStandalone || isInstalled`) and visible only on `/`, `/dashboard`, `/blog`, and `/profile` (automatically hiding on all other routes).
   - Updated `Navbar.tsx` to hide the desktop navigation links, mobile hamburger menu button, and mobile drawer in installed PWA mode, and to display an `Admin Panel` icon (`ShieldCheck` linking to `/editorial-console`) in the header menu position when an admin is signed in.
